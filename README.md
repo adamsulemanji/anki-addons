@@ -4,7 +4,7 @@ Two add-ons for [Anki](https://apps.ankiweb.net) on the desktop.
 
 | | |
 | --- | --- |
-| [**Anki Flower Garden**](anki-flower-garden) | A pixel-art glasshouse above your decks. Studying earns the plants, missed days make them wilt, and the view follows the season and the time of day. |
+| [**Glasshouse Garden**](anki-flower-garden) | A pixel-art glasshouse above your decks. Studying earns the plants, missed days make them wilt, and the view follows the season and the time of day. |
 | [**Review Auto Sync**](review-auto-sync) | Syncs quietly with AnkiWeb while you study, when you leave a deck, and when your Mac sleeps or wakes. |
 
 ![The garden's settings](anki-flower-garden/docs/media/settings.png)
@@ -30,5 +30,5 @@ as `<folder>/<folder>.ankiaddon`. Run `git pull` before you push again, because 
 
 ## Credit and licence
 
-Anki Flower Garden was made by [Skyfox-io](https://github.com/Skyfox-io/anki-flower-garden). The copy here is a
+Glasshouse Garden is based on [Anki Flower Garden](https://github.com/Skyfox-io/anki-flower-garden) by Skyfox-io. It is a
 modified version, under the same licence, [AGPL-3.0-or-later](anki-flower-garden/LICENSE), with the original history kept.
