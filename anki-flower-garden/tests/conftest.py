@@ -157,6 +157,7 @@ def local_time(monkeypatch):
     def set_zone(name: str) -> None:
         monkeypatch.setenv("TZ", name)
         time.tzset()
+        time.sleep(1.1)  # Anki's backend goes by the zone it last saw for up to a second
 
     yield set_zone
     monkeypatch.undo()
