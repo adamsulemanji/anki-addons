@@ -1462,6 +1462,9 @@ describe('the flower shop', () => {
     await press('.head .tool', 'Save this garden'); expect(await savedNow()).toEqual([mine]);
     expect(await page.evaluate(() => document.querySelector('.head .tool').disabled)).toBe(true); // not the same one twice
     await press('.tool', 'Reset'); expect(await last()).toEqual({ spots: {}, pots: {}, decor: {} });
+    const shown = () => page.evaluate(() => [[...document.querySelectorAll('.group')].filter((g) => !g.hidden).length, document.querySelector('.tab[aria-pressed=true]').textContent, [...document.querySelectorAll('.group:not([hidden]) .shelf:not([hidden])')].length]);
+    await press('.tab', 'Plants'); expect(await shown()).toEqual([1, 'Plants', 4]); await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    await spot(19); expect(await shown()).toEqual([1, 'Trees', 1]); await spot(4); expect(await shown()).toEqual([1, 'Plants', 1]); await spot(4); // a place opens what fits it, and no more
     await press('.house[title=rose]'); expect((await last()).paint).toBe('rose'); await press('.head .tool', 'Save this garden'); expect((await savedNow()).length).toBe(2);
     await press('.keep .use'); expect(await last()).toEqual(mine);
     await press('.keep .drop'); expect(await savedNow()).toEqual([{ spots: {}, pots: {}, decor: {}, paint: 'rose' }]); expect(await last()).toEqual(mine);

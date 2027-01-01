@@ -129,7 +129,7 @@ class Switch(QCheckBox):
     def sizeHint(self) -> QSize:
         name, note = QFontMetrics(self.font()), QFontMetrics(self._note_font())
         wide = max(name.horizontalAdvance(self.text()), note.horizontalAdvance(self.note))
-        return QSize(wide + self.TRACK.width() + 24, name.height() + note.height() + 6)
+        return QSize(wide + self.TRACK.width() + 24, max(26, name.height() + 4) + (note.height() if self.note else 0))
 
     minimumSizeHint = sizeHint
 
@@ -138,7 +138,7 @@ class Switch(QCheckBox):
 
     def paintEvent(self, _event: Any) -> None:
         painter, look, on = QPainter(self), self.look, self.isChecked()
-        name = QFontMetrics(self.font()).height()
+        name = QFontMetrics(self.font()).height() if self.note else self.height() - 4
         painter.setPen(QColor(look.ink))
         left = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
         painter.drawText(QRect(0, 2, self.width(), name), left, self.text())
