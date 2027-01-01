@@ -11,11 +11,15 @@ Anki and the window is back. Changes take effect as soon as you press OK.
 - **grow**: `"session"` starts every study session with seedlings that grow with every card and are in
   full bloom when the deck's cards for today are done, and starts again after a break of ten minutes.
   `"weeks"` lets one garden grow over weeks of study. It goes on meanwhile either way.
+- **surprise**: `true` gives each study session another garden, with other flowers, pots, trees and
+  decorations. `false` uses the ones in **spots**, **pots** and **decor**. Only for `"grow": "session"`.
 - **show_sill**: `true` shows a windowsill with some of your plants below the cards while you
   review. The can waters it as you answer, and nothing else on it moves. `false` hides it.
 - **spots** and **pots**: what grows where, and in which pot. Tools > Garden settings > Arrange flowers
   fills them in, by the number of the place: `{"0": "white-peony", "4": "none"}` and
   `{"0": "lilac"}`. `{}` means the usual garden.
+- **decor**: the decorations and trees around the glasshouse, filled in by the same page. Places `0` to `2`
+  are in the yard, `3` and `4` behind the house: `{"0": "gnome", "3": "cherry"}`.
 - **bloom**: `true` shows every flower all the time, and nothing wilts. What you have earned is kept
   and goes on counting, so `false` brings your own garden back.
 - **earn**: `true` starts with a bare garden and lets your study earn the plants: the more of a

@@ -203,6 +203,14 @@ class GardenService:
             self._save(fresh)
             return self._view(fresh, None, animate, hour, today)
 
+    def revive(self) -> None:
+        """Every plant is well again as of today, and those that were lost are back.
+        Only what study earned comes back. Follow it with a refresh."""
+        with self._lock:
+            garden = self._load()
+            garden.revived = self._today(garden).isoformat()
+            self._save(garden)
+
     def can_bring_back(self) -> bool:
         """Whether an older garden is archived."""
         with self._lock:
@@ -345,6 +353,8 @@ class GardenService:
             garden.event = None
             garden.seen_watered = 0.0
         garden.day_ends = snapshot.day_ends
+        if self._by_session:
+            garden.session_seed, garden.session_last = self._studying.seed, self._studying.last
 
         # JUDGMENT: today can be the day before install day if the rollover hour
         # moved right after installing; install day then moves with it. Any
@@ -392,7 +402,10 @@ class GardenService:
             epoch_now,
             step=step,
             wilts=self._wilts,
+            revived=iso_date(garden.revived),
         )
+        if garden.revived == today:
+            record["revived"] = True  # the two numbers above know of it
         record["grown"] = min(float(GARDEN_WEEKS), grown + step * state.care)
 
         if state.watered > garden.shown + _EPS:
@@ -457,6 +470,11 @@ class GardenService:
         if self._earned and not seen_week:
             seen_week = BARE  # never looked at: the first plants are news too
         studying = self._studying if self.session_left() else StudySession()
+        # Which garden this session has. Before the first refresh, and after a break
+        # that nobody measured, the garden file knows.
+        seed, last = garden.session_seed, garden.session_last
+        if last and self._clock() > last + SESSION_BREAK_SECS:
+            seed = round(last * 1000)
         return {
             "v": CONTRACT_VERSION,
             "day": today.isoformat(),
@@ -464,6 +482,7 @@ class GardenService:
             "ahead": ahead,
             "session": {
                 "done": studying.done, "cards": studying.cards, "progress": studying.progress,
+                "seed": seed,
             } if self._by_session else None,
             "watered": watered,
             "rain": rain,
@@ -510,7 +529,8 @@ class GardenService:
         """Thirst, and what study has earned: what a refresh wrote down
         today, or before there was one, what the lines of other days come to."""
         measured = record.get("date") == today.isoformat()
-        if measured and "grown" in record:
+        stale = garden.revived == today.isoformat() and not record.get("revived")
+        if measured and "grown" in record and not stale:
             return number(record.get("thirst")), number(record.get("grown"))
         epoch, day = iso_date(garden.epoch), iso_date(record.get("date"))
         if epoch is None or day is None or day > today:
@@ -521,7 +541,9 @@ class GardenService:
             return 0.0, 0.0
         left_some = number(record.get("K")) > 0 or _left(record) > 0
         step = day_earns(self._term(garden, today), epoch)
-        thirst, grown = so_far(lines, today, epoch, left_some, step, self._wilts)
+        thirst, grown = so_far(
+            lines, today, epoch, left_some, step, self._wilts, iso_date(garden.revived)
+        )
         if measured:
             grown = min(float(GARDEN_WEEKS), grown + step * _care(record))
         return thirst, grown

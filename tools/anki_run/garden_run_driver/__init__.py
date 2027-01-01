@@ -751,7 +751,8 @@ def session():
 
     yield from settled()
     shown = lambda: (mw.web, "JSON.stringify([Garden.items[0].state.week, GH.strip.plan(Garden.items[0].state.week)"
-                             ".map(q => q.st), document.getElementById('garden-next').textContent])")
+                             ".map(q => q.st), document.getElementById('garden-next').textContent,"
+                             " JSON.stringify([Garden.items[0].state.spots, GH.decor])])")
     before = journal()[-1]["week"]
     start = yield shown()
     check("it starts with a seedling in every place", start[0] == 0 and start[1] == [1] * 15, start)
@@ -765,6 +766,7 @@ def session():
     yield from refreshed(seen)
     yield 800
     grown = yield shown()
+    check("it is the same garden as its seedlings", grown[3] == start[3] and "{}" not in start[3], [start[3], grown[3]])
     check("studying made them grow", grown[0] > 0.8 and max(grown[1]) >= 2, grown)
     part = grown[0]
     mw.col.decks.select(mw.col.decks.id("Languages::German"))
@@ -786,6 +788,8 @@ def session():
     yield 800
     again = yield shown()
     check("after a break it starts again", again[0] == 0 and again[1] == [1] * 15, again)
+    check("with another garden", again[3] != start[3], again[3])
+    shot(mw, "next-seedlings")
     yield from page_checks()
     quiet()
 
@@ -815,13 +819,17 @@ def shop():
     change = (tile % "White peony" + spot % 0 + spot % 1 + tile % "Yellow poppy" + spot % 8
               + tile % "Pink climbing glory" + spot % 15
               + "[...document.querySelectorAll('.tool')].find(b => b.textContent === 'Take out').click();"
-              + spot % 4 + spot % 5 + spot % 6)
+              + spot % 4 + spot % 5 + spot % 6
+              + tile % "Garden gnome" + spot % 16 + tile % "Cherry tree" + spot % 19
+              + "document.querySelector('.glaze[title=teacup]').click();" + spot % 0)
+    yard = {"0": "gnome", "3": "cherry"}
     wanted = {"0": "white-peony", "1": "white-peony", "4": "none", "5": "none", "6": "none",
               "8": "yellow-poppy", "15": "pink-climbing-glory"}
     dialog = yield from opened()
     shot(dialog, "usual")
     said_ = yield (dialog.shop, press(change))
-    check("each click is planted", said_["spots"] == wanted, said_)
+    check("each click is planted", said_["spots"] == wanted and said_["decor"] == yard
+          and said_["pots"] == {"0": "teacup"}, said_)
     yield 500
     shot(dialog, "chosen")
     dialog.reject()
@@ -837,16 +845,19 @@ def shop():
     shot(dialog, "first-page")
     dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.StandardButton.Ok).click()
     yield 700
-    check("OK saves them", config()["spots"] == wanted, config()["spots"])
+    check("OK saves them", config()["spots"] == wanted and config()["decor"] == yard
+          and config()["pots"] == {"0": "teacup"}, config())
     shown = yield (mw.web, "JSON.stringify(Garden.items[0].state.spots)")
     check("the glasshouse has them without a restart", shown == wanted, shown)
+    shown = yield (mw.web, "JSON.stringify(GH.decor)")
+    check("and the decorations", shown == yard, shown)
     shot(mw, "deck")
     dialog = yield from opened()
     usual = yield (dialog.shop, press("document.querySelector('.usual').click()"))
     yield 300
     dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.StandardButton.Ok).click()
     yield 500
-    check("the usual garden comes back at one click", usual == {"spots": {}, "pots": {}}
+    check("the usual garden comes back at one click", usual == {"spots": {}, "pots": {}, "decor": {}}
           and config()["spots"] == {}, usual)
     quiet("SettingsDialog")
 
@@ -860,8 +871,24 @@ def lost():
     state = yield (mw.web, "JSON.stringify(GARDEN_STATE)")
     check("the strip shows it", line["grown"] < state["week"] < 16 and state["thirst"] == 10, state)
     shot(mw, "deck")
+    seen = len(REFRESHES)
+    menu("Garden settings").trigger()
+    yield from until(lambda: addon().settings_dialog is not None, 3)
+    yield 600
+    dialog = addon().settings_dialog
+    check("the settings have a button for it", dialog.revive.isVisible(), dialog.revive.text())
+    shot(dialog, "settings")
+    dialog.revive.click()
+    yield from refreshed(seen)
+    dialog.reject()
+    yield 400
+    state = yield (mw.web, "JSON.stringify(GARDEN_STATE)")
+    now = yield (mw.web, "JSON.stringify(Garden.items[0].state)")
+    check("one click revives them all, the lost ones too", now["thirst"] == 0
+          and journal()[-1]["thirst"] == 0 and journal()[-1]["grown"] >= best - 0.01, [best, now, journal()[-1]])
+    shot(mw, "revived")
     yield from page_checks()
-    quiet()
+    quiet("SettingsDialog", "CustomLabel")  # and what it says when it is done
 
 
 def question():

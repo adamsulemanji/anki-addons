@@ -66,6 +66,7 @@ def test_holds_exactly_what_ships(addon):
         "widgets.py",
         "web/garden.js",
         "web/gh-art.js",
+        "web/gh-items.js",
         "web/gh-life.js",
         "web/gh-strip.js",
         "web/gh-plants.js",

@@ -122,3 +122,4 @@ fauna · calendar seasons · sound · day-one script · congratulations screen �
 | 2027-01-01 | **A garden per study session** as a second way to grow. It stays for ten minutes after the last answer, so that it can be looked at on the deck screen |
 | 2027-01-01 | **Small movements on the windowsill too.** It used to stand still next to the card. One pot at a time, for about a second, and off with "Animate the garden" |
 | 2027-01-01 | **Fewer settings.** One choice of three for how the garden grows, each session by default; the first-plant picker, "Fill with this" and "Empty the garden" are gone. The flower shop is called "Arrange flowers", because nothing is sold |
+| 2027-01-01 | **Decorations, trees and special pots**, all there from the start: nothing has to be unlocked. Trees stand behind the house, so that they hide no flower. Decorations gain company in stages, since a gnome cannot grow |

@@ -228,6 +228,9 @@ class StudySession(NamedTuple):
     done: int = 0  # cards answered in this deck that will not come again today
     cards: int = 0  # those, and the ones that Anki still has for today
     progress: float = 0.0  # 0 to 1
+    # The last answer before this session, in ms: the same from its seedlings to its
+    # end, and another one for the next. While nobody studies, for the one to come.
+    seed: int = 0
 
 
 def study_session(col: Any, now: float) -> StudySession:
@@ -245,11 +248,14 @@ def study_session(col: Any, now: float) -> StudySession:
     ):
         if answered and before - answered_ms / 1000 > SESSION_BREAK_SECS:
             break
-        before = answered_ms / 1000
+        before, first = answered_ms / 1000, answered_ms
         last = last or before
         answered.add(card)
-    if not answered or now - last > SESSION_BREAK_SECS:
-        return StudySession()
+    going_on = answered and now - last <= SESSION_BREAK_SECS
+    until = first if going_on else int((now + 60) * 1000)
+    seed = _select(col, f"select max(id) from revlog where id < {until} and ease > 0")[0][0] or 0
+    if not going_on:
+        return StudySession(seed=seed)
 
     deck = col.decks.get_current_id()
     here = ""
@@ -266,8 +272,8 @@ def study_session(col: Any, now: float) -> StudySession:
     left = max(back, _left_in(col.sched.deck_due_tree(), deck))
     done = count - back
     if not count:
-        return StudySession(last, 0, left, 0.0)
-    return StudySession(last, done, done + left, (done + back / 2) / (done + left))
+        return StudySession(last, 0, left, 0.0, seed)
+    return StudySession(last, done, done + left, (done + back / 2) / (done + left), seed)
 
 
 def _left_in(tree: Any, deck: int) -> int:

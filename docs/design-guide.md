@@ -211,6 +211,7 @@ All art is code in `src/anki_garden/web/`:
 |---|---|
 | `px.js` | the surface: pixels, sprites, palette remap |
 | `gh-art.js` | palette, parts, species (peony, daisy, poppy, lavender, morning glory, fuchsia, viola, sweet pea, lemon, trough violas), nine container kinds, the glasshouse interior, lights, watering, growth moment |
+| `gh-items.js` | decorations for the yard, trees behind the house, special pots, and their stages |
 | `gh-life.js` | bee, butterfly, ladybird, snail, bird, dust, glint, drops, condensation, petal, unfurl, and the scheduler |
 | `gh-strip.js` | the glasshouse from outside: building, doors, lantern, can, the semester order of pots, return beat, pointer response |
 | `gh-sill.js` | the windowsill: shelf, its order of pots, the can's way |

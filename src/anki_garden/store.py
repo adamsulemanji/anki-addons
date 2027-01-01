@@ -75,6 +75,9 @@ class GardenFile:
     chose: bool = False  # somebody chose dates for this garden, here:
     chosen_start: Optional[str] = None  # ISO, or None for "choose for me"
     chosen_end: Optional[str] = None
+    revived: Optional[str] = None  # the day all plants were revived, ISO date
+    session_seed: int = 0  # of the study session last observed (collect.py)
+    session_last: float = 0.0  # when its last answer was
     day: Optional[str] = None  # the Anki day last observed, ISO date
     day_ends: float = 0.0  # when that day ends, epoch seconds
     shown: float = 0.0  # the level the strip last showed on ``day``
@@ -92,7 +95,7 @@ class GardenFile:
         """
         epoch = iso_date(data.get("epoch")) or iso_date(data.get("epoch_date"))
         start, end = iso_date(data.get("term_start")), iso_date(data.get("term_end"))
-        day = iso_date(data.get("day"))
+        day, revived = iso_date(data.get("day")), iso_date(data.get("revived"))
         chosen = [iso_date(data.get(k)) for k in ("chosen_start", "chosen_end")]
         return cls(
             epoch=epoch.isoformat() if epoch else None,
@@ -101,6 +104,9 @@ class GardenFile:
             chose=data.get("chose") is True,
             chosen_start=chosen[0].isoformat() if chosen[0] else None,
             chosen_end=chosen[1].isoformat() if chosen[1] else None,
+            revived=revived.isoformat() if revived else None,
+            session_seed=int(max(0.0, number(data.get("session_seed")))),
+            session_last=max(0.0, number(data.get("session_last"))),
             day=day.isoformat() if day else None,
             day_ends=max(0.0, number(data.get("day_ends"))),
             shown=_within(data.get("shown"), 1.0),

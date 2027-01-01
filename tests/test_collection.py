@@ -1084,11 +1084,23 @@ class TestStudySession:
 
     def test_it_goes_with_the_cards_of_the_deck(self, desk):
         desk.review_cards(20, due_in=0)
-        assert self.now(desk) == (0.0, 0, 0, 0.0)
+        assert self.now(desk) == (0.0, 0, 0, 0.0, 0)
         desk.answer(5)
-        assert self.now(desk)[1:] == (5, 20, 0.25)
+        assert self.now(desk)[1:4] == (5, 20, 0.25)
         desk.answer(15)
-        assert self.now(desk)[1:] == (20, 20, 1.0)
+        assert self.now(desk)[1:4] == (20, 20, 1.0)
+
+    def test_its_garden_stays_from_the_seedlings_to_the_end(self, desk):
+        desk.review_cards(20, due_in=0)
+        desk.answer(2)
+        rested = self.now(desk, later=700).seed  # the garden of the next one, before it begins
+        last = desk.col.db.scalar("select max(id) from revlog")
+        assert rested == last and self.now(desk).seed == 0
+        desk.col.db.execute("update revlog set id = id - 3600000")
+        desk.answer(1)
+        assert self.now(desk).seed == rested - 3600000
+        desk.answer(4)
+        assert self.now(desk).seed == rested - 3600000
 
     def test_a_big_deck_blooms_slower(self, desk):
         desk.review_cards(100, due_in=0)
@@ -1099,7 +1111,7 @@ class TestStudySession:
         desk.review_cards(300, due_in=-2)
         desk.limit(1, 50)
         desk.answer(25)
-        assert self.now(desk)[1:] == (25, 50, 0.5)
+        assert self.now(desk)[1:4] == (25, 50, 0.5)
 
     def test_a_card_that_comes_back_counts_half(self, desk):
         desk.new_cards(10)
@@ -1114,7 +1126,7 @@ class TestStudySession:
         desk.answer(10)
         assert self.now(desk).progress == 1.0
         desk.col.decks.select(other)
-        assert self.now(desk)[1:] == (0, 4, 0.0)
+        assert self.now(desk)[1:4] == (0, 4, 0.0)
 
     def test_a_deck_has_those_inside_it(self, desk):
         inside = desk.col.decks.id("Default::Inside")
@@ -1128,7 +1140,7 @@ class TestStudySession:
         desk.review_cards(10, due_in=0)
         desk.answer(5)
         assert self.now(desk, 590).done == 5
-        assert self.now(desk, 610) == (0.0, 0, 0, 0.0)
+        assert self.now(desk, 610)[:4] == (0.0, 0, 0, 0.0)
 
     def test_a_filtered_deck_grows_too(self, desk):
         desk.review_cards(10, due_in=0)

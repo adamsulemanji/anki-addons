@@ -80,7 +80,9 @@ writes the line under the strip. In a bare garden it says how to begin.
 it empty. `web/gh-plants.js` has the catalogue; a place keeps its week and its turn with the can. Nothing chosen is the
 authored garden, pixel for pixel. New colours are dyed from the finished sprites. The places are the
 fifteen pots of the strip and the climber on its corner. Each pot of the sill is one of the strip's, with its glaze and its
-weeks (`GH.ON_SILL`). Python keeps `spots` and `pots`, by place, checked against `shell.PLANTS`, and sends them with the state.
+weeks (`GH.ON_SILL`). Decorations, trees and
+special pots are in `web/gh-items.js`, each drawn in stages by the garden week. Python keeps `spots`, `pots` and `decor`, by place,
+checked against `shell.PLACED`, and sends them with the state.
 
 At week 16 the glasshouse is full and stays full. **Reset progress** (in the
 settings) archives the garden file and begins again: care from today, and a term that starts
@@ -335,6 +337,8 @@ way cannot bring back the start date from before a new garden.
 | `show_strip` | `true` | the glasshouse above the deck list |
 | `show_sill` | `true` | the windowsill under the cards |
 | `spots`, `pots` | `{}` | from the flower shop: place to plant or `"none"`, place to glaze; what is not named is as usual |
+| `surprise` | `true` | each study session has other flowers, pots, trees and decorations (`shell.surprise`, by the last answer before it) |
+| `decor` | `{}` | from the same page: place in the yard (0 to 2) or behind the house (3, 4) to decoration or tree |
 | `bloom` | `false` | every page is given week 16 and no thirst; the garden file goes on as it is |
 | `earn` | `true` | study earns the garden week (`state.so_far`); off: the calendar sets it. A garden that has earned nothing has week -1, and no plants |
 | `wilt` | `true` | plants wilt after missed days; off sends the page a thirst of 0 |

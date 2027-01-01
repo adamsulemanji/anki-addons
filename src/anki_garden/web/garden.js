@@ -74,6 +74,7 @@
       seen: seen && num(seen.watered) ? { watered: seen.watered, week: num(seen.week) ? seen.week : null } : null,
       spots: s.spots && typeof s.spots === 'object' ? s.spots : {}, // what grows where, from the flower shop; none: as composed
       pots: s.pots && typeof s.pots === 'object' ? s.pots : {},
+      decor: s.decor && typeof s.decor === 'object' ? s.decor : {}, // what stands in the yard and behind the house (gh-items.js)
       ahead: Array.isArray(s.ahead) ? s.ahead.filter(num) : [], // the week after each study day to come, for next.js
       session: s.session && num(s.session.cards) ? { done: num(s.session.done) ? s.session.done : 0, cards: s.session.cards } : null, // grows with each study session
       animate: s.animate !== false,
@@ -191,7 +192,7 @@
 
   /** The one place that turns our state into what the art is given. */
   function optsFor(it, still) {
-    if (window.GH.choose) window.GH.choose(it.state.spots, it.state.pots, !!it.state.session);
+    if (window.GH.choose) window.GH.choose(it.state.spots, it.state.pots, !!it.state.session, it.state.decor);
     const s = it.state, o = { hour: hourFor(s), rain: s.rain, overcast: s.overcast, season: s.season, thirst: s.thirst, life: !still, still: !!still };
     if (it.kind !== 'window') {
       o.grew = still ? null : it.grew;
@@ -364,8 +365,8 @@
   /** Has a plant reached its next stage since the last state? Another choice of flowers, or another deck, is not growth. */
   function grewOn(it, was, s) {
     const same = function (k) { return JSON.stringify(was[k]) === JSON.stringify(s[k]); };
-    if (s.week <= was.week || !same('spots') || !same('pots') || !was.session !== !s.session) return false;
-    if (window.GH.choose) window.GH.choose(s.spots, s.pots, !!s.session);
+    if (s.week <= was.week || !same('spots') || !same('pots') || !same('decor') || !was.session !== !s.session) return false;
+    if (window.GH.choose) window.GH.choose(s.spots, s.pots, !!s.session, s.decor);
     return artOf(it).plan(s.week).some(function (q) { const old = q.was(was.week); return old === null || old < q.st; });
   }
   function apply(it, s) {
