@@ -18,7 +18,7 @@ What a user would notice, newest first. Versions match `human_version` in the ad
   a teacup. Trees and decorations grow in stages with the garden.
 - "Arrange flowers", the second page of Garden settings, to arrange the glasshouse. Choose a plant and click
   the places for it, as many as you like, or leave places empty. Pots come in four colours. There are
-  21 plants, 11 of them in new colours, and everything is free. "Surprise me" mixes a garden, and the
+  21 plants, 11 of them in new colours, and everything is free. "Surprise me" mixes all of it, and the
   usual one is one click away.
 - A new garden starts fast: sprouts on the first day, the first flower after about four days of study,
   and then slower, so that it is still full by the same date.

@@ -69,7 +69,7 @@
     said.textContent = !tool ? '' : tool.pot ? 'Click the pots that should be ' + tool.pot + '.' : tool.plant === NONE ? 'Click what should go.' : 'Click the places for ' + plant(tool.plant).name + '. A second click takes it out.';
     show();
   }
-  const each = function (f) { const c = copy(); GH.PLACES.forEach(function (q, n) { f(c, q, n); }); return c; };
+  const shuffled = function (list) { const a = list.slice(); for (let k = a.length - 1; k > 0; k--) { const r = Math.floor(Math.random() * (k + 1)), v = a[k]; a[k] = a[r]; a[r] = v; } return a; };
   const any = function (list) { return list[Math.floor(Math.random() * list.length)]; };
 
   /* ================= the page ================= */
@@ -88,7 +88,14 @@
   acts.appendChild(out); row.appendChild(el('span', 'label', 'Pots'));
   const glazes = GH.GLAZES.map(function (pot) { const b = button('tool glaze', '', function () { take({ pot: pot }); }); b.setAttribute('aria-label', 'Pot colour: ' + pot); b.title = pot; b.appendChild(canvas(21, 13, 2, function (g) { GH.potted(g, 10, 12, null, 'rest', { pot: pot, small: 1, noShadow: 1 }); })); row.appendChild(b); return b; });
   const undo = button('tool', 'Undo', function () { t = past.pop(); said.textContent = 'Undone.'; tell(); show(); });
-  const mix = button('tool', 'Surprise me', function () { change(each(function (c, q, n) { c.spots[n] = any(GH.PLANTS.filter(function (p) { return p.kind === q.kind; })).id; if (q.pot) c.pots[n] = any(GH.GLAZES); }), 'A new mix. Click again for another.'); });
+  const mix = button('tool', 'Surprise me', function () { // as shell.surprise: a few kinds that come back, and no decoration or tree twice
+    const c = { spots: {}, pots: {}, decor: {} }, kinds = function (k) { return shuffled(THINGS.filter(function (p) { return p.kind === k; })); };
+    const few = kinds('pot').slice(0, 6), pots = shuffled(GH.GLAZES).slice(0, 3); let order = []; while (order.length < HOUSE) order = order.concat(few);
+    order = shuffled(order.slice(0, GH.PLACES.filter(function (q) { return q.kind === 'pot'; }).length));
+    GH.PLACES.forEach(function (q, n) { c.spots[n] = (q.kind === 'pot' ? order.pop() : any(kinds(q.kind))).id; if (q.pot) c.pots[n] = any(pots); });
+    const stand = { yard: kinds('yard'), tree: kinds('tree') }; GH.YARD.forEach(function (q, n) { c.decor[n] = stand[q.kind].pop().id; });
+    change(c, 'A new garden. Click again for another.');
+  });
   const usual = button('tool usual', 'Reset', function () { change({ spots: {}, pots: {}, decor: {} }, 'The usual flowers are back.'); });
   [undo, mix, usual].forEach(function (b) { acts.appendChild(b); });
 
