@@ -29,7 +29,7 @@ from aqt.qt import (
     QWidget,
 )
 
-from .shell import lights
+from .seasons import lights
 
 PX = 2  # one art pixel, in points
 

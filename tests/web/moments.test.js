@@ -1,12 +1,9 @@
 /** What happens around the glasshouse now and then, drawn without a browser. */
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
+import { loadArt } from './art.js';
 
-globalThis.ImageData = class { constructor(w, h) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); } };
-globalThis.window = globalThis;
-globalThis.location = { search: '', hash: '', href: '' };
-for (const f of ['px.js', 'gh-art.js', 'gh-flora.js', 'gh-life.js', 'gh-items.js', 'gh-strip.js', 'gh-moments.js', 'gh-sill.js', 'gh-plants.js']) (0, eval)(readFileSync(new URL('../../src/anki_garden/web/' + f, import.meta.url), 'utf8'));
-const { GH, PX } = globalThis, M = GH.moments, SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+const { GH, PX } = loadArt(), M = GH.moments, SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 const draw = (f, st) => { const g = new PX.Surface(276, GH.strip.h); GH.strip.draw(g, f, { week: 9, watered: 0.6, life: true, ...st }); return g.d; };
 const same = (a, b) => a.every((v, i) => v === b[i]);
 const at = (f, hour, season, more) => M.at(f, { light: GH.lightFor(hour, false, season), season, ...more });

@@ -28,7 +28,7 @@ from datetime import date as _date
 from pathlib import Path
 from typing import Any, List, Optional, Sequence, TextIO, Tuple, Union
 
-from .term import GARDEN_WEEKS, Term, standard, usable_end
+from .term import Term, standard, usable_end
 
 SCHEMA_VERSION = 2  # 1 was the Meadow
 

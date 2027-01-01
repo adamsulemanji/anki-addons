@@ -1,6 +1,6 @@
 """Anki Flower Garden: the settings dialog.
 
-Widgets only. What the dates mean is ``shell.TermForm``; what OK does is up to
+Widgets only. What the dates mean is ``term_form.py``; what OK does is up to
 ``ui.py``, which gets this dialog from ``saved``. The parts that are drawn by
 hand are in ``widgets.py``.
 
@@ -41,9 +41,10 @@ from aqt.theme import theme_manager
 from aqt.utils import disable_help_button, openLink
 from aqt.webview import AnkiWebView
 
-from . import shell, updates
-from .shell import Settings, TermForm
+from . import display, messages, options, seasons, updates, web_pages
+from .options import Settings
 from .term import Term
+from .term_form import SPANS, TermForm
 from .widgets import DAY, NIGHT, Choice, DateField, HourSlider, SeasonBar, Switch, sheet, smaller
 
 MARGIN = 20
@@ -123,7 +124,7 @@ class SettingsDialog(QDialog):
         self._try_hour = False  # the slider was moved: the picture shows that hour
         self._showing = False  # the fields are being set, not edited
         self._package = package
-        self._flowers = {key: getattr(settings, key) for key in (*shell.PLACED, "paint", "saved")}
+        self._flowers = {key: getattr(settings, key) for key in (*options.PLACED, "paint", "saved")}
         self._playing, self._ask_version, self._closed = playing, ask_version, False
         self._newest = ""
         self.web: Any = None
@@ -135,7 +136,7 @@ class SettingsDialog(QDialog):
         look = self._look()
         self.end = DateField(look)
         self.season, self.status, self.pace = SeasonBar(look), QLabel(), QLabel()
-        self.spans = {name: QPushButton(name) for name, _end in shell.SPANS}
+        self.spans = {name: QPushButton(name) for name, _end in SPANS}
         for name, button in self.spans.items():
             button.setObjectName("span")
             button.setCheckable(True)
@@ -175,7 +176,7 @@ class SettingsDialog(QDialog):
         )
         self.outside = Choice(look)
         self.outside.setAccessibleName("Season outside")
-        for name, label in shell.SEASON_CHOICES:
+        for name, label in seasons.SEASON_CHOICES:
             self.outside.addItem(label, name)
         self.hold = Switch(
             "Hold the light at one hour", "", look
@@ -497,8 +498,8 @@ class SettingsDialog(QDialog):
             web.set_bridge_command(self._planted, self)
             web.page().setBackgroundColor(QColor(self._look().back))
             web.stdHtml(
-                shell.shop_html(self._package), js=[],
-                head=shell.shop_head(self.settings(), self._season(), self._playing), context=self,
+                web_pages.shop_html(self._package), js=[],
+                head=web_pages.shop_head(self.settings(), self._season(), self._playing), context=self,
             )
             self.second.addWidget(web)
             self.shop = web
@@ -513,10 +514,10 @@ class SettingsDialog(QDialog):
 
     def _planted(self, message: Any) -> None:
         """Something changed in the shop. OK saves it."""
-        saved = shell.parse_saved(message)
+        saved = messages.parse_saved(message)
         if saved is not None:
             self._flowers["saved"] = saved
-        flowers = shell.parse_flowers(message)
+        flowers = messages.parse_flowers(message)
         if flowers is not None:
             self._flowers.update(flowers)
             self._plan_picked(False)  # whoever arranges them wants to see them
@@ -530,14 +531,14 @@ class SettingsDialog(QDialog):
         web = None
         try:
             web = AnkiWebView(self)
-            web.setFixedSize(shell.STRIP_W * 2, shell.STRIP_H * 2)
+            web.setFixedSize(web_pages.STRIP_W * 2, web_pages.STRIP_H * 2)
             web.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             web.disable_zoom()
             web.set_bridge_command(lambda _message: None, self)
             web.page().setBackgroundColor(QColor(self._look().back))
             web.stdHtml(
-                shell.preview_html(package), js=[],
-                head=shell.preview_head(self._picture(), DAY.back, NIGHT.back), context=self,
+                web_pages.preview_html(package), js=[],
+                head=web_pages.preview_head(self._picture(), DAY.back, NIGHT.back), context=self,
             )
             self.first.insertWidget(0, web, 0, Qt.AlignmentFlag.AlignHCenter)
             self.web = web
@@ -550,14 +551,14 @@ class SettingsDialog(QDialog):
 
     def _picture(self) -> dict:
         hour = self.hour.value() / 2 if self._try_hour else None
-        state = shell.preview_state(self.animate.isChecked(), hour, self._season())
-        return {**state, **shell.flowers(self._before._replace(**self._flowers))}
+        state = display.preview_state(self.animate.isChecked(), hour, self._season())
+        return {**state, **options.flowers(self._before._replace(**self._flowers))}
 
     def _draw(self) -> None:
         if self.web is None:
             return
         try:
-            self.web.eval(shell.push_js(self._picture()))
+            self.web.eval(web_pages.push_js(self._picture()))
         except Exception as exc:
             self._log("drawing the picture in the settings", exc)
 
@@ -636,7 +637,7 @@ class SettingsDialog(QDialog):
 
     def _season(self) -> str:
         """The season that the choice comes to today."""
-        return shell.season_on(self._dates()[1], self.outside.currentData())
+        return seasons.season_on(self._dates()[1], self.outside.currentData())
 
     def _season_picked(self) -> None:
         self._show_light()
@@ -666,7 +667,7 @@ class SettingsDialog(QDialog):
         time = QTime(half // 2 % 24, half % 2 * 30)
         clock = QLocale().toString(time, QLocale.FormatType.ShortFormat)
         self.hour.season = self._season()
-        light = shell.light_name(half / 2, self.hour.season)
+        light = seasons.light_name(half / 2, self.hour.season)
         self.light.setText(
             f"Held at {clock}, {light}" if held else f"Following your clock, now {light}"
         )

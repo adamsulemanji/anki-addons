@@ -2,7 +2,7 @@
 
 The strip on the deck screen, the windowsill under the cards, what they say back,
 the background refresh, the Tools menu and the settings. The decisions that need
-no Anki are in ``shell.py``; the garden itself is ``service.py``.
+no Anki are in the modules it imports; the garden itself is ``service.py``.
 
 RULES
 - Nothing here may break Anki. Anki removes a hook that raises and shows the
@@ -42,7 +42,7 @@ from aqt.utils import (
 )
 from aqt.webview import AnkiWebView
 
-from . import shell, updates
+from . import display, messages, options, updates, upkeep, web_pages
 from .service import GardenService
 
 PUSH_TRIES = 8
@@ -103,9 +103,9 @@ class Session:
         self.service.grow_by(
             ui.settings.earn, ui.settings.wilt, ui.settings.grow == "session"
         )
-        self.errors = shell.ErrorLog(folder)
+        self.errors = upkeep.ErrorLog(folder)
         self.answers = self.counted = 0  # cards answered, and how many a refresh has seen
-        self.refresher = shell.Coalescer(lambda: ui._start_refresh(self))
+        self.refresher = upkeep.Coalescer(lambda: ui._start_refresh(self))
         self.day_ends: Optional[float] = None  # known once a refresh has run
 
 
@@ -113,7 +113,7 @@ class GardenUI:
     def __init__(self, mw: aqt.AnkiQt) -> None:
         self.mw = mw
         self.package = mw.addonManager.addonFromModule(__name__)
-        self.settings = shell.Settings()
+        self.settings = options.Settings()
         self.session: Optional[Session] = None
         self.sill: Any = None  # the windowsill's web view, once there was a review
         self.settings_dialog: Any = None  # while it is open
@@ -131,7 +131,7 @@ class GardenUI:
     def install(self) -> None:
         """Connect to Anki. Called once, while Anki loads its add-ons."""
         manager = self.mw.addonManager
-        manager.setWebExports(__name__, shell.WEB_EXPORTS)
+        manager.setWebExports(__name__, web_pages.WEB_EXPORTS)
         manager.setConfigAction(__name__, self.open_settings)
         manager.setConfigUpdatedAction(__name__, self.on_config_updated)
         self._read_settings()
@@ -161,7 +161,7 @@ class GardenUI:
         # JUDGMENT: our own check. Anki has no day hook before 26.x, and there
         # it stays silent when the day changes during a review.
         self._day_timer = self.mw.progress.timer(
-            shell.DAY_CHECK_MS, self.on_day_check, True, False, parent=self.mw
+            upkeep.DAY_CHECK_MS, self.on_day_check, True, False, parent=self.mw
         )
 
     def _read_settings(self) -> None:
@@ -171,7 +171,7 @@ class GardenUI:
         except Exception as exc:  # Anki could not make sense of its own file
             self.log("reading the settings", exc)
             config = {}
-        self.settings, bad = shell.read_settings(config)
+        self.settings, bad = options.read_settings(config)
         if bad:
             why = f"not usable, so the default is used: {', '.join(bad)}"
             self.log("reading the settings", ValueError(why))
@@ -223,17 +223,17 @@ class GardenUI:
         if session is None:
             return None
         state = session.service.cached_state(self.settings.animate, self.settings.hour)
-        return shell.dressed(state, self.settings)
+        return display.dressed(state, self.settings)
 
     def _strip_state(self, state: dict) -> dict:
         """What the strip may show. Answers that no refresh has counted yet would
         give it a second moment right after its first, so until they are counted
         it keeps the level from before."""
         session, owed = self.session, state["event"]
-        key = shell.deck_done(state)
+        key = display.deck_done(state)
         if key:  # petals, once for each deck that is finished in a study session
             if key != self._deck_done[0]:
-                self._deck_done = (key, shell.tick_now() + shell.PETALS_AFTER)
+                self._deck_done = (key, display.tick_now() + display.PETALS_AFTER)
             state = {**state, "finish": {"since": self._deck_done[1]}}
         if session is None or session.counted == session.answers:
             return state
@@ -248,8 +248,8 @@ class GardenUI:
         state = self._known_state()
         if state is not None:
             awake = self._told["strip"] = self._is_awake(self.mw)
-            head = shell.strip_head(self.package, self._strip_state(state), awake)
-            body = shell.with_strip(content.body, shell.room_for_next(state))
+            head = web_pages.strip_head(self.package, self._strip_state(state), awake)
+            body = web_pages.with_strip(content.body, web_pages.room_for_next(state))
             content.head, content.body = content.head + head, body
 
     def _pages(self) -> dict:
@@ -269,7 +269,7 @@ class GardenUI:
     def _send_state(self, name: str, state: dict, tries: int) -> None:
         if name == "strip":
             state = self._strip_state(state)
-        self._send(name, "state", shell.push_js(state), tries)
+        self._send(name, "state", web_pages.push_js(state), tries)
 
     def _send(self, name: str, what: str, js: str, tries: int) -> None:
         """Hand a state, or "awake", to one page, and see that it arrives.
@@ -305,7 +305,7 @@ class GardenUI:
         if name not in self._pages():
             return  # it closed meanwhile
         if what == "awake":
-            self._send(name, what, shell.awake_js(self._page_awake(name)), tries)
+            self._send(name, what, web_pages.awake_js(self._page_awake(name)), tries)
             return
         state = self._known_state()
         if state is not None:
@@ -382,7 +382,7 @@ class GardenUI:
             awake = self._page_awake(name)
             if awake != self._told.get(name):
                 self._told[name] = awake
-                self._send(name, "awake", shell.awake_js(awake), PUSH_TRIES)
+                self._send(name, "awake", web_pages.awake_js(awake), PUSH_TRIES)
                 woke = woke or awake
         if woke:
             self.on_day_check()  # the day may have ended meanwhile
@@ -422,7 +422,7 @@ class GardenUI:
         pages = self._pages()
         pages.pop("strip", None)
         for web in pages.values():
-            web.eval(shell.TOUCH_JS)
+            web.eval(web_pages.TOUCH_JS)
         if pages:
             self._request()
 
@@ -441,7 +441,7 @@ class GardenUI:
 
     def _aim_day_timer(self) -> None:
         ends = self.session.day_ends if self.session else None
-        self._day_timer.setInterval(shell.day_check_ms(time.time(), ends))
+        self._day_timer.setInterval(upkeep.day_check_ms(time.time(), ends))
 
     def _request(self) -> None:
         session = self.current()
@@ -533,7 +533,7 @@ class GardenUI:
 
     @guarded
     def _act_on(self, text: str) -> None:
-        message = shell.parse_message(text)
+        message = messages.parse_message(text)
         session = self.current()
         if message is None or session is None:
             return
@@ -556,7 +556,7 @@ class GardenUI:
             return
         if new != "review" or not self.settings.show_sill:
             self._remove_sill()
-        elif self.sill is None and self.mw.height() >= shell.ROOM_FOR_SILL:
+        elif self.sill is None and self.mw.height() >= web_pages.ROOM_FOR_SILL:
             self._add_sill()
 
     @guarded
@@ -577,7 +577,7 @@ class GardenUI:
         self._fit_due = False
         if not self.settings.show_sill or self.mw.state not in ("review", "overview"):
             return
-        if self.mw.height() < shell.ROOM_FOR_SILL:
+        if self.mw.height() < web_pages.ROOM_FOR_SILL:
             self._remove_sill()
         elif self.sill is not None:
             self.sill.setFixedHeight(self._sill_height())
@@ -587,7 +587,7 @@ class GardenUI:
     def _sill_height(self) -> int:
         """As garden.js sizes it: whole screen pixels, so at 150% a little more."""
         ratio = self.mw.devicePixelRatioF() or 1.0
-        return math.ceil(shell.SILL_H * max(1, round(ratio)) / ratio)
+        return math.ceil(web_pages.SILL_H * max(1, round(ratio)) / ratio)
 
     def _add_sill(self) -> None:
         """A page of its own between the card and the answer buttons. Not a part
@@ -607,7 +607,7 @@ class GardenUI:
             web.set_bridge_command(lambda _message: None, self)
             awake = self._told["sill"] = self._is_awake(self.mw)
             web.stdHtml(
-                shell.sill_html(self.package), js=[], head=shell.sill_head(state, awake),
+                web_pages.sill_html(self.package), js=[], head=web_pages.sill_head(state, awake),
                 context=self,
             )
             layout.insertWidget(layout.indexOf(self.mw.bottomWeb), web)
@@ -687,14 +687,14 @@ class GardenUI:
         if state is None:  # the archive has gone since the button was drawn
             tooltip(sorry, parent=self.mw)
         else:
-            self._push(shell.dressed(state, self.settings))
+            self._push(display.dressed(state, self.settings))
             self._request()
         if dialog is not None and dialog is self.settings_dialog:
             dialog.load_dates(self._garden_settings(session))
 
     # -- settings -----------------------------------------------------------
 
-    def _garden_settings(self, session: Session) -> shell.Settings:
+    def _garden_settings(self, session: Session) -> options.Settings:
         """The settings, with the dates that were chosen for this garden."""
         start, end = session.service.chosen()
         return self.settings._replace(start=start, end=end)
@@ -721,7 +721,7 @@ class GardenUI:
                 self.log,
                 session.service.grown,
                 self._revive,
-                shell.playing(self._known_state(), self.settings),
+                display.playing(self._known_state(), self.settings),
                 # Anki updates a copy from AnkiWeb, whose folder is a number.
                 None if self.package.isdigit() else self._ask_version,
             )
@@ -775,7 +775,7 @@ class GardenUI:
         # profiles share, they would move the garden of every other one too.
         shared = new._replace(start=old.start, end=old.end)
         try:
-            manager.writeConfig(__name__, shell.new_config(config, shared))
+            manager.writeConfig(__name__, options.new_config(config, shared))
             self._read_settings()
             if (new.start, new.end) != session.service.chosen():
                 session.service.choose(new.start, new.end)
@@ -796,12 +796,12 @@ class GardenUI:
         self._read_settings()
         if session is not None:
             # A date typed there is meant for the garden that is open.
-            dates = shell.changed_dates(chosen, old, self.settings)
+            dates = options.changed_dates(chosen, old, self.settings)
             if dates != chosen:
                 session.service.choose(*dates)
             self._apply_settings(old)
 
-    def _apply_settings(self, old: shell.Settings) -> None:
+    def _apply_settings(self, old: options.Settings) -> None:
         if old.show_strip != self.settings.show_strip:
             if self.mw.state == "deckBrowser":
                 self.mw.deckBrowser.refresh()
@@ -843,7 +843,7 @@ def tell_of_two_copies(running: str, other: str) -> None:
         told.append(True)
         try:
             # Does not wait for an answer, so nothing else waits either.
-            show_info(shell.two_copies(running, other), title="Glasshouse Garden")
+            show_info(upkeep.two_copies(running, other), title="Glasshouse Garden")
         except Exception:
             pass  # Anki would show a traceback instead
 
@@ -853,7 +853,7 @@ def tell_of_two_copies(running: str, other: str) -> None:
 def setup(mw: aqt.AnkiQt) -> GardenUI:
     ui = GardenUI(mw)
     try:
-        shell.ignore_broken_pipes()
+        upkeep.ignore_broken_pipes()
     except Exception as exc:  # the garden works without it
         ui.log("ignoring broken pipes", exc)
     ui.install()

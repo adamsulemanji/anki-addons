@@ -39,7 +39,7 @@
   const RIDGE = 28, RX = 91, EAVE = 43, EX = 106, OUT = 103, SILL = 68, FOOT = 83; // wings
   const P = C.paper, SH = C.glass1;
   /** The paint on the iron: [lit, in shade]. At night each goes down as the house's own colours do, or stays. */
-  const PAINTS = { green: [C.leaf3, C.leaf2], white: [C.paper, C.glass1], wood: [C.wood2, C.wood1], rose: [C.rose3, C.rose2], lilac: [C.lav2, C.lav1], plum: [C.lav1, C.plum] };
+  const PAINTS = {}; Object.keys(window.CATALOG.paints).forEach(function (k) { PAINTS[k] = window.CATALOG.paints[k].map(function (c) { return C[c]; }); });
   let I1 = C.leaf2, I2 = C.leaf3, painted = 'green'; GH.painted = 'green';
   const inArch = function (dx, y, i) { const a = HX - i, b = SPR - APEX - i, u = dx + 0.5; return y < FLOOR && (y >= SPR ? Math.abs(u) < a : u * u / (a * a) + (y - SPR) * (y - SPR) / (b * b) < 1); };
   const hip = function (y) { return RX + Math.round((y - RIDGE) * (EX - RX) / (EAVE - RIDGE)); };

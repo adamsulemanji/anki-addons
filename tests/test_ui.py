@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from anki_garden import shell
+from anki_garden import options, term_form, web_pages
 from anki_garden.term import Term, standard
 
 
@@ -123,7 +123,7 @@ class SettingsDialog(QDialog):
         self.dates, self.ok = dates, lambda: saved(self)
         self.new_garden = lambda: new_garden(self)
         self.bring_back, self.can_bring_back = lambda: bring_back(self), can_bring_back
-        self.flowers = {key: getattr(settings, key) for key in shell.PLACED}
+        self.flowers = {key: getattr(settings, key) for key in options.PLACED}
         self.page, self.ask_version = 0, ask_version
         self.animate, self.finished, self.accepted = settings.animate, Hook(), 0
         self.load_dates(settings)
@@ -132,7 +132,7 @@ class SettingsDialog(QDialog):
         self.page = number
 
     def load_dates(self, settings):
-        self.form = shell.TermForm(*self.dates(), settings.start, settings.end)
+        self.form = term_form.TermForm(*self.dates(), settings.start, settings.end)
         self.before = settings
         self.start = types.SimpleNamespace(text=lambda: str(self.form.start))
 
@@ -718,7 +718,7 @@ def test_the_sill_can_be_off_and_switched_while_reviewing(desk):
 
 
 def test_a_small_window_keeps_its_room_for_the_card(desk):
-    desk.high = shell.ROOM_FOR_SILL - 1
+    desk.high = web_pages.ROOM_FOR_SILL - 1
     desk.go("review")
     assert desk.ui.sill is None and desk.log == ""
 
@@ -726,13 +726,13 @@ def test_a_small_window_keeps_its_room_for_the_card(desk):
 def test_the_sill_follows_the_size_of_the_window(desk):
     sizes = types.SimpleNamespace(type=lambda: 14)
     desk.go("review")
-    desk.high, desk.later = shell.ROOM_FOR_SILL - 1, []
+    desk.high, desk.later = web_pages.ROOM_FOR_SILL - 1, []
     for _ in range(5):  # somebody drags the edge
         desk.ui._watch.eventFilter(None, sizes)
     assert desk.ui.sill is not None and len(desk.later) == 1
     desk.ui._fit_sill()
     assert desk.ui.sill is None and len(desk.mw.mainLayout) == 3
-    desk.high = shell.ROOM_FOR_SILL
+    desk.high = web_pages.ROOM_FOR_SILL
     desk.ui._watch.eventFilter(None, sizes)
     desk.ui._fit_sill()
     sill = desk.ui.sill
@@ -814,7 +814,7 @@ def test_junk_in_the_settings_is_logged_once_a_profile_is_open(desk):
     desk.config = {"animate": False, "show_strip": True, "hour": 10**400}
     desk.ui.session = None
     desk.saved(None)
-    assert desk.ui.settings == shell.Settings(animate=False)
+    assert desk.ui.settings == options.Settings(animate=False)
     assert desk.log.count("the default is used: hour") == 1
 
 
@@ -828,7 +828,7 @@ def test_the_garden_starts_with_any_settings(desk):
         manager.getConfig = config
         ui = desk.module.GardenUI(desk.mw)
         ui.install()
-        assert ui.settings == shell.Settings() and len(ui._unlogged) == 1
+        assert ui.settings == options.Settings() and len(ui._unlogged) == 1
         assert ui.current() is not None and not ui._unlogged
     assert desk.log.count("reading the settings") == 4
 
@@ -1163,7 +1163,7 @@ def test_a_message_that_cannot_even_be_read_does_not_raise(desk):
         raise OverflowError("too large")
 
     desk.draw()
-    desk.monkeypatch.setattr(desk.module.shell, "parse_message", broken)
+    desk.monkeypatch.setattr(desk.module.messages, "parse_message", broken)
     assert desk.say("garden:open") == (True, None)
     assert "too large" in desk.log
 

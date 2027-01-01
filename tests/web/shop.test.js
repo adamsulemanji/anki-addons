@@ -1,4 +1,5 @@
 /* The flower shop, the decorations, and the line under the glasshouse. */
+import { scriptOrder } from './art.js';
 import { describe, expect, test } from 'bun:test';
 import { S, open, page, sent, set, useBrowser, visit } from './browser.js';
 
@@ -224,11 +225,11 @@ describe('the line under the glasshouse', () => {
   const ahead = (from, by) => Array.from({ length: 40 }, (_, n) => Math.min(16, from + by * n));
   test('it is there when the script runs in the head, as Anki has it', async () => {
     await visit({ state: S({ animate: false }) });
-    const html = await page.evaluate(async (s) => {
-      const names = ['px.js', 'gh-art.js', 'gh-flora.js', 'gh-life.js', 'gh-items.js', 'gh-strip.js', 'gh-moments.js', 'gh-plants.js', 'garden.js', 'next.js'], f = document.createElement('iframe');
+    const html = await page.evaluate(async ([s, scripts]) => {
+      const names = [...scripts, 'next.js'], f = document.createElement('iframe');
       f.srcdoc = '<head><script>window.GARDEN_STATE=' + JSON.stringify(s) + '<' + '/script>' + names.map((n) => '<script src="/web/' + n + '"><' + '/script>').join('') + '</head><body><canvas data-garden="strip"></canvas><div id="garden-next"></div></body>';
       await new Promise((done) => { f.onload = done; document.body.append(f); }); return f.contentDocument.getElementById('garden-next').textContent;
-    }, S({ week: -1, watered: 0, animate: false }));
+    }, [S({ week: -1, watered: 0, animate: false }), scriptOrder()]);
     expect(html).toContain('your first plant');
   });
   test('it names the next thing and counts the days, today among them until its work is done', async () => {

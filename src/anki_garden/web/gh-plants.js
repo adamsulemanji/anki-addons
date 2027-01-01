@@ -1,6 +1,6 @@
 /* Anki Flower Garden — which plants there are to choose from, and what grows in each place.
  *
- * Load after gh-art.js, gh-flora.js (more plants), gh-life.js, gh-strip.js and, where there is one, gh-sill.js.
+ * Load after catalog.js, gh-art.js, gh-flora.js, gh-life.js, gh-strip.js and, where there is one, gh-sill.js.
  *
  * There is one garden: the glasshouse of the deck screen (gh-strip.js). The windowsill under the cards shows some of its pots.
  *
@@ -12,43 +12,19 @@
  *                        nothing at all is the usual garden, pixel for pixel. A place keeps its week and its turn with the can.
  *                        Cheap if nothing changed.
  *
- * shell.PLANTS, shell.GLAZES and shell.PLACES say the same, and a test compares them.
+ * What there is to choose from is written down in catalog.js.
  */
 (function () {
   'use strict';
-  const GH = window.GH, PX = window.PX, C = GH.C;
-  /* A colour that is not drawn but dyed: the finished pictures of a plant with some of their colours exchanged. */
-  const WHITE = 'rose4>paper rose3>paper rose2>lav3 rose1>lav2 plum>lav1', PINK = 'lav3>rose4 lav2>rose3 lav1>rose2 plum>rose1';
-  const PLANTS = [
-    { id: 'peony', name: 'Peony', kind: 'pot', big: 'peony', small: 'speony' },
-    { id: 'white-peony', name: 'White peony', kind: 'pot', big: 'peony', small: 'speony', dye: WHITE },
-    { id: 'red-peony', name: 'Red peony', kind: 'pot', big: 'peony', small: 'speony', dye: 'rose4>terra3 rose3>poppy rose2>terra2 rose1>terra1' },
-    { id: 'poppy', name: 'Poppy', kind: 'pot', big: 'poppy', small: 'spoppy' },
-    { id: 'pink-poppy', name: 'Pink poppy', kind: 'pot', big: 'poppy', small: 'spoppy', dye: 'terra3>rose4 poppy>rose3 terra2>rose2 terra1>rose1' },
-    { id: 'yellow-poppy', name: 'Yellow poppy', kind: 'pot', big: 'poppy', small: 'spoppy', dye: 'terra3>cream poppy>butter terra2>ochre terra1>wood2' },
-    { id: 'daisy', name: 'Daisy', kind: 'pot', big: 'daisy', small: 'sdaisy' },
-    { id: 'pink-daisy', name: 'Pink daisy', kind: 'pot', big: 'daisy', small: 'sdaisy', dye: 'paper>rose4 lav3>rose3 lav2>rose2' },
-    { id: 'black-eyed-susan', name: 'Black-eyed Susan', kind: 'pot', big: 'daisy', small: 'sdaisy', dye: 'paper>butter lav3>ochre lav2>terra3 butter>wood2 ochre>wood1' },
-    { id: 'lavender', name: 'Lavender', kind: 'pot', big: 'lav', small: 'slav' },
-    { id: 'pink-lavender', name: 'Pink lavender', kind: 'pot', big: 'lav', small: 'slav', dye: PINK },
-    { id: 'viola', name: 'Viola', kind: 'pot', small: 'vio' },
-    { id: 'pink-viola', name: 'Pink viola', kind: 'pot', small: 'vio', dye: PINK },
-    { id: 'fuchsia', name: 'Fuchsia', kind: 'hang', big: 'fuchsia' },
-    { id: 'white-fuchsia', name: 'White fuchsia', kind: 'hang', big: 'fuchsiaw' },
-    { id: 'morning-glory', name: 'Morning glory', kind: 'hang', big: 'trail' },
-    { id: 'pink-glory', name: 'Pink glory', kind: 'hang', big: 'trail', dye: PINK },
-    { id: 'climbing-glory', name: 'Climbing glory', kind: 'climb', big: 'glory' },
-    { id: 'pink-climbing-glory', name: 'Pink climbing glory', kind: 'climb', big: 'glory', dye: PINK },
-    { id: 'viola-box', name: 'Viola box', kind: 'box', big: 'trough' },
-    { id: 'pink-viola-box', name: 'Pink viola box', kind: 'box', big: 'trough', dye: PINK },
-  ].concat(GH.FLORA || []);
-  const ITEMS = GH.ITEMS || [], YARD = GH.YARD || [], stands = function (id, n) { return !!YARD[n] && (ITEMS.some(function (i) { return i.id === id && i.kind === YARD[n].kind; }) || potted(id, n)); };
+  const GH = window.GH, PX = window.PX, C = GH.C, CATALOG = window.CATALOG, PLANTS = CATALOG.plants;
+  const ITEMS = CATALOG.items, YARD = CATALOG.yard, stands = function (id, n) { return !!YARD[n] && (ITEMS.some(function (i) { return i.id === id && i.kind === YARD[n].kind; }) || potted(id, n)); };
   /** Is this a plant in a pot, on the grass? */
   const potted = function (id, n) { return !!YARD[n] && YARD[n].kind === 'yard' && !YARD[n].roof && PLANTS.some(function (p) { return p.id === id && p.kind === 'pot'; }); };
-  const GLAZES = ['clay', 'teal', 'lilac', 'cream'].concat(ITEMS.filter(function (i) { return i.kind === 'pot'; }).map(function (i) { return i.id; })), NONE = 'none', NEVER = 99, byId = {}, has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  const GLAZES = CATALOG.glazes.concat(ITEMS.filter(function (i) { return i.kind === 'pot'; }).map(function (i) { return i.id; })), NONE = 'none', NEVER = 99, byId = {}, has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
   PLANTS.forEach(function (p) { byId[p.id] = p; });
 
   /* ================= dyeing ================= */
+  /* A colour that is not drawn but dyed: the finished pictures of a plant with some of their colours exchanged. */
   const inks = {}, dyed = new WeakMap();
   const inkOf = function (text) { return inks[text] || (inks[text] = new Map(text.split(' ').map(function (p) { const q = p.split('>'); return [PX.u32(C[q[0]]), PX.u32(C[q[1]])]; }))); };
   /** One sprite, or one stage of a plant with all its poses. */

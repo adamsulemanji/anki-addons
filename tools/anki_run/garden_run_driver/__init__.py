@@ -1550,7 +1550,7 @@ def errors():
 
 def hurry():
     """The deck screen drawn again and again before it has finished loading.
-    Without shell.ignore_broken_pipes this ends Anki 26.08.1 in most runs
+    Without upkeep.ignore_broken_pipes this ends Anki 26.08.1 in most runs
     (exit code -13); without the garden, in some."""
     yield from settled()
     seen, drawn = len(REFRESHES), []

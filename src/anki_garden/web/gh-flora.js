@@ -263,39 +263,4 @@
       if (k === 2) [[-9, 9], [-3, 14], [3, 8], [6, 19], [0, 23]].forEach(function (q) { s.px(q[0] - 1, top - q[1], 'W'); s.px(q[0], top - q[1] - 1, 'W'); s.px(q[0], top - q[1], 's'); });
     }));
   }));
-  const GOLD = 'lav3>cream lav2>butter lav1>ochre plum>terra2', REDS = 'terra3>rose4 poppy>rose3 terra2>rose2 terra1>rose1', PALE = 'rose4>paper rose3>paper rose2>lav3 rose1>lav2';
-  GH.FLORA = [
-    { id: 'tulip', name: 'Tulip', kind: 'pot', big: 'tulip', small: 'stulip' },
-    { id: 'yellow-tulip', name: 'Yellow tulip', kind: 'pot', big: 'tulip', small: 'stulip', dye: 'rose4>cream rose3>butter rose2>ochre rose1>terra2' },
-    { id: 'purple-tulip', name: 'Purple tulip', kind: 'pot', big: 'tulip', small: 'stulip', dye: 'rose4>lav3 rose3>lav2 rose2>lav1 rose1>plum' },
-    { id: 'sunflower', name: 'Sunflower', kind: 'pot', big: 'sunflower', small: 'ssunflower' },
-    { id: 'rose', name: 'Rose', kind: 'pot', big: 'rose', small: 'srose' },
-    { id: 'pink-rose', name: 'Pink rose', kind: 'pot', big: 'rose', small: 'srose', dye: REDS },
-    { id: 'white-rose', name: 'White rose', kind: 'pot', big: 'rose', small: 'srose', dye: 'terra3>paper poppy>paper terra2>lav3 terra1>lav2' },
-    { id: 'hydrangea', name: 'Hydrangea', kind: 'pot', big: 'hydrangea', small: 'shydrangea' },
-    { id: 'pink-hydrangea', name: 'Pink hydrangea', kind: 'pot', big: 'hydrangea', small: 'shydrangea', dye: 'lav3>rose4 lav2>rose3 lav1>rose2' },
-    { id: 'orchid', name: 'Orchid', kind: 'pot', big: 'orchid', small: 'sorchid' },
-    { id: 'white-orchid', name: 'White orchid', kind: 'pot', big: 'orchid', small: 'sorchid', dye: PALE },
-    { id: 'cactus', name: 'Cactus', kind: 'pot', big: 'cactus', small: 'scactus' },
-    { id: 'barrel-cactus', name: 'Barrel cactus', kind: 'pot', big: 'barrel', small: 'sbarrel' },
-    { id: 'prickly-pear', name: 'Prickly pear', kind: 'pot', big: 'pricklypear', small: 'spricklypear' },
-    { id: 'moon-cactus', name: 'Moon cactus', kind: 'pot', big: 'mooncactus', small: 'smooncactus' },
-    { id: 'golden-moon-cactus', name: 'Golden moon cactus', kind: 'pot', big: 'mooncactus', small: 'smooncactus', dye: 'poppy>butter terra4>cream terra3>cream terra2>ochre' },
-    { id: 'echeveria', name: 'Echeveria', kind: 'pot', big: 'echeveria', small: 'secheveria' },
-    { id: 'pink-echeveria', name: 'Pink echeveria', kind: 'pot', big: 'echeveria', small: 'secheveria', dye: 'leaf5>rose4 leaf4>rose3 leaf3>rose2 leaf2>rose1 rose3>paper' },
-    { id: 'aloe', name: 'Aloe', kind: 'pot', big: 'aloe', small: 'saloe' },
-    { id: 'jade', name: 'Jade plant', kind: 'pot', big: 'jade', small: 'sjade' },
-    { id: 'zebra-plant', name: 'Zebra plant', kind: 'pot', big: 'zebra', small: 'szebra' },
-    { id: 'snake-plant', name: 'Snake plant', kind: 'pot', big: 'snakeplant', small: 'ssnakeplant' },
-    { id: 'fern', name: 'Fern', kind: 'pot', big: 'fern', small: 'sfern' },
-    { id: 'strawberry', name: 'Strawberry', kind: 'pot', big: 'strawberry', small: 'sstrawberry' },
-    { id: 'bonsai', name: 'Bonsai', kind: 'pot', big: 'bonsai', small: 'sbonsai' },
-    { id: 'string-of-pearls', name: 'String of pearls', kind: 'hang', big: 'trailpearls' },
-    { id: 'golden-glory', name: 'Golden glory', kind: 'hang', big: 'trail', dye: GOLD },
-    { id: 'golden-climbing-glory', name: 'Golden climbing glory', kind: 'climb', big: 'glory', dye: GOLD },
-    { id: 'golden-viola-box', name: 'Golden viola box', kind: 'box', big: 'trough', dye: GOLD },
-    { id: 'empty-pot', name: 'Empty pot', kind: 'pot', big: 'bare', small: 'bare' },
-    { id: 'empty-basket', name: 'Empty basket', kind: 'hang', big: 'bare' },
-    { id: 'empty-box', name: 'Empty box', kind: 'box', big: 'bare' },
-  ];
 })();

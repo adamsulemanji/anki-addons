@@ -249,14 +249,14 @@ def web_files(base: Path, package: str) -> dict:
     return {f.name: hashlib.sha256(f.read_bytes()).hexdigest()[:12] for f in sorted(web.glob("*.js"))}
 
 
-def run(name: str, web_from_git: str | None) -> bool:
+def run(name: str) -> bool:
     spec = SCENARIOS[name]
     package = spec.get("package", PACKAGE)
     place = fresh(ROOT / name)
     base, out = place / "base", place / "out"
     base.mkdir()
     out.mkdir()
-    addon = build_addon.build(place / "anki-garden.ankiaddon", web_from_git)
+    addon = build_addon.build(place / "anki-garden.ankiaddon")
     # A fixed hour keeps the light the same whenever this runs.
     config = {"hour": 14, "season": "spring", "earn": False, "grow": "weeks", **spec.get("config", {}), **term(**spec.get("term", {}))}
     seed("profile", base=str(base), names=["Garden"] + ["Second"] * ("second" in spec),
@@ -274,7 +274,7 @@ def run(name: str, web_from_git: str | None) -> bool:
             shutil.rmtree(base / "addons21" / package)
             install(base, addon, config, package)
         data = launch(base, out, name, phase, package)
-        data["web"] = {"commit": web_from_git, "files": web_files(base, package)}
+        data["web"] = {"files": web_files(base, package)}
         report = out / (f"report-{phase}.json" if phase else "report.json")
         report.write_text(json.dumps(data, indent=1), encoding="utf-8")
         checks += [[f"{phase}: {c[0]}" if phase else c[0], *c[1:]] for c in data["checks"]]
@@ -286,7 +286,6 @@ def run(name: str, web_from_git: str | None) -> bool:
         print(f"  {'ok  ' if good else 'FAIL'}  {what}" + (f"   [{detail}]" if detail != "" else ""))
     for key, value in data.get("numbers", {}).items():
         print(f"        {key}: {value}")
-    print(f"        page scripts: {web_from_git or 'working tree'}")
     print(f"        engine: {data.get('engine')}")
     print("        Qt's real application state: " + "; ".join(
         f"{at} s {what}" for at, what in data.get("qt_states", [])))
@@ -319,15 +318,14 @@ Quit this Anki when you are done, and before you open your own.
 """
 
 
-def play(weeks: float, hour: float | None, day_one: bool, session: bool,
-         web_from_git: str | None) -> int:
+def play(weeks: float, hour: float | None, day_one: bool, session: bool) -> int:
     """Open Anki on a seeded throwaway garden and leave it to the user."""
     refuse_if_running()  # before the last one's folder is replaced
     place = fresh(ROOT / "play")
     base = place / "base"
     base.mkdir()
     print("Building the add-on and some weeks of study. This takes a moment.", flush=True)
-    addon = build_addon.build(place / "anki-garden.ankiaddon", web_from_git)
+    addon = build_addon.build(place / "anki-garden.ankiaddon")
     seed("profile", base=str(base), names=["Garden"])
     config = {"hour": hour, **(term(**TODAY) if day_one else {})}
     config["grow"] = "session" if session else "weeks"
@@ -366,7 +364,6 @@ def main() -> int:
     by_hand.add_argument("--weeks", type=float, help="how old the garden is, 1 to 16 (9)")
     by_hand.add_argument("--hour", type=float, help="the hour of its light, 0 to 24 (the real one)")
     by_hand.add_argument("--day-one", action="store_true", help="a fresh install instead")
-    parser.add_argument("--web-from-git", metavar="REV")
     args = parser.parse_args()
     if args.scenario == ["list"]:
         print("\n".join(SCENARIOS))
@@ -384,14 +381,9 @@ def main() -> int:
     unknown = set(names) - set(SCENARIOS) - ({"play"} if names == ["play"] else set())
     if unknown:
         parser.error(f"no such scenario: {', '.join(sorted(unknown))}")
-    if args.web_from_git:  # one commit for the whole run, even if HEAD moves on
-        args.web_from_git = subprocess.run(
-            ["git", "-C", str(REPO), "rev-parse", "--short", f"{args.web_from_git}^{{commit}}"],
-            capture_output=True, encoding="utf-8", check=True,
-        ).stdout.strip()
     if names == ["play"]:
-        return play(weeks, args.hour, args.day_one, args.weeks is None and not args.day_one, args.web_from_git)
-    results = {name: run(name, args.web_from_git) for name in names}
+        return play(weeks, args.hour, args.day_one, args.weeks is None and not args.day_one)
+    results = {name: run(name) for name in names}
     print("\n" + "\n".join(f"{'PASS' if ok else 'FAIL'}  {n}" for n, ok in results.items()))
     return 0 if all(results.values()) else 1
 

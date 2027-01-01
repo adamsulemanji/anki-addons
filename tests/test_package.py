@@ -12,7 +12,7 @@ from pathlib import Path
 import build_addon
 import pytest
 
-from anki_garden import shell
+from anki_garden import options, web_pages
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "src" / "anki_garden"
@@ -27,7 +27,8 @@ def test_imports_in_a_clean_interpreter_without_anki_or_aqt():
         "sys.meta_path.insert(0, Block())\n"
         "import anki_garden\n"
         "import anki_garden.state, anki_garden.store, anki_garden.collect\n"
-        "import anki_garden.service, anki_garden.shell, anki_garden.term\n"
+        "import anki_garden.service, anki_garden.display, anki_garden.messages, anki_garden.options\n"
+        "import anki_garden.term_form, anki_garden.upkeep, anki_garden.web_pages\n"
         "assert not {'anki', 'aqt'} & set(sys.modules)\n"
         "assert 'anki_garden.ui' not in sys.modules\n"
         "print('ok')\n"
@@ -52,19 +53,27 @@ def test_holds_exactly_what_ships(addon):
     assert set(addon) == {
         "LICENSE",
         "__init__.py",
+        "catalog.py",
         "collect.py",
         "config.json",
         "config.md",
+        "display.py",
         "manifest.json",
+        "messages.py",
+        "options.py",
+        "seasons.py",
         "service.py",
         "settings.py",
-        "shell.py",
         "state.py",
         "store.py",
         "term.py",
+        "term_form.py",
         "ui.py",
         "updates.py",
+        "upkeep.py",
+        "web_pages.py",
         "widgets.py",
+        "web/catalog.js",
         "web/garden.js",
         "web/gh-art.js",
         "web/gh-flora.js",
@@ -76,6 +85,7 @@ def test_holds_exactly_what_ships(addon):
         "web/gh-sill.js",
         "web/px.js",
         "web/next.js",
+        "web/shop.css",
         "web/shop.js",
     }
     assert all(addon.values())
@@ -89,8 +99,8 @@ def test_the_licence_ships(addon):
 
 def test_every_script_the_pages_load_is_there_and_may_be_served(addon):
     pages = (
-        (shell.strip_head("pkg", {}), shell.STRIP_SCRIPTS), 
-        (shell.sill_html("pkg"), shell.SILL_SCRIPTS), (shell.shop_html("pkg"), shell.SHOP_SCRIPTS),
+        (web_pages.strip_head("pkg", {}), web_pages.STRIP_SCRIPTS), 
+        (web_pages.sill_html("pkg"), web_pages.SILL_SCRIPTS), (web_pages.shop_html("pkg"), web_pages.SHOP_SCRIPTS),
     )
     for html, scripts in pages:
         sources = re.findall(r'<script src="([^"]+)"', html)
@@ -99,9 +109,9 @@ def test_every_script_the_pages_load_is_there_and_may_be_served(addon):
             assert source.startswith("/_addons/pkg/")
             name = source[len("/_addons/pkg/") :]
             assert name in addon
-            assert re.fullmatch(shell.WEB_EXPORTS, name)
+            assert re.fullmatch(web_pages.WEB_EXPORTS, name)
     for private in ("manifest.json", "service.py", "web/../state.py", "meta.json"):
-        assert not re.fullmatch(shell.WEB_EXPORTS, private)
+        assert not re.fullmatch(web_pages.WEB_EXPORTS, private)
 
 
 def test_no_test_or_driver_code_and_no_absolute_self_imports(addon):
@@ -139,10 +149,10 @@ def test_manifest(addon):
     assert f'version = "{manifest["human_version"]}"' in project
 
 
-def test_config_defaults_are_the_shells_defaults_and_documented(addon):
+def test_config_defaults_are_the_ones_in_the_code_and_documented(addon):
     config = json.loads(addon["config.json"])
-    assert shell.read_settings(config) == (shell.Settings(), [])
-    assert set(config) == set(shell.Settings._fields)
+    assert options.read_settings(config) == (options.Settings(), [])
+    assert set(config) == set(options.Settings._fields)
     for key in config:
         assert f"**{key}**" in addon["config.md"].decode("utf-8")
 

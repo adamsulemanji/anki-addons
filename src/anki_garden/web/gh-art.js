@@ -130,31 +130,6 @@
     .edrcb.
     ..db...
   `);
-  /* a bud on its way to a flower: loosened, then a cup */
-  const PNO1 = grid(`
-    ..ttts...
-    .tttssrr.
-    ttstssrrq
-    ttsstsrrq
-    tssstsrrq
-    .tssssrq.
-    .essrrqb.
-    ..edrcb..
-    ...cb....
-  `);
-  const PNO2 = grid(`
-    ...ttttsss...
-    ..tttsstssrr.
-    .ttsttrstrsr.
-    tttstrsstrsrq
-    ttsstssrssrrq
-    ttssssssssrrq
-    .tttssssssrq.
-    .stttsssrrrq.
-    ..ssssrrrqq..
-    ...srrrrqq...
-    ......cb.....
-  `);
   const PNL = grid(`
     ........e......
     ..e....edd.....
@@ -206,17 +181,12 @@
     [PNM, 2, 24], [PNM, 27, 26, 'fk'], [PNC, 16, 0], [PNB, 21, 11, 'k'], [PNA, 3, 6], [PNL, 2, 29], [PNL, 19, 29, 'fk'], [PNL, 11, 32],
   ]);
 
-  /** The plant in full flower. n: how far its buds have opened, 0..6 (6 = all of them). */
-  const peonyHero = function (n) {
-    const open = function (k, x, y) { return k <= 0 ? [PNC, x + 5, y + 7] : k === 1 ? [PNO1, x + 4, y + 5] : k === 2 ? [PNO2, x + 2, y + 3] : [PNA, x, y]; };
-    return compose(45, 58, [
-      ['stem', [[21, 54], [17, 34], [11, 16]], 1], ['stem', [[22, 54], [26, 32], [31, 14]], 2, 'cb'], ['stem', [[21, 54], [20, 36], [21, 6]], 1], ['stem', [[23, 54], [32, 44], [38, 34]], 1, 'c'], ['stem', [[20, 54], [11, 44], [5, 34]], 1, 'c'],
-      [PNM, 2, 36], [PNM, 34, 35, 'fk'], [PNM, 9, 30], [PNM, 27, 28, 'fk'], [PNC, 18, 1], [PNC, 1, 28],
-      n >= 5 ? [PNB, 32, 26, 'k'] : n >= 3 ? [PNO1, 34, 28, 'k'] : [PNC, 35, 30, 'k'],
-      open(n, 23, 6), open(n - 1, 2, 9), [PNA, 13, 23], [PNL, 5, 40], [PNL, 23, 40, 'fk'], [PNL, 14, 44],
-    ]);
-  };
-  const PEONY_FLOURISH = peonyHero(6);
+  const PEONY_FLOURISH = compose(45, 58, [
+    ['stem', [[21, 54], [17, 34], [11, 16]], 1], ['stem', [[22, 54], [26, 32], [31, 14]], 2, 'cb'], ['stem', [[21, 54], [20, 36], [21, 6]], 1], ['stem', [[23, 54], [32, 44], [38, 34]], 1, 'c'], ['stem', [[20, 54], [11, 44], [5, 34]], 1, 'c'],
+    [PNM, 2, 36], [PNM, 34, 35, 'fk'], [PNM, 9, 30], [PNM, 27, 28, 'fk'], [PNC, 18, 1], [PNC, 1, 28],
+    [PNB, 32, 26, 'k'],
+    [PNA, 23, 6], [PNA, 2, 9], [PNA, 13, 23], [PNL, 5, 40], [PNL, 23, 40, 'fk'], [PNL, 14, 44],
+  ]);
   const PEONY_BUD = compose(29, 32, [
     ['stem', [[13, 28], [8, 10]], 1], ['stem', [[14, 28], [15, 5]], 1], ['stem', [[14, 28], [21, 13]], 1, 'c'],
     [PNC, 5, 5], [PNC, 12, 0], [PNC, 18, 8, 'k'], [PNL, 0, 17], [PNL, 14, 17, 'fk'], [PNL, 7, 19],
@@ -593,18 +563,6 @@
     ...333322211.
     ....1111DDD..
   `).map(function (r) { return r.slice(0, 13); });
-  const EMPTY = grid(`
-    34444333333332221D.
-    34443333333322221D.
-    ..1111111111111DD..
-    ..344333333222211..
-  `);
-  const TRAY = grid(`
-    .KMMMKMMMMKMMMMKMMMK.
-    hhhhhhhhhhhhhhhgggggf
-    hggggggggggggggfffffD
-    gffffffffffffffffffDD
-  `);
   const PACKET = grid(`
     hWWWWWWWh
     WWWWWWWW6
@@ -647,31 +605,6 @@
     .hfhhhhhhhhhhhhhhhhhhhhhf.
     .hfgggggggggggggggggggghf.
     .ffDDDDDDDDDDDDDDDDDDDDff.
-  `);
-  const BULBS = grid(`
-    ....e........e......
-    ...hhg..ehg.hhg..hg.
-    ..hhggfhhggfhggfhggf
-  `);
-  const TROWEL = grid(`
-    ............555..
-    ooo1hhg5555556555
-    .11.ggf5111551555
-    ............555..
-  `);
-  const TAG0 = grid(`
-    .g...
-    WWWW6
-    WqWW6
-    WWWW6
-    .666.
-  `);
-  const TAG1 = grid(`
-    .g.
-    .W6
-    .W6
-    .W6
-    .6.
   `);
   const CAN = grid(`
     ...............xyyyyx.........
@@ -746,24 +679,6 @@
     ...............................
   `);
   const CANS = [compose(38, 33, [[CAN, 4, 6]]), compose(38, 33, [[CAN1, 0, 3]]), compose(38, 33, [[CAN2, 0, 3]])];
-  const WEED = grid(`
-    .......vv........
-    ......vwvu.......
-    .....vvwvuu......
-    .....vvvvuu......
-    ......xyx1.......
-    .y.....y1....y...
-    .yy..y.y1.y.yx...
-    ..yxyy.y1yyyx1...
-    .yyyyx.y1.xyyx1..
-    ..1xyyxy1xyyx.1..
-    y...1xyyxyx1...y.
-    yy.y..xyyx..y.yx.
-    .yyyyx.yx.xyyyx1.
-    yyxyyyxyxxyyxyx1.
-    .1.1xyyyyyyx1.1..
-    ....11xyyx11.....
-  `);
   const TUFT = grid(`
     ...d......c..
     .d..d..c..c..
@@ -773,28 +688,6 @@
     .ddcddccbbb..
     ..dcdccbcbb..
   `);
-  const LITTER = [grid(`
-    .hx.
-    hxxf
-    .f..
-  `), grid(`
-    .de
-    ddc
-    c..
-  `), grid(`
-    st.
-    .rs
-  `)];
-  const FLY = [grid(`
-    y...y
-    zyDyx
-    .xDx.
-  `), grid(`
-    ..z..
-    .yDx.
-    ..D..
-  `)];
-
   /* ================= frame sets: rest, two sway steps, slack, dip, stretch ================= */
   function cut(g, row, n) { return n > 0 ? g.slice(0, row).concat(g.slice(row + n)) : g.slice(0, row).concat([g[row]], g.slice(row)); }
   function frames(g, slackG) {
@@ -808,13 +701,12 @@
     both('up', bend(cut(g, m, -1), []));
     return set;
   }
-  const HEROF = []; for (let n = 0; n <= 6; n++) HEROF.push(frames(peonyHero(n)));
 
   const PLANTED = frames(compose(17, 10, [[MOUND, 3, 7], [MARKER, 11, 1]]));
   const SP1 = frames(SPROUT), SP2 = frames(SPROUT2);
   const SEED_S = frames(compose(11, 6, [[grid('.NNMM.\nNMMMMK'), 2, 4], [MARKER.slice(0, 7), 6, 0]]));
   const SET = {
-    peony: [PLANTED, SP1, frames(PEONY_BUD), frames(PEONY_BLOOM), HEROF[6]],
+    peony: [PLANTED, SP1, frames(PEONY_BUD), frames(PEONY_BLOOM), frames(PEONY_FLOURISH)],
     poppy: [PLANTED, SP2, frames(POPPY_BUD), frames(POPPY_BLOOM), frames(POPPY_FLOURISH)],
     daisy: [PLANTED, SP1, frames(DAISY_BUD), frames(DAISY_BLOOM), frames(DAISY_FLOURISH)],
     lav: [PLANTED, SP2, frames(LAV_BUD), frames(LAV_BLOOM), frames(LAV_FLOURISH)],
@@ -917,7 +809,7 @@
   }
   thirsty(SET.daisy[1], SPROUT, SPROUT_S);
   thirsty(SET.daisy[3], DAISY_BLOOM, DAISY_S); thirsty(SET.lav[3], LAV_BLOOM, LAV_S); thirsty(SET.poppy[4], POPPY_FLOURISH, POPPY_S);
-  const PEONIES = [[SET.peony[2], PEONY_BUD], [SET.peony[3], PEONY_BLOOM], [SET.speony[2], PEONY_SBUD], [SET.speony[3], PEONY_SMALL], [SET.speony[4], PEONY_SBEST]].concat(HEROF.map(function (set, n) { return [set, peonyHero(n)]; }));
+  const PEONIES = [[SET.peony[2], PEONY_BUD], [SET.peony[3], PEONY_BLOOM], [SET.speony[2], PEONY_SBUD], [SET.speony[3], PEONY_SMALL], [SET.speony[4], PEONY_SBEST], [SET.peony[4], PEONY_FLOURISH]];
   PEONIES.forEach(function (q) { thirsty(q[0], q[1], limp(q[1], [[PNL, PNL_S, 1], [PNM, PNM_S, 1]], 2)); });
   const TRAILS = [null, frames(TRAIL1), frames(TRAIL2), frames(TRAIL3)];
   const GLAZE = {
@@ -933,9 +825,7 @@
     return o;
   }
   const POTB = potSet(POT), POTSM = potSet(POTS);
-  const S = { empty: spr(EMPTY), tray: spr(TRAY), packet: spr(PACKET), packet2: spr(PACKET, { o: C.lav2 }), trowel: spr(TROWEL), sack: spr(SACK), crate: spr(CRATE), bulbs: spr(BULBS), tag: [spr(TAG0), spr(TAG1)],
-    basket: spr(BASKET), can: CANS.map(function (c) { return spr(c); }), weed: spr(bend(WEED, [])), weed1: spr(bend(WEED, [[5, 1]])),
-    tuft: spr(bend(TUFT, [])), tuft1: spr(bend(TUFT, [[2, 1]])), litter: LITTER.map(function (l) { return spr(l); }), fly: FLY.map(function (l) { return spr(l); }) };
+  const S = { packet: spr(PACKET), packet2: spr(PACKET, { o: C.lav2 }), sack: spr(SACK), crate: spr(CRATE), can: CANS.map(function (c) { return spr(c); }), tuft: spr(bend(TUFT, [])), tuft1: spr(bend(TUFT, [[2, 1]])) };
 
   /* ================= second-round species: each part is drawn once and placed by hand ================= */
   /** Swap characters in a grid: a second flower colour from the same drawing. */
@@ -1123,225 +1013,6 @@
     [VLA, 1, 14], [VLA, 11, 14, 'fk'], [VLA, 6, 15], [VB, 1, 3], [VT, 0, 10], [VT, 16, 11, 'f'], [VF, 13, 3], [VF, 2, 3], [VF, 8, 9], [VT, 8, 0],
   ]);
 
-  /* ---- sweet pea: the climber, up three strings to the rail ---- */
-  const PEA = grid(`
-    ..ts.sss..
-    .tssssrssr
-    tssrssssrq
-    tssrsssrrq
-    .tsrssrrrq
-    .rsWWwrrq.
-    ..WWWwWwq.
-    ..WWwWWwq.
-    ...wwqww..
-  `);
-  const PEB = grid(`
-    ..tss..
-    .tssssr
-    tssrssrq
-    tssrsrrq
-    .tsWwrq.
-    .WWWwrq.
-    .WWwwq..
-    ..ww....
-  `);
-  const PEC = grid(`
-    .cc..
-    cbtsr
-    ctsrq
-    .srq.
-    ..q..
-  `);
-  const PEALILAC = { t: 'w', s: 'v', r: 'u', q: 'p' }, PEAWHITE = { t: 'W', s: 'W', r: 't', q: 's', W: 'W', w: 't' };
-  const PEA2 = recol(PEA, PEALILAC), PEB2 = recol(PEB, PEALILAC), PEA3 = recol(PEA, PEAWHITE), PEB3 = recol(PEB, PEAWHITE), PEC2 = recol(PEC, PEALILAC);
-  const PLA = grid(`
-    .ed....dc.
-    eddc..ddcb
-    eddcb.dccb
-    .ddcbdccb.
-    ..dccbcb..
-    ....cb....
-  `);
-  const PLB = grid(`
-    ..ed..
-    .eddc.
-    .edccb
-    edccb.
-    .dcb..
-    ..b...
-  `);
-  const CURL = grid(`
-    .dd.
-    d..d
-    d.d.
-    .c..
-    ..c.
-  `);
-  const PLIMP = grid(`
-    ..d..c..
-    .edcdcb.
-    .edc.cb.
-    edcb.ccb
-    edc...cb
-    dcb...cb
-    .c.....b
-  `);
-  const PEA_SPROUT = compose(33, 112, [['stem', [[16, 111], [15, 102], [12, 96]], 1], ['stem', [[17, 111], [20, 100]], 1, 'c'], [PLA, 10, 103], [PLB, 10, 95], [PLB, 18, 98, 'fk'], [CURL, 15, 92]]);
-  const PEA_BUD = compose(33, 112, [
-    ['stem', [[16, 111], [10, 100], [11, 84], [9, 74]], 1], ['stem', [[16, 111], [17, 94], [15, 78], [16, 66]], 1, 'c'], ['stem', [[17, 111], [23, 98], [22, 82]], 1, 'b'],
-    [PLA, 12, 104, 'k'], [PLA, 5, 99], [PLA, 19, 98, 'fk'], [PLB, 13, 94], [PLA, 6, 87], [PLB, 21, 87, 'fk'], [PLA, 11, 81], [PLB, 7, 75], [PLB, 19, 79, 'k'], [PLB, 14, 68], [CURL, 15, 61], [CURL, 6, 70, 'f'], [CURL, 23, 77],
-    [PEC, 23, 92], [PEC, 7, 82], [PEC2, 17, 74],
-  ]);
-  const PEA_BLOOM = compose(33, 112, [
-    ['stem', [[16, 111], [10, 98], [11, 78], [9, 58], [10, 44]], 1], ['stem', [[16, 111], [17, 92], [15, 70], [17, 52], [16, 36]], 1, 'c'], ['stem', [[17, 111], [23, 96], [22, 74], [23, 56], [22, 48]], 1, 'b'],
-    [PLA, 12, 104, 'k'], [PLA, 4, 100], [PLA, 19, 99, 'fk'], [PLB, 14, 96, 'k'], [PLA, 2, 86], [PLA, 18, 88, 'fk'], [PLA, 11, 90, 'k'], [PLB, 13, 80], [PLA, 6, 74], [PLA, 20, 75, 'fk'], [PLB, 14, 71, 'k'], [PLA, 3, 60], [PLA, 18, 62, 'fk'], [PLA, 11, 65, 'k'], [PLB, 14, 56], [PLB, 7, 47], [PLB, 20, 50, 'fk'], [PLB, 14, 42], [CURL, 15, 32], [CURL, 7, 39, 'f'], [CURL, 24, 44],
-    [PEB, 1, 92], [PEA, 7, 94], [PEA2, 20, 82], [PEA3, 3, 78], [PEB, 25, 68, 'f'], [PEA, 13, 72], [PEB2, 1, 66], [PEA2, 5, 62], [PEA3, 19, 58], [PEB, 4, 50], [PEC, 15, 49], [PEC2, 9, 43], [PEC, 22, 45],
-  ]);
-  const PEA_FLOURISH = compose(33, 112, [
-    ['stem', [[16, 111], [10, 98], [11, 78], [9, 58], [10, 38], [8, 18], [9, 4]], 1], ['stem', [[16, 111], [17, 92], [15, 70], [17, 52], [15, 34], [16, 14], [15, 2]], 1, 'c'], ['stem', [[17, 111], [23, 96], [22, 74], [23, 56], [22, 38], [23, 20], [22, 5]], 1, 'b'],
-    [PLA, 12, 104, 'k'], [PLA, 4, 100], [PLA, 19, 99, 'fk'], [PLB, 14, 96, 'k'], [PLA, 2, 86], [PLA, 18, 88, 'fk'], [PLA, 11, 90, 'k'], [PLB, 13, 80], [PLA, 6, 74], [PLA, 20, 75, 'fk'], [PLB, 14, 71, 'k'], [PLA, 3, 60], [PLA, 18, 62, 'fk'], [PLA, 11, 65, 'k'], [PLB, 14, 56], [PLA, 4, 46], [PLA, 19, 49, 'fk'], [PLA, 12, 43, 'k'], [PLB, 5, 36], [PLA, 16, 33, 'k'], [PLA, 3, 22], [PLA, 19, 24, 'fk'], [PLB, 13, 25], [PLA, 11, 12], [PLB, 4, 11], [PLA, 19, 8, 'fk'], [PLA, 2, 2], [PLA, 12, 0], [CURL, 27, 2], [CURL, 1, 15, 'f'], [CURL, 28, 40],
-    [PEB, 1, 92], [PEA, 7, 94], [PEA2, 20, 82], [PEA3, 3, 78], [PEB, 25, 68, 'f'], [PEA, 13, 72], [PEB2, 1, 66], [PEA2, 5, 62], [PEA3, 19, 58], [PEB, 4, 50], [PEA, 21, 41], [PEB2, 15, 47, 'f'], [PEA3, 2, 37], [PEA2, 10, 30], [PEB, 25, 31, 'f'], [PEA, 2, 16], [PEB3, 21, 18, 'f'], [PEA2, 18, 9], [PEB, 7, 4], [PEC, 25, 14], [PEC2, 14, 22], [PEC, 1, 28],
-  ]);
-
-  /* ---- lemon: a clipped standard in the tub ---- */
-  const LEA = grid(`
-    ....ee.......
-    ..eeddc..dd..
-    .eddddcbeddc.
-    eddddcbeddccb
-    .dccbbedddccb
-    .eedddcbdccb.
-    eddddccbbcbb.
-    .dcccbbdccba.
-    ..bbb.dccbba.
-    .......bba...
-  `);
-  const LEB = grid(`
-    ...edd...
-    .eedddcb.
-    eddddccba
-    .ddcccbba
-    eddcbbdcb
-    .dcccdccb
-    ..bbccbba
-    ....bba..
-  `);
-  const LED = grid(`
-    ...ed....
-    .eeddc.d.
-    eddcceddb
-    .dccbddcb
-    ..cbbccb.
-    .....bb..
-  `);
-  const LEMON = grid(`
-    ...b...
-    ..zyx..
-    .zyyyx.
-    zWzyyyx
-    zzyyyyx
-    zyyyyxx
-    .yyyxx.
-    ..yxx..
-    ...x...
-  `);
-  const LEMON2 = grid(`
-    ..b..
-    .zyx.
-    zWyyx
-    zyyyx
-    zyyxx
-    .yxx.
-    ..x..
-  `);
-  const LGREEN = recol(LEMON2, { z: 'e', W: 'e', y: 'd', x: 'c' });
-  const LBL = grid(`
-    ..W..
-    WW.WW
-    .WyW.
-    WWyWw
-    .w.w.
-  `);
-  const LBB = grid(`
-    .t.
-    tWW
-    WWw
-  `);
-  const LELIMP = grid(`
-    ...ed....
-    ..eddc.d.
-    ..edcbddb
-    .eddcbdcb
-    .edcb.dcb
-    eddcb.dcb
-    edcb...cb
-    .cb....b.
-    .b.......
-  `);
-  const TRUNK = 'hgf';
-  /* the shaded inside of the crown, drawn first so no sky shows between the leaf sprays */
-  const LCORE = grid(`
-    ..............bbbbb................
-    ...........bbbbbbbbbba.............
-    .........bbbbbbbbbbbbbba...........
-    .......bbbbbbbbbbbbbbbbbaa.........
-    ......bbbbbbbbbbbbbbbbbbbaa........
-    .....bbbbbbbbbbbbbbbbbbbbbaa.......
-    ....bbbbbbbbbbbbbbbbbbbbbbbaaa.....
-    ...bbbbbbbbbbbbbbbbbbbbbbbbbaaa....
-    ..bbbbbbbbbbbbbbbbbbbbbbbbbbaaaa...
-    ..bbbbbbbbbbbbbbbbbbbbbbbbbbaaaa...
-    .bbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaa..
-    .bbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaa.
-    .bbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaa.
-    .bbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaa.
-    ..bbbbbbbbbbbbbbbbbbbbbbbbbaaaaaa..
-    ..bbbbbbbbbbbbbbbbbbbbbbbbbaaaaaa..
-    ...bbbbbbbbbbbbbbbbbbbbbbbaaaaaa...
-    ....bbbbbbbbbbbbbbbbbbbbbaaaaaa....
-    .....bbbbbbbbbbbbbbbbbbbaaaaaa.....
-    ......abbbbbbbbbbbbbbbaaaaaa.......
-    ........aabbbbbbbbbbaaaaaa.........
-    ...........aaaaaaaaaaaa............
-  `);
-  const LEM_SPROUT = compose(47, 78, [['stem', [[23, 77], [23, 62]], 1, 'g'], [PLB, 19, 57], [PLB, 23, 60, 'fk'], [PLB, 21, 52], [PLB, 18, 65, 'k']]);
-  const LEM_BUD = compose(47, 78, [
-    ['stem', [[23, 77], [23, 44]], 2, 'hf'],
-    [LEB, 24, 42, 'k'], [LEB, 14, 42], [LED, 19, 46, 'k'], [LEB, 25, 35, 'fk'], [LEB, 13, 36], [LEB, 19, 32], [LEB, 20, 39], [LBB, 17, 39], [LBB, 27, 37], [LBB, 23, 33],
-  ]);
-  const LEM_BLOOM = compose(47, 78, [
-    ['stem', [[22, 77], [22, 40]], 3, TRUNK], [LCORE, 7, 22],
-    [LEA, 26, 38, 'k'], [LEA, 8, 39], [LEB, 19, 42, 'k'], [LEA, 28, 28, 'k'], [LEA, 5, 29], [LEB, 34, 33, 'fk'], [LEA, 17, 33], [LEA, 25, 22, 'k'], [LEA, 9, 20], [LEA, 17, 16], [LEB, 21, 25],
-    [LBL, 10, 34], [LBL, 21, 21], [LBL, 32, 30], [LBL, 25, 40], [LBL, 17, 28], [LBB, 14, 23], [LBB, 29, 25], [LBB, 14, 43], [LGREEN, 29, 40],
-  ]);
-  const LEM_FLOURISH = compose(47, 78, [
-    ['stem', [[22, 77], [22, 38]], 3, TRUNK], [LCORE, 6, 25], [LCORE.slice(0, 17), 6, 11],
-    [LEA, 27, 40, 'k'], [LEA, 6, 41], [LEB, 19, 44, 'k'], [LEA, 33, 31, 'k'], [LEA, 0, 32], [LEB, 14, 39, 'k'], [LEA, 32, 20, 'k'], [LEA, 2, 21], [LEA, 22, 34, 'k'], [LEA, 11, 30], [LEA, 25, 23], [LEA, 25, 11, 'k'], [LEA, 7, 11], [LEA, 14, 20], [LEA, 16, 5], [LEB, 30, 15, 'fk'],
-    [LEMON, 6, 40], [LEMON, 31, 42], [LEMON, 18, 34], [LEMON2, 36, 28], [LEMON2, 12, 22], [LEMON, 26, 21], [LGREEN, 22, 12],
-    [LED, 4, 37], [LED, 29, 38, 'k'], [LED, 16, 30], [LED, 25, 17],
-    [LBL, 9, 15], [LBL, 33, 37], [LBL, 20, 7], [LBB, 3, 30], [LBB, 40, 25], [LBB, 17, 46],
-  ]);
-
-
-  /* ================= containers: a property of the slot ================= */
-  const MOSSB = grid(`
-    hggggggggggggggggggggggggff
-    .cdcdccdcbccdccdcbcbbcbbab.
-    .bcddcbcdccccbdccbbcccbacb.
-    .dccccbcccdcbccbcccbbccaab.
-    ..bcbcbccbcbcbbccbbbbbbaa..
-    ..dcbcbcdcbcbbcbcbbbbabba..
-    ...cbcbbcbcbcbbcbbbbabaa...
-    ...bcbccbbcbccbbbcabbbaa...
-    ....cbbcbcbbcbbcbbbabaa....
-    .....cbbcbcbbbbbbabaaa.....
-    ......bcbbbcbbbbbaaa.......
-    ........bbbbbbbbaa.........
-    ..........aaaaaa...........
-  `);
-  const MOSS = compose(27, 13, [[MOSSB, 0, 0],
-    ['stem', [[4, 1], [13, 11]], 1, 'f'], ['stem', [[11, 1], [18, 10]], 1, 'f'], ['stem', [[18, 1], [22, 6]], 1, 'f'],
-    ['stem', [[22, 1], [13, 11]], 1, 'f'], ['stem', [[15, 1], [7, 9]], 1, 'f'], ['stem', [[8, 1], [4, 6]], 1, 'f'], ['stem', [[0, 0], [26, 0]], 1, 'g'], ['stem', [[0, 0], [9, 0]], 1, 'h']]);
   const ROPES = grid(`
     h.............f
     .h...........f.
@@ -1363,81 +1034,6 @@
     .....h.g.f.....
     ......hg.......
   `);
-  const RINGARM = grid(`
-    DD......DDDDDDDDDDDDDDD
-    DfDDDDDDDfffffffffffffD
-    Df...D...DDDDDDDDDDDDD.
-    Df..D..................
-    Df..DD.................
-    Df.D.D.................
-    DfD.D..................
-    DfD....................
-    DD.....................
-    D......................
-  `);
-  const CUP = grid(`
-    .KMNMMMKMMMK.....
-    WWWWWWWWWWWW6....
-    WWWWWWWWWWw6.666.
-    WWWWWWWWWWw6W..5.
-    .WWWsrWWWww6...5.
-    .WWrsqcWWww6..5..
-    .WWcqWWWWw6555...
-    ..WWcWWWww6......
-    ...WWWWww6.......
-    ....66666........
-    WWWWWWWWWWWw65...
-    ..6666666665.....
-  `);
-  const JUG = grid(`
-    ...KMNMMMK......
-    ..5555555555....
-    .5WWWWWWWw65....
-    55WWWWWWWw65555.
-    ..WWWWWWWw6...55
-    ..WWWWWWWw6....5
-    ..uvvvvvvuu....5
-    .WWWWWWWWww6..55
-    .WWWWWWWWww6.55.
-    WWWWWWWWWWww655.
-    WWWWWWWWWWww65..
-    WWWWWWWWWWww65..
-    WWWWWWWWWWww65..
-    WWWWWWWWWwww65..
-    .uvvvvvvvvuup...
-    .WWWWWWWwww65...
-    ..55555555aa....
-  `);
-  const DOME = grid(`
-    .........55..........
-    ........5WW5.........
-    ........5W65.........
-    .........55..........
-    ......555WW555.......
-    ....55WWW....655.....
-    ...5WWW........65....
-    ..5WWW..........65...
-    ..5WW............5...
-    .5WW.............65..
-    .5WW..............5..
-    .5W...............5..
-    .5W...............5..
-    .5W...............5..
-    .5W...............5..
-    .5W............W..5..
-    .5W............W..5..
-    .5W............W..5..
-    .5W............W..5..
-    .5W............W..5..
-    .5W...........W...5..
-    .5W...........W...5..
-    .5W...............5..
-    .5W...............5..
-    .5W...............5..
-    .5W...............5..
-    5WWWWWWWWWWWWWWWWW65.
-    .555555555555555555..
-  `);
   const ZINC = grid(`
     ..KMMMMMMKMMMMMNNMMMMMMMMKMMMMMMMMNMMMMMKMMMMMMMMK..
     88888888888888877777777777777777777666666666666555a
@@ -1451,46 +1047,13 @@
     ..877777777766666666666666666666666655555555555555a..
     ..555555555555555555555555555555555555555aaaaaaaaa..
   `).map(function (r) { return r.slice(0, 51); });
-  const TUB = grid(`
-    ....KMMMMNNMMMMMMKMMMMMMMMNMMMMKKK...
-    ..4444433333333333333333332222222211.
-    .444433333333333333333333322222222111
-    .443333333333333333333333222222222111
-    .33333333333333333333322222222221111D
-    ..1111111111111111111111111111DDDDDD.
-    ...4443333333333333333332222222211D..
-    ...4433333333333333333322222222211D..
-    ...44333333333333333333222222222111..
-    ...34422333342233334223332212222111..
-    ...34344223334422333342222221222111..
-    ....3334444433344444333222221111111..
-    ....344333333333333333322222222111...
-    ....344333333333333333322222222111...
-    ....34433333333333333322222222211D...
-    ....33433333333333333322222222211D...
-    .....344333333333333322222222211D....
-    .....344333333333333322222222211D....
-    .....334333333333333322222222111D....
-    ......3433333333333322222222111D.....
-    ......344333333333332222222211DD.....
-    .......34333333333322222222111D......
-    ......44433333333333322222222111D....
-    .....333333333333333322222222211DD...
-    .....11111111111111111DDDDDDDDDDDD...
-  `);
   /* each container: its sprite in three soils, how deep the plant sits, and anything drawn over the plant */
   const soils = function (g, m) { return { moist: spr(g, m), dry: spr(g, Object.assign({}, m, DRY)), wet: spr(g, Object.assign({}, m, WET)) }; };
   const ROPEPOT = GLAZE.cream;
   const CONT = {
-    moss: { hang: 1, rim: 0, body: spr(MOSS), turn: spr(MOSS.map(function (r, y) { return y < 1 || y > 11 ? r : r.replace(/^(\.*)(.)(.*)(.)(\.*)$/, '$1$4$2$3$5'); })), half: 12, line: 'chain' },
     wicker: { hang: 1, body: spr(BASKET.slice(10)), turn: spr(BASKET.slice(10).map(function (r, y) { return y < 1 ? r : r.replace(/^(\.*)(.)(.*)(.)(\.*)$/, '$1$4$2$3$5'); })), half: 10, line: 'rope' },
     rope: { hang: 1, body: spr(POTS, ROPEPOT), dry: spr(POTS, Object.assign({}, ROPEPOT, DRY)), wet: spr(POTS, Object.assign({}, ROPEPOT, WET)), over: spr(ROPES), half: 7, line: 'rope', pot: 1 },
-    cup: { spr: soils(CUP), dx: 2, seat: 2 },
-    jug: { spr: soils(JUG), dx: 1, seat: 2 },
     zinc: { spr: soils(ZINC), dx: 0, seat: 3, wide: 51 },
-    tub: { spr: soils(TUB), dx: 0, seat: 2, wide: 37 },
-    cloche: { spr: POTSM.clay, dx: 0, seat: 3, over: spr(DOME), wide: 19 },
-    ring: { spr: POTSM.clay, dx: 0, seat: 3, over: spr(RINGARM), arm: 1 },
   };
 
   /* ---- the trough planting: one low drift, two colours of viola ---- */
@@ -1587,23 +1150,6 @@
     thirsty(SET.vio[n], VIOS[n], limp(VIOS[n], VLS, 2)); thirsty(SET.trough[n], TROS[n], limp(TROS[n], VLS, 2));
     if (n > 2) { idle(SET.vio[n], VIOS[n], chain(faces(VIOS[n]), [0, 1], 3)); idle(SET.trough[n], TROS[n], chain(faces(TROS[n]).filter(function (k, i) { return i % 2 === 0; }), [0, 1], 3)); }
   });
-  /* sweet pea: flowers flick in turn up the strings */
-  const PEAS = [compose(33, 112, [[MOUND, 10, 108], [MARKER, 19, 102]]), PEA_SPROUT, PEA_BUD, PEA_BLOOM, PEA_FLOURISH];
-  SET.pea = set5(PEAS);
-  [1, 2, 3, 4].forEach(function (n) {
-    thirsty(SET.pea[n], PEAS[n], limp(PEAS[n], [[PLA, PLIMP, 2], [PLB, PLIMP, 2], [CURL, CURL, 3]], 3));
-    SET.pea[n].half = SET.pea[n].dip = SET.pea[n].slack; // tied to its strings, it sags but never shortens
-    if (n > 2) { const r = []; PEAS[n].src.items.forEach(function (it, k) { if ([PEA, PEA2, PEA3].indexOf(it[0]) >= 0) r.push(k); }); idle(SET.pea[n], PEAS[n], chain(r, FL, 2)); }
-  });
-  /* lemon: a spray lifts, then one fruit bobs on its stalk */
-  const LEMS = [compose(47, 78, [[MOUND, 17, 74], [MARKER, 27, 68]]), LEM_SPROUT, LEM_BUD, LEM_BLOOM, LEM_FLOURISH];
-  SET.lemon = set5(LEMS);
-  const at = function (G, g, n) { return partsOf(G, g)[n]; };
-  const mv = function (k, m) { const o = {}; for (let i = 0; i < k.length; i++) o[k[i]] = m; return o; };
-  [1, 2, 3, 4].forEach(function (n) { thirsty(SET.lemon[n], LEMS[n], limp(LEMS[n], [[LEA, LELIMP, 2], [LED, LELIMP, 3], [LEB, LELIMP, 1], [PLB, PLIMP, 1], [LCORE, LCORE, 2]], 4)); });
-  idle(SET.lemon[3], LEM_BLOOM, [[mv([at(LEM_BLOOM, LEA, 5)], [1, 0]), 3], [mv([at(LEM_BLOOM, LEA, 6), at(LEM_BLOOM, LBL, 1)], [1, 0]), 3], [mv([at(LEM_BLOOM, LEA, 4)], [1, 0]), 3]]);
-  idle(SET.lemon[4], LEM_FLOURISH, [[mv([at(LEM_FLOURISH, LED, 0)], [0, -1]), 3], [mv([at(LEM_FLOURISH, LEMON, 0)], [0, 1]), 3], [mv([at(LEM_FLOURISH, LEMON, 0)], [1, 1]), 3], [mv([at(LEM_FLOURISH, LEMON, 0)], [0, 1]), 3], [mv([at(LEM_FLOURISH, LED, 3)], [0, -1]), 3], [mv([at(LEM_FLOURISH, LEMON, 3)], [0, 1]), 3]]);
-  /* hanging things swing: the basket leads, the middle follows 4 ticks later, the tip 4 after that */
   const PEND = [[1, 0, 0], [1, 1, 0], [0, 1, 1], [-1, 0, 1], [-1, -1, 0], [0, -1, -1], [0, 0, -1]];
   thirsty(TRAILS[1], TRAIL1, limp(TRAIL1, [], 2)); thirsty(TRAILS[2], TRAIL2, limp(TRAIL2, [[HL, HL, 2], [GF, GB, 5], [GS, GB, 4]], 2)); thirsty(TRAILS[3], TRAIL3, limp(TRAIL3, [[HL, HL, 2], [GF, GB, 5], [GS, GB, 4]], 2));
 
@@ -1707,7 +1253,7 @@
   /* ================= which light it is ================= */
   const LIGHT = { DAY: 0, WARM: 1, GOLD: 2, RAINDAY: 3, EARLY: 4, EVENING: 5, NIGHT: 6 };
   /** When early, day, warm, evening and night begin. shell.py has the same hours, for the settings. */
-  const SUN = { spring: [5, 8, 17, 19, 21], summer: [4, 6.5, 18.5, 20.5, 22], autumn: [5, 8, 17, 19, 21], winter: [6.5, 9, 15.5, 17, 18.5] };
+  const SUN = window.CATALOG.sun;
   /** The light at a local hour (0..24, fractions welcome). Caught up is gold, whatever the hour. Without a season, spring's hours. */
   function lightFor(hour, caughtUp, season) {
     if (caughtUp) return LIGHT.GOLD;
@@ -1772,9 +1318,6 @@
   function potted(g, x, base, set, frame, o) {
     o = o || {};
     const k = CONT[o.pot], pots = o.small ? POTSM : POTB, pot = k ? k.spr[o.soil || 'moist'] : pots[o.pot || 'clay'][o.soil || 'moist'];
-    if (k && k.arm) { // ring bracket: the hoop crosses in front of the pot
-      g.spr(pot, x, base, { anchor: 'bc' }); if (set) g.spr(set[frame], x + (o.dx || 0), base - pot.h + 3, { anchor: 'bc' }); g.spr(k.over, x - 14, base - 9); return;
-    }
     if (!o.noShadow) { const w = k && k.wide; g.hline(w ? x - (w >> 1) + 2 : x - (o.small ? 3 : 5), base, w || (o.small ? 13 : 19), C.wood1); }
     g.spr(pot, x + (k ? k.dx : 0), base, { anchor: 'bc' });
     if (o.soil === 'dry' && !k) { const y = base - pot.h + 2; g.px(x - 4, y, C.wood1); g.px(x - 3, y, C.wood1); g.px(x - 2, y + 0, C.wood1); }

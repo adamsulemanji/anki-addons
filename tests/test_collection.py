@@ -1161,11 +1161,11 @@ class TestStudySession:
         assert self.now(desk)[1:4] == (2, 10, approx(0.2))
 
     def test_gold_waits_for_the_new_cards_of_the_deck(self, desk):
-        from anki_garden import shell
+        from anki_garden import display
 
         desk.service.grow_by(True, True, True)
         desk.new_cards(3)
-        gold = lambda: shell.in_session(desk.refresh())["watered"] == 1
+        gold = lambda: display.in_session(desk.refresh())["watered"] == 1
         desk.answer(1, ease=4)
         assert desk.refresh()["watered"] == 1 and not gold()
         desk.answer(2, ease=4)
