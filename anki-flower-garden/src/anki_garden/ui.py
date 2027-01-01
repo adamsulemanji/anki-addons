@@ -11,7 +11,7 @@ RULES
   nothing.
 - Pages are drawn from the last known state. The collection is read only on
   Anki's background thread, by ``refresh``.
-- The collection is never written to, and nothing uses the network.
+- The collection is never written to. Only updates.py goes online, and only if asked to.
 
 Anki hooks and calls were checked against aqt 23.10 and 26.08.1.
 """
@@ -42,7 +42,7 @@ from aqt.utils import (
 )
 from aqt.webview import AnkiWebView
 
-from . import shell
+from . import shell, updates
 from .service import GardenService
 
 PUSH_TRIES = 8
@@ -686,6 +686,8 @@ class GardenUI:
                 session.service.grown,
                 self._revive,
                 shell.playing(self._known_state(), self.settings),
+                # Anki updates a copy from AnkiWeb, whose folder is a number.
+                None if self.package.isdigit() else self._ask_version,
             )
             self.mw.garbage_collect_on_dialog_finish(dialog)
             qconnect(dialog.finished, self._settings_closed)
@@ -696,6 +698,19 @@ class GardenUI:
             self.log("opening the settings", exc)
             return False
         return None
+
+    def _ask_version(self, done: Callable[[Optional[str]], None]) -> None:
+        """Look for a newer version on a thread of its own. Being offline is
+        nothing to report. A dialog that was closed meanwhile does not listen."""
+
+        def answered(future: Any) -> None:
+            try:
+                version = future.result()
+            except Exception:
+                version = None
+            done(version)
+
+        self.mw.taskman.run_in_background(updates.newer, answered, uses_collection=False)
 
     @guarded
     def _open_shop(self) -> None:

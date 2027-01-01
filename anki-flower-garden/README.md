@@ -122,8 +122,12 @@ own dates.
 ## Questions
 
 **Does it change my cards?**
-No. It only reads your review history and how many cards are due. It never goes online, and
-there's no account or tracking.
+No. It only reads your review history and how many cards are due. There's no account and
+no tracking, and it does not go online unless you ask it to, see below.
+
+**How do I get new versions?**
+In Garden settings → More options, switch on "Tell me about new versions". Each time you open the settings it then asks
+GitHub for the newest version and shows a link if there is one. It sends nothing about you. It is off to begin with.
 
 **Does it work on my phone?**
 Anki's phone apps can't run add-ons. Reviews you do there still water the garden once they sync.

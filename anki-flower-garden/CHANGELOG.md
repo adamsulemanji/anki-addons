@@ -2,6 +2,11 @@
 
 What a user would notice, newest first. Versions match `human_version` in the add-on's manifest.
 
+## 1.2.0 (2027-01-01)
+
+- "Tell me about new versions", a switch under "More options" in the settings: a link there when a newer version is out.
+  It is off to begin with, and until you switch it on the garden does not go online.
+
 ## 1.1.0 (2027-01-01)
 
 - A name of its own: Glasshouse Garden. It is a modified version of Anki Flower Garden by Skyfox-io.

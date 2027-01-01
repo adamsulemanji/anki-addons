@@ -18,8 +18,8 @@ show deck names or your user name.
 ## Rules that do not bend
 
 1. **It never writes to the collection.** The add-on reads your reviews and nothing more.
-2. **It never uses the network.** No analytics, no update checks, no remote images or fonts in
-   the add-on.
+2. **It does not use the network.** No analytics, no remote images or fonts in the add-on. The one
+   exception is `updates.py`: off until somebody switches it on, it reads one file from GitHub and sends nothing.
 3. **Neglect is never final.** Missed days bring grey skies, rain and wilting plants. Study always
    revives what has withered, faster than it went, and what was lost can be earned again.
 4. **No numbers, streaks or pop-ups in the garden.**

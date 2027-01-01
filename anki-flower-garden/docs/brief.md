@@ -37,7 +37,7 @@ One glasshouse above the decks, and a windowsill with some of its pots under the
    After that the newest plants go, one missed day at a time, and can be earned again.
 5. No numbers or dashboards in the garden.
 6. The garden survives add-on reinstalls (its file lives in the profile folder).
-7. The add-on never writes to the collection, and uses no network.
+7. The add-on never writes to the collection, and uses no network, except for the update check that somebody has to switch on.
 
 ## Not doing (v1)
 
