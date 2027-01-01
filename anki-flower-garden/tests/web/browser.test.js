@@ -1448,6 +1448,9 @@ describe('the flower shop', () => {
       expect(all).toBe(true); expect(Object.keys(g.decor)).toEqual(['0', '1', '2', '3', '4']); expect(new Set(Object.values(g.decor)).size).toBe(5); seen.add(JSON.stringify(g));
     }
     expect(seen.size).toBe(12);
+    await press('.tool', 'Clear'); const none = await last(); expect(Object.values(none.spots)).toEqual(Array(16).fill('none')); expect(none.decor).toEqual({});
+    expect(await page.evaluate(() => [...document.querySelectorAll('.tool')].find((b) => b.textContent === 'Clear').disabled)).toBe(true);
+    await press('.tool', 'Undo'); expect(JSON.stringify(await last())).toBe([...seen].pop());
     await press('.tool', 'Reset'); expect(await last()).toEqual({ spots: {}, pots: {}, decor: {} });
   });
 });
