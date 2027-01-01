@@ -67,6 +67,24 @@ def _from_qt(day: QDate) -> _date:
     return _date(day.year(), day.month(), day.day())
 
 
+# The guide behind "How it works": two cards, and the steps in each.
+GUIDE = (
+    ("Study and it grows", (
+        ("1. Open a deck", "Every pot starts as a seedling. Each card you finish makes them all grow."),
+        ("2. Finish the deck", "When its cards for today are done, your garden is in full bloom. "
+                               "Finish every deck and the glasshouse turns gold."),
+        ("3. Take a break", "After ten minutes without a card, the next session starts with a new garden."),
+    )),
+    ("Make it yours", (
+        ("Arrange flowers", "Click the glasshouse. Choose a flower, pot, tree or decoration, then click where "
+                            "it goes. Your own garden then replaces the random ones."),
+        ("One garden for weeks", "Under \u201cHow it grows\u201d, choose \u201cOver the weeks\u201d. Plants wilt when you miss "
+                                 "days. Studying helps them, and so does \u201cRevive all plants\u201d."),
+        ("Less on the screen", "The switches under \u201cThe view\u201d hide the glasshouse, the row of pots or all movement."),
+    )),
+)
+
+
 class SettingsDialog(QDialog):
     """``dates``: asks for the garden's dates as they are now. ``saved``: called
     with this dialog when OK is pressed; it closes the dialog if all went well.
@@ -156,6 +174,7 @@ class SettingsDialog(QDialog):
         self.hour, self.light = HourSlider(look), QLabel()
         self._drawn = (self.end, self.outside, self.season, self.animate, self.show_strip,
                        self.show_sill, self.surprise, self.wilt, self.hold, self.hour)
+        self.help = self._link("How it works", "A short guide")
         self.more = self._link("More options", "The season and the light")
         self.revive = self._link(
             "Revive all plants", "Wilted plants are well again, and those that were lost come back"
@@ -208,6 +227,7 @@ class SettingsDialog(QDialog):
         qconnect(self.hold.toggled, lambda *_: self._hold_changed())
         qconnect(self.hour.valueChanged, lambda *_: self._hour_picked())
         qconnect(self.hour.sliderMoved, lambda *_: self._hour_picked())
+        qconnect(self.help.clicked, lambda *_: self.turn_to(2))
         qconnect(self.more.clicked, lambda *_: self._more_options(True))
         # What somebody has chosen there is not hidden.
         self._more_options(settings.hour is not None or settings.season != "auto")
@@ -251,6 +271,7 @@ class SettingsDialog(QDialog):
         for tab in self.tabs:
             tabs.addWidget(tab)
         tabs.addStretch()
+        tabs.addWidget(self.help)
         page.addLayout(tabs)
         self.pages = QStackedWidget()
         page.addWidget(self.pages)
@@ -262,6 +283,7 @@ class SettingsDialog(QDialog):
         self.second.setContentsMargins(0, 0, 0, 0)
         self.pages.addWidget(first)
         self.pages.addWidget(second)
+        self.pages.addWidget(self._guide())
         self.tabs[0].setChecked(True)
 
         styles = QHBoxLayout()
@@ -354,6 +376,24 @@ class SettingsDialog(QDialog):
         keeps.setRetainSizeWhenHidden(True)
         self.end.setSizePolicy(keeps)
 
+    def _guide(self) -> QWidget:
+        page = QWidget()
+        cards = QHBoxLayout()
+        cards.setSpacing(12)
+        for name, steps in GUIDE:
+            card = self._card(cards, name)
+            for n, (title, text) in enumerate(steps):
+                if n:
+                    card.addWidget(self._rule())
+                card.addWidget(QLabel(title))
+                card.addWidget(self._about(text))
+            card.addStretch()
+        around = QVBoxLayout(page)
+        around.setContentsMargins(0, 0, 0, 0)
+        around.addLayout(cards)
+        around.addStretch()
+        return page
+
     def _about(self, text: str) -> QLabel:
         label = self._muted(QLabel(text))
         label.setWordWrap(True)
@@ -413,12 +453,13 @@ class SettingsDialog(QDialog):
     # -- the two pages ------------------------------------------------------
 
     def turn_to(self, number: int) -> None:
-        """0: the settings. 1: the flower shop."""
+        """0: the settings. 1: the flower shop. 2: the guide."""
         if number == 1 and self.shop is None:
             self._open_shop()
         for n, tab in enumerate(self.tabs):
             tab.setChecked(n == number)
         self.pages.setCurrentIndex(number)
+        self.help.setEnabled(number != 2)
         if number == 1 and self.shop is not None:
             self.shop.setFocus()
         elif number == 0:

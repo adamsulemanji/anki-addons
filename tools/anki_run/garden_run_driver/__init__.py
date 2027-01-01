@@ -1009,6 +1009,12 @@ def settings():
     check("they show the garden's own dates",
           (str(dialog.form.start), str(dialog.end.date().toPyDate()))
           == terms(before), dialog.status.text())
+    dialog.help.click()
+    yield 300
+    check("the guide opens, and the first tab leads back", dialog.pages.currentIndex() == 2)
+    shot(dialog, "dialog-guide")
+    dialog.tabs[0].click()
+    yield 300
     text = dialog.status.text()
     check("and where it is", text == "6 of 16 steps grown", text)
     check("the end is at least 14 days after the start",
