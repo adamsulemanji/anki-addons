@@ -1,0 +1,40 @@
+# Publishes a release of one add-on when its version number is new. An add-on's own workflow calls this
+# after its tests:
+#
+#   release:
+#     needs: tests
+#     if: github.event_name == 'push'
+#     permissions: { contents: write }
+#     uses: ./.github/workflows/release.yml
+#     with: { addon: my-addon }
+name: Release
+
+on:
+  workflow_call:
+    inputs:
+      addon: { type: string, required: true }
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    concurrency: release # one after another
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish, if this version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ADDON: ${{ inputs.addon }}
+        run: python3 tools/release.py "$ADDON"
+      - name: Say in releases.json what is out
+        run: |
+          git add releases.json
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update releases.json"
+          git restore . # the file that was just built
+          for try in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 5; done
+          exit 1

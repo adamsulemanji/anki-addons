@@ -14,7 +14,7 @@ defaults:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false # a release is not to stop half-way
 
 jobs:
   python:
@@ -23,7 +23,6 @@ jobs:
       matrix:
         include:
           - { os: ubuntu-latest, python: "3.12", anki: anki }
-          - { os: macos-latest, python: "3.12", anki: anki }
           - { os: windows-latest, python: "3.12", anki: anki }
           - { os: ubuntu-latest, python: "3.9", anki: "anki==23.10" } # the oldest supported
     runs-on: ${{ matrix.os }}
@@ -51,3 +50,22 @@ jobs:
         with:
           name: anki-flower-garden
           path: anki-flower-garden/dist/anki-flower-garden.ankiaddon
+
+  # A job of its own: GitHub is often out of Macs and then cancels it, which says nothing about the add-on.
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run --python 3.12 --with pytest --with anki pytest --ignore=tests/test_perf.py
+
+  release:
+    needs: [python, web, build, mac]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && needs.python.result == 'success' && needs.web.result == 'success'
+      && needs.build.result == 'success' && needs.mac.result != 'failure' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      addon: anki-flower-garden
