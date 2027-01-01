@@ -125,6 +125,7 @@ class SettingsDialog(QDialog):
         self._package = package
         self._flowers = {key: getattr(settings, key) for key in (*shell.PLACED, "paint", "saved")}
         self._playing, self._ask_version, self._closed = playing, ask_version, False
+        self._newest = ""
         self.web: Any = None
         self.shop: Any = None  # the flower shop's page
         disable_help_button(self)
@@ -246,7 +247,7 @@ class SettingsDialog(QDialog):
         # What somebody has chosen there is not hidden.
         self._more_options(settings.hour is not None)
         qconnect(self.updates.toggled, lambda *_: self._look_for_version())
-        qconnect(self.newer.clicked, lambda *_: openLink(updates.HOME))
+        qconnect(self.newer.clicked, lambda *_: openLink(updates.RELEASE.format(self._newest)))
         self._look_for_version()
         qconnect(reset.clicked, lambda *_: new_garden(self))
         qconnect(self.revive.clicked, lambda *_: revive(self))
@@ -689,6 +690,7 @@ class SettingsDialog(QDialog):
         if self._closed or not self.updates.isChecked():  # meanwhile
             return
         if version:
+            self._newest = version
             self.newer.setText(f"Get version {version}")
             self.newer.show()
             self.version.setText(f"Version {version} is out.")

@@ -9,8 +9,8 @@ import pytest
 from anki_garden import shell, updates
 
 
-def manifest(version):
-    return json.dumps({"human_version": version}).encode()
+def listed(version):
+    return json.dumps({updates.ADDON: version, "another-add-on": "999.0.0"}).encode()
 
 
 def test_it_is_off_until_switched_on():
@@ -30,8 +30,11 @@ def test_anything_else_is_no_version(bad):
 
 def test_newer_the_same_and_older(monkeypatch):
     for version, found in (("99.0.0", "99.0.0"), (updates.mine(), ""), ("0.0.1", "")):
-        monkeypatch.setattr(updates, "download", lambda version=version: manifest(version))
+        monkeypatch.setattr(updates, "download", lambda version=version: listed(version))
         assert updates.newer() == found
+    monkeypatch.setattr(updates, "download", lambda: b'{"another-add-on": "999.0.0"}')
+    with pytest.raises(KeyError):
+        updates.newer()
 
 
 def test_it_reads_one_public_file_of_a_sensible_size(monkeypatch):
