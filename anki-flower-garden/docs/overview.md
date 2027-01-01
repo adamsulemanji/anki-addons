@@ -177,7 +177,7 @@ building one: vitality
 droop from retrievability, kemptness visuals (long grass, leaf litter), weeds from leeches
 and the weed pull, milestone specimens and plaques, the species portrait from deck mix,
 habit fauna (cat, owl), calendar seasons, sound, the day-one script, the congratulations
-screen surface. The engine keeps `K` (for rain) and the streak (journal only).
+screen surface. (Seasons, and a cat and an owl that no habit calls, came later.) The engine keeps `K` (for rain) and the streak (journal only).
 
 ## 6. Surfaces and flows
 
@@ -196,7 +196,7 @@ One garden: the **strip** on the deck screen, and some of its pots on the **wind
 - **The windowsill.** A shelf with the twelve pots that stand in the glasshouse, 336×50 art pixels at 1×, between the card
   and the answer buttons. It is a web view of its own, so a card's style and scripts cannot reach
   it, nor it the card. It comes with the first card, stays on the deck's page after the last one,
-  and goes on any other screen. It has no weather, no visitors and very little idle motion: a pot sways for a second about twice a minute, a plant that grew
+  and goes on any other screen. It has no weather, no visitors (but butterflies when the day is done) and very little idle motion: a pot sways for a second about twice a minute, a plant that grew
   gives off a few sparks (`state.grew`), and the can comes,
   when an answer wets one more pot. It takes no clicks and no focus, and it reports nothing, so
   the strip's return beat is still owed afterwards. In a window under 480 points high, and with
@@ -220,7 +220,7 @@ One garden: the **strip** on the deck screen, and some of its pots on the **wind
   learning and review, within the daily limits). A card that comes back today counts half. A session is the last run of
   answers without a ten-minute break, read from the review log (`collect.study_session`); nothing is stored. The art
   plants a seedling in every place (`GH.youngAt`). `GardenUI._rested` draws the seedlings again once the break is over. Thirst and rain are off; gold still means a
-  finished day, and here the deck's new cards belong to it. The journal goes on, so the garden over the weeks is there when somebody switches back.
+  finished day, and here the deck's new cards belong to it. A finished deck gets the petals (`shell.deck_done`, `finish` in the state) but not the gold. The journal goes on, so the garden over the weeks is there when somebody switches back.
 - **Day one.** Week 0: the empty glasshouse, stacked pots, seed packets, and the first two
   pots filled with soil and a marker. No script.
 - **Resting in the background.** The garden moves only while Anki is the application in

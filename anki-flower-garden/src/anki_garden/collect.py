@@ -232,6 +232,7 @@ class StudySession(NamedTuple):
     # end, and another one for the next. While nobody studies, for the one to come.
     seed: int = 0
     left: int = 0  # cards the deck still has for today, new ones too, also while nobody studies
+    deck: int = 0  # the deck that is being studied
 
 
 def study_session(
@@ -289,8 +290,8 @@ def study_session(
     left = max(back, left)
     done = count - back
     if not count:
-        return StudySession(last, 0, left, 0.0, seed, left)
-    return StudySession(last, done, done + left, (done + back / 2) / (done + left), seed, left)
+        return StudySession(last, 0, left, 0.0, seed, left, deck)
+    return StudySession(last, done, done + left, (done + back / 2) / (done + left), seed, left, deck)
 
 
 def _left_in(tree: Any, deck: int) -> int:

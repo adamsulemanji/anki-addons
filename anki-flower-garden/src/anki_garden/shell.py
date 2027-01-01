@@ -28,7 +28,7 @@ from .term import (
 )
 
 # Load order matters: garden.js runs the page and needs all the others.
-SCRIPTS = ("px.js", "gh-art.js", "gh-flora.js", "gh-life.js", "gh-items.js", "gh-strip.js", "gh-plants.js", "garden.js")
+SCRIPTS = ("px.js", "gh-art.js", "gh-flora.js", "gh-life.js", "gh-items.js", "gh-strip.js", "gh-moments.js", "gh-plants.js", "garden.js")
 SILL_SCRIPTS = SCRIPTS[:-2] + ("gh-sill.js",) + SCRIPTS[-2:]
 STRIP_SCRIPTS = SCRIPTS + ("next.js",)
 SHOP_SCRIPTS = SCRIPTS[:-1] + ("shop.js",)
@@ -715,6 +715,23 @@ def in_session(state: dict) -> dict:
         "event": {**event, "from": PERKY} if event and done else None,
         "seen": {"watered": PERKY, "week": week},
     }
+
+
+PETALS_AFTER = 12  # ticks; first the flowers open
+
+
+def tick_now() -> int:
+    """The tick of the pages (garden.js): twelfths of a second since midnight UTC."""
+    return int(time.time() * 12) % (86400 * 12)
+
+
+def deck_done(state: dict) -> tuple:
+    """Which deck this study session has finished, or nothing. The gold light waits for
+    the whole day, but hardly anybody finishes every deck every day."""
+    session = state.get("session")
+    if not session or not session.get("cards") or session.get("progress", 0) < 1:
+        return ()
+    return (session.get("seed"), session.get("deck"))
 
 
 def lights(season: str) -> Tuple[Tuple[float, float, str], ...]:

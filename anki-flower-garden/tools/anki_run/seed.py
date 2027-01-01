@@ -69,7 +69,7 @@ def install(base: str, addon: str, config: dict, package: str) -> None:
 class History:
     """A collection whose past is made by letting days go by."""
 
-    def __init__(self, folder: Path) -> None:
+    def __init__(self, folder: Path, medical: bool = False) -> None:
         from anki.collection import Collection
 
         sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
@@ -83,6 +83,14 @@ class History:
         self.random = random.Random(7)
         self.day_number = 0
         self.travel(200)
+        self.resting: set = set()
+        if medical:
+            import med
+
+            self.med = med.Decks(self.col, self.random)
+            self.cards, self.resting = self.med.seen, self.med.resting
+            self.mature()
+            return
         self.decks = [
             self.col.decks.id(f"{PARENT}::{name}") for name in DECKS
         ]
@@ -90,6 +98,9 @@ class History:
         parent["collapsed"] = False  # show the decks inside it
         self.col.decks.save(parent)
         self.cards = [self.add(i) for i in range(CARDS)]
+        self.mature()
+
+    def mature(self) -> None:
         self.col.db.executemany(
             "update cards set type=2, queue=2, due=?, ivl=20, factor=2500, reps=4 where id=?",
             [(self.later(), c) for c in self.cards],
@@ -108,6 +119,7 @@ class History:
     def ask(self, n: int) -> list:
         """n review cards due today, and no others."""
         self.random.shuffle(self.cards)
+        self.cards.sort(key=self.resting.__contains__)  # those at rest last
         today = self.col.sched.today
         self.col.db.executemany(
             "update cards set due=? where id=?",
@@ -173,21 +185,26 @@ def collection(
     corrupt: bool = False,
     before: int = 25,
     weeks: float | None = None,
+    medical: bool = False,
 ) -> None:
     """``full_days`` finished days since the garden began, then ``idle_days``
     without study, then today with ``done`` cards answered and ``left`` waiting.
     ``settled``: the strip has already shown today's level. ``away``: the garden
     window was not opened on the last so many full days. ``before``: days of
     study from before the garden. ``weeks``: the garden week that today is in;
-    without it, one for every five full days."""
-    h = History(checked(base) / name)
+    without it, one for every five full days. ``medical``: the decks of med.py,
+    with their own new cards, for an Anki to try by hand."""
+    h = History(checked(base) / name, medical)
+    usual = 140 if medical else USUAL
     age = full_days + (full_days + 4) // 5 + idle_days  # today, in days of the garden
     grown = round(7 * (full_days / 5 if weeks is None else weeks))
     for _ in range(before):
-        h.answer(h.ask(USUAL + h.random.randint(-8, 8)))
+        h.answer(h.ask(usual + h.random.randint(-8, 8)))
         h.travel(1)
     for i in range(full_days):
-        h.answer(h.ask(USUAL + h.random.randint(-8, 8)))
+        cards = h.ask(usual + h.random.randint(-8, 8))
+        # a student does not finish every day: now and then a third is left for tomorrow
+        h.answer(cards[: len(cards) * h.random.choice((10, 10, 9, 7, 6)) // 10] if medical else cards)
         state = h.service.refresh(h.col)
         if i == 0:  # sixteen weeks to the day, so that a week is seven days
             _, first = h.service.dates()
@@ -205,9 +222,12 @@ def collection(
     if done:
         h.service.refresh(h.col)  # the day's first look, before studying
         h.answer(due[:done])
-    for i in range(new):
-        h.add(CARDS + i)
-    h.col.decks.select(h.col.decks.id(PARENT))
+    if medical:
+        h.med.today(h.col)
+    else:
+        for i in range(new):
+            h.add(CARDS + i)
+        h.col.decks.select(h.col.decks.id(PARENT))
     if settled:
         state = h.service.refresh(h.col)
         h.service.beat_started(0, state["watered"], 0)

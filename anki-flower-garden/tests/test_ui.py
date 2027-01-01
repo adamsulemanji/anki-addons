@@ -651,6 +651,15 @@ def test_the_strip_waits_until_every_answer_is_counted(desk):
     desk.draw()
     desk.run_op()
     session, owed = desk.ui.session, {"from": 0.25, "to": 0.5, "since": None}
+    # a deck that is done gets its petals once; the next one, and the next session, get their own
+    study = {"done": 4, "cards": 4, "progress": 1.0, "seed": 7, "left": 0, "deck": 1}
+    at = lambda **more: desk.ui._strip_state({"event": None, "session": {**study, **more}}).get("finish")
+    assert at(progress=0.9) is None and at(cards=0) is None
+    first = at()
+    desk.ui._deck_done = (desk.ui._deck_done[0], 5)
+    assert first and at() == {"since": 5} and at(deck=2) != {"since": 5}
+    desk.ui._deck_done = (desk.ui._deck_done[0], 5)
+    assert at(deck=2, seed=8) != {"since": 5}
     state = {"day": "2026-07-01", "week": 3.0, "watered": 0.5, "event": owed}
     assert desk.ui._strip_state(state) is state
     desk.hooks.reviewer_did_answer_card(object(), object(), 3)

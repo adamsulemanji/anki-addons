@@ -61,6 +61,11 @@ def play_seed(weeks: float, day_one: bool) -> dict:
     return {"full_days": days, "left": 40, "new": 10, "away": min(7, days - 1), "weeks": weeks}
 
 
+def medical_seed(weeks: float) -> dict:
+    """The same garden over the decks of a medical student (med.py): behind in some, and no day that is all done."""
+    return {**play_seed(weeks, False), "left": 190, "medical": True}
+
+
 SCENARIOS = {
     "background": {
         "seed": {"full_days": 30, "left": 24, "done": 12, "settled": True}
@@ -103,6 +108,7 @@ SCENARIOS = {
     "doze": {"seed": GROWN},
     "read-only": {"seed": GROWN},
     "scale-ui": {"seed": GROWN, "config": {"animate": False}, "ui_scale": 1.4},
+    "medical": {"seed": medical_seed(9), "config": {"grow": "session"}},
     "profile-switch": {"seed": GROWN, "second": {"full_days": 60, "left": 20}},
 }
 
@@ -298,10 +304,10 @@ and the next `play` replaces it.
 {garden}
 
 Things to try:
-  - Click Languages, study a few cards, and go back to Decks: the can waters what
-    you have earned.
+  - Click a small deck, such as "UWorld Missed" or "Renal exam Friday", study a few
+    cards, and go back to Decks: the can waters what you have earned.
   - Click the glasshouse to choose your flowers.
-  - Finish the reviews for gold light. A new card you have started counts too,
+  - Finish that deck for full bloom, petals and butterflies. Every deck: gold light. A new card you have started counts too,
     until it is learned.
   - Click another app: the garden stands still. Click Anki: it moves again.
   - Tools > Garden settings: hold the light at 23 for night, or change the dates
@@ -326,7 +332,7 @@ def play(weeks: float, hour: float | None, day_one: bool, session: bool,
     config = {"hour": hour, **(term(**TODAY) if day_one else {})}
     config["grow"] = "session" if session else "weeks"
     seed("install", base=str(base), addon=str(addon), config=config, package=PACKAGE)
-    seed("collection", quiet=True, base=str(base), name="Garden", **play_seed(weeks, day_one))
+    seed("collection", quiet=True, base=str(base), name="Garden", **(DAY_ONE if day_one else medical_seed(weeks)))
     env = {**os.environ, "GARDEN_RUN_BASE": str(base)}
     if PYTHON:  # 23.10 has no preference against update checks
         shutil.copytree(HERE / "garden_run_driver", base / "addons21" / "garden_run_driver")
@@ -335,7 +341,7 @@ def play(weeks: float, hour: float | None, day_one: bool, session: bool,
     print(PLAY.format(
         place=place,
         garden="The garden starts today, as after a fresh install." if day_one else
-        f"The garden is about {weeks:g} weeks old. Today has 40 reviews and nothing done yet.",
+        f"The garden is about {weeks:g} weeks old, over the decks of a second-year medical student. Nothing is done today.",
     ), flush=True)
     refuse_if_running()
     with open(place / "anki.log", "w", encoding="utf-8") as log:

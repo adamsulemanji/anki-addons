@@ -315,7 +315,7 @@ def test_scripts_load_in_order_after_the_state():
     head = shell.strip_head("pkg", STATE)
     assert head.index("GARDEN_STATE") < head.index("src=")
     order = re.findall(r"/web/([a-z-]+\.js)", head)
-    assert order == ["px.js", "gh-art.js", "gh-flora.js", "gh-life.js", "gh-items.js", "gh-strip.js", "gh-plants.js", "garden.js", "next.js"]
+    assert order == ["px.js", "gh-art.js", "gh-flora.js", "gh-life.js", "gh-items.js", "gh-strip.js", "gh-moments.js", "gh-plants.js", "garden.js", "next.js"]
 
 
 # -- refreshing -------------------------------------------------------------

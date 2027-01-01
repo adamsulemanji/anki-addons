@@ -114,12 +114,12 @@ def test_a_study_session_counts_until_a_break(world):
     world.session = service_module.StudySession(world.now - 60, 5, 20, 0.25, 77, 15)
     assert world.do(5)["session"] is None  # nobody asked for it
     world.service.grow_by(True, True, True)
-    now = {"done": 5, "cards": 20, "progress": 0.25, "seed": 77, "left": 15}
+    now = {"done": 5, "cards": 20, "progress": 0.25, "seed": 77, "left": 15, "deck": 0}
     assert world.do(5)["session"] == now and world.service.session_left() == 540
     world.now += 539
     assert world.service.cached_state()["session"] == now
     world.now += 2
-    after = {"done": 0, "cards": 0, "progress": 0.0, "seed": round((world.now - 601) * 1000), "left": 15}
+    after = {"done": 0, "cards": 0, "progress": 0.0, "seed": round((world.now - 601) * 1000), "left": 15, "deck": 0}
     assert world.service.cached_state()["session"] == after  # the next one has another garden
     again = world.again()
     again.grow_by(True, True, True)

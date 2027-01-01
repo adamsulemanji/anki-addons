@@ -70,6 +70,7 @@ def test_holds_exactly_what_ships(addon):
         "web/gh-flora.js",
         "web/gh-items.js",
         "web/gh-life.js",
+        "web/gh-moments.js",
         "web/gh-strip.js",
         "web/gh-plants.js",
         "web/gh-sill.js",
