@@ -89,7 +89,8 @@ def world(tmp_path, monkeypatch):
 
 def test_day_one_with_no_file(world):
     assert world.service.cached_state() == {
-        "v": 1, "day": "2026-07-01", "week": 0.0, "watered": 0.0, "rain": False,
+        "v": 1, "day": "2026-07-01", "week": 0.0, "ahead": [],
+        "watered": 0.0, "rain": False,
         "overcast": False, "thirst": 0.0, "event": None,
         "seen": {"watered": 0.0, "week": 0.0}, "animate": True, "hour": None,
     }
@@ -751,7 +752,7 @@ class TestEarned:
         world.next_day()
         assert world.do(0)["week"] == -1  # the calendar alone brings nothing
         half = world.do(10)["week"]
-        assert 0 < half < world.do(20)["week"] == pytest.approx(2 * half)
+        assert 0 < half < world.do(20)["week"] < 2 * half  # the first of it grows the fastest
 
     def test_six_days_a_week_fill_it_by_the_end(self, world):
         for n in range(112):
@@ -768,7 +769,7 @@ class TestEarned:
             weeks.append(world.do(0)["week"])
             world.next_day()
         assert len(set(weeks[:11])) == 1
-        assert weeks[11] == pytest.approx(weeks[10] - 1) and weeks[-1] == -1
+        assert all(a > b for a, b in zip(weeks[10:15], weeks[11:])) and weeks[-1] == -1
         assert world.do(20)["week"] > 0  # and it can be earned again
 
     def test_without_wilting_nothing_is_lost(self, world):
@@ -787,6 +788,20 @@ class TestEarned:
         assert s["seen"]["week"] == -1 < s["week"]
         world.service.window_seen(1, s["week"])
         assert world.service.cached_state()["seen"]["week"] == s["week"]
+
+    def test_the_page_knows_what_the_next_days_bring(self, world):
+        before = world.do(10)
+        tomorrow = before["ahead"][1]
+        done = world.do(20)
+        assert before["week"] < before["ahead"][0] == pytest.approx(done["week"], abs=1e-3)
+        assert done["ahead"][0] == pytest.approx(done["week"], abs=1e-3)
+        world.next_day()
+        assert world.service.cached_state()["ahead"][0] == pytest.approx(tomorrow, abs=1e-3)
+        assert world.do(20)["week"] == pytest.approx(tomorrow, abs=1e-3)
+
+    def test_the_calendar_has_no_such_list(self, world):
+        world.service.grow_by(False, True)
+        assert world.do(20)["ahead"] == []
 
     def test_switching_back_to_the_calendar(self, world):
         world.do(0)

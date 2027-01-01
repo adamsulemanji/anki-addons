@@ -130,7 +130,7 @@ windowsill below your cards show the same flowers. Everything is free; studying 
 
 ## Set your dates
 
-A new garden starts bare, and your study earns the plants: about sixteen weeks for all of them. Working toward an exam or a trip? Give it your own dates:
+A new garden starts bare. Pick its first plant under the glasshouse: it sprouts on your first day of study and flowers after about four. All the plants take about sixteen weeks. Working toward an exam or a trip? Give it your own dates:
 
 1. In Anki, choose Tools → Garden settings…
 2. Under "Time to fill your garden", choose 16 weeks, 6 months, 1 year, or Pick a date.

@@ -31,11 +31,36 @@ STATE = {
 
 
 def test_real_messages_get_through():
-    assert shell.parse_message("garden:open") == ("open", ())
+    assert shell.parse_message("garden:open")[:2] == ("open", ())
     beat = 'garden:beat:{"from":0.25,"to":0.5,"since":517000}'
-    assert shell.parse_message(beat) == ("beat", (0.25, 0.5, 517000))
+    assert shell.parse_message(beat)[:2] == ("beat", (0.25, 0.5, 517000))
     seen = 'garden:seen:{"watered":1,"week":16}'
-    assert shell.parse_message(seen) == ("seen", (1, 16))
+    assert shell.parse_message(seen)[:2] == ("seen", (1, 16))
+
+
+def test_a_first_plant_is_one_of_those_on_offer():
+    for plant in shell.FIRST_PLANTS:
+        assert plant in shell.PLANTS
+        assert shell.parse_message(f"garden:first:{plant}") == ("first", (), plant)
+    for junk in ("orange", "", "Poppy", "poppy\n"):
+        assert shell.parse_message(f"garden:first:{junk}") is None
+    script = (PACKAGE / "web" / "next.js").read_text("utf-8")
+    assert json.dumps(list(shell.FIRST_PLANTS)).replace('"', "'") in script
+    assert f"HERO = {shell.FIRST_PLACE}" in script
+
+
+def test_the_first_plant_changes_only_the_first_pot():
+    there = shell.Settings(spots=((3, "none"), (28, "viola")), pots=((28, "lilac"),))
+    poppy = shell.with_first(there, "poppy")
+    assert poppy.spots == ((3, "none"), (28, "poppy")) and poppy.pots == there.pots
+    assert shell.with_first(poppy, "peony").spots == ((3, "none"),)
+
+
+def test_the_line_under_the_strip_has_its_room_from_the_start():
+    room = shell.room_for_next
+    assert room({"week": -1}) > room({"week": 3.0, "ahead": [3.1]}) > 0
+    assert room({"week": 16.0, "ahead": [16.0]}) == room({"week": 3.0, "ahead": []}) == 0
+    assert room({}) == 0
 
 
 @pytest.mark.parametrize(
@@ -305,7 +330,7 @@ def test_scripts_load_in_order_after_the_state():
     head = shell.strip_head("pkg", STATE)
     assert head.index("GARDEN_STATE") < head.index("src=")
     order = re.findall(r"/web/([a-z-]+\.js)", head)
-    assert order == ["px.js", "gh-art.js", "gh-life.js", "gh-strip.js", "gh-plants.js", "garden.js"]
+    assert order == ["px.js", "gh-art.js", "gh-life.js", "gh-strip.js", "gh-plants.js", "garden.js", "next.js"]
 
 
 @pytest.mark.parametrize(

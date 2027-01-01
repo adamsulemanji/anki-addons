@@ -1212,3 +1212,17 @@ def test_cancel_forgets_what_was_planted(desk):
     dialog.flowers = {"spots": ((3, "none"),), "pots": ()}
     dialog.reject()
     assert not desk.config.get("spots") and desk.ui.settings.spots == ()
+
+
+def test_a_bare_garden_takes_its_first_plant_from_the_deck_screen(desk):
+    desk.ui.current()
+    desk.config["other"] = 1
+    context = desk.mw.deckBrowser
+    desk.ui.on_js_message((False, None), "garden:first:poppy", context)
+    assert desk.config["spots"] == {"28": "poppy"} and desk.config["other"] == 1
+    assert '"spots": {"28": "poppy"}' in desk.mw.web.sent[-1]
+    desk.ui.on_js_message((False, None), "garden:first:peony", context)
+    assert desk.config["spots"] == {}
+    desk.ui._known_state = lambda: {"week": 0.4}  # something grows: the shop is for that
+    desk.ui.on_js_message((False, None), "garden:first:daisy", context)
+    assert desk.config["spots"] == {}

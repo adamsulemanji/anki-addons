@@ -28,6 +28,7 @@ from .term import (
 # Load order matters: garden.js runs the page and needs all the others.
 SCRIPTS = ("px.js", "gh-art.js", "gh-life.js", "gh-strip.js", "gh-plants.js", "garden.js")
 SILL_SCRIPTS = SCRIPTS[:-2] + ("gh-sill.js",) + SCRIPTS[-2:]
+STRIP_SCRIPTS = SCRIPTS + ("next.js",)
 SHOP_SCRIPTS = SCRIPTS[:-1] + ("shop.js",)
 WEB_EXPORTS = r"web/[a-z-]+\.js"  # what Anki's web server may hand out
 
@@ -69,6 +70,9 @@ PLANTS = (
     "climbing-glory", "pink-climbing-glory", "viola-box", "pink-viola-box", "lemon",
     "orange",
 )
+# A bare garden offers these (web/next.js) for its first pot, the one in the doorway.
+FIRST_PLANTS = ("peony", "poppy", "daisy", "lavender", "viola")
+FIRST_PLACE, USUAL_FIRST = 28, "peony"
 GLAZES = ("clay", "teal", "lilac", "cream")
 EMPTY = "none"  # a place where nothing grows
 PLACES = 33
@@ -335,10 +339,30 @@ def strip_head(package: str, state: dict, awake: bool = True) -> str:
     and the deck list appear together. In the body, above the list, the strip
     was painted first and then moved when the list brought a scrollbar.
     """
-    return STRIP_PX + state_head(state, awake) + _scripts(package)
+    return STRIP_PX + NEXT_CSS + state_head(state, awake) + _scripts(package, STRIP_SCRIPTS)
 
 
-def with_strip(body: str) -> str:
+# The line under the strip, and the row of pots that a bare garden has there.
+NEXT_CSS = """<style>
+#garden-next{font-size:14px;line-height:20px;text-align:center;opacity:.85}
+#garden-next p{margin:4px 0 0}
+#garden-next .first{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:8px}
+#garden-next button{display:flex;flex-direction:column;align-items:center;margin:0;padding:4px 8px;width:86px;height:auto;
+font-size:12px;border:2px solid transparent;border-radius:6px;background:none;color:inherit;box-shadow:none;cursor:pointer}
+#garden-next button:hover{border-color:#8a9a94}#garden-next button[aria-pressed=true]{border-color:#518f5e}
+#garden-next button:focus-visible{outline:2px solid #7768b8;outline-offset:1px}
+#garden-next canvas{width:68px;height:88px;image-rendering:pixelated}
+</style>"""
+
+
+def room_for_next(state: dict) -> int:
+    """How high the line under the strip is, kept from the start."""
+    if state.get("week", 0) < 0:
+        return 160
+    return 24 if state.get("ahead") and state["week"] < GARDEN_WEEKS else 0
+
+
+def with_strip(body: str, below: int = 0) -> str:
     """The deck screen's body with the strip on top.
 
     The body's margin there is 2em 1em 1em; the negative margins take the strip
@@ -355,12 +379,13 @@ def with_strip(body: str) -> str:
     does nothing.
     """
     return (
-        f'<div id="{STRIP_ID}" style="display:flex;justify-content:center;'
-        'overflow:hidden;margin:-2em -1em 1em">'
+        f'<div id="{STRIP_ID}" style="display:flex;flex-direction:column;'
+        'align-items:center;overflow:hidden;margin:-2em -1em 1em">'
         "<style>html{scrollbar-gutter:stable}</style>"
         f'<canvas data-garden="strip" width="{STRIP_W}" height="{STRIP_H}"'
         f' style="flex:none;width:calc({STRIP_W}*var(--garden-px,2px));'
-        f'height:calc({STRIP_H}*var(--garden-px,2px))"></canvas></div>'
+        f'height:calc({STRIP_H}*var(--garden-px,2px))"></canvas>'
+        f'<div id="garden-next" style="min-height:{below}px"></div></div>'
         f"{body}<script>window.Garden||document.getElementById("
         f'"{STRIP_ID}").remove();</script>'
     )
@@ -430,6 +455,14 @@ def shop_head(settings: Settings, season: str) -> str:
     return f"<style>{SHOP_CSS}</style><script>window.SHOP={to_js(what)};</script>"
 
 
+def with_first(settings: Settings, plant: str) -> Settings:
+    """The settings with this plant in the first pot."""
+    spots = {n: v for n, v in settings.spots if n != FIRST_PLACE}
+    if plant != USUAL_FIRST:
+        spots[FIRST_PLACE] = plant
+    return settings._replace(spots=tuple(sorted(spots.items())))
+
+
 def parse_flowers(text: Any) -> Optional[dict]:
     """What the shop's page said grows where, as fields of ``Settings``, or None
     if it makes no sense."""
@@ -456,7 +489,7 @@ def dressed(state: dict, settings: Settings) -> dict:
     if settings.bloom:  # only what is shown: the garden's own progress goes on
         full = float(GARDEN_WEEKS)
         seen = {**(state.get("seen") or {"watered": 0.0}), "week": full}
-        state = {**state, "week": full, "thirst": 0.0, "seen": seen}
+        state = {**state, "week": full, "thirst": 0.0, "seen": seen, "ahead": []}
     state = {**state, **{k: v for k, v in flowers(settings).items() if v}}
     return {
         **state, "season": season_on(day, settings.season),
@@ -534,6 +567,7 @@ def _whole(room: float, ratio: float) -> Tuple[int, int]:
 class Message(NamedTuple):
     kind: str  # "open", "beat" or "seen"
     values: Tuple[float, ...] = ()
+    plant: str = ""
 
 
 def parse_message(text: Any) -> Optional[Message]:
@@ -546,6 +580,9 @@ def parse_message(text: Any) -> Optional[Message]:
         return None
     if text == "garden:open":
         return Message("open")
+    if text.startswith("garden:first:"):
+        plant = text[len("garden:first:") :]
+        return Message("first", plant=plant) if plant in FIRST_PLANTS else None
     if text.startswith("garden:beat:"):
         data = _json_object(text[len("garden:beat:") :])
         start = _between(data.get("from"), 0, 1)

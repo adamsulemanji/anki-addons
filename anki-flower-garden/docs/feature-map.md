@@ -116,3 +116,5 @@ fauna · calendar seasons · sound · day-one script · congratulations screen �
 | 2026-12-31 | **Plants can be lost**: at a thirst of 10 each further missed day takes one garden week, newest plants first, down to a bare house |
 | 2026-12-31 | **Flower shop**: free, no currency, because the garden has no numbers and study already earns it. Every place can be planted or left empty, and the strip and the sill show the same flowers |
 | 2026-12-31 | The settings ask one question about time, and no longer for a start date, which nobody needed and few understood |
+| 2027-01-01 | **A fast start that slows down**: the first flower took twelve days of study, now four. The end date is as it was |
+| 2027-01-01 | **One line under the strip** names the next thing to grow. It is the only text there, it never blinks or counts streaks, and it goes when the garden is full |

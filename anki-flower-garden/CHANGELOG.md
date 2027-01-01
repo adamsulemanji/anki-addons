@@ -8,6 +8,10 @@ What a user would notice, newest first. Versions match `human_version` in the ad
   many as you like, or leave places and whole shelves empty. Pots come in four colours. There are
   24 plants, 12 of them new, and everything is free. "Surprise me" mixes a garden, and
   the usual one is one click away.
+- A new garden starts fast: sprouts on the first day, the first flower after about four days of study,
+  and then slower, so that it is still full by the same date. Pick its first plant right under the
+  glasshouse on the deck screen.
+- A line under the glasshouse says what comes next, such as "Your poppy opens in about 2 study days".
 - The glasshouse above the decks and the windowsill below the cards show the flowers and pots of
   your own garden, place for place.
 - Plants wilt when you miss days that had reviews, and wither if you stay away. Studying brings them

@@ -44,7 +44,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 from .collect import DAY_SECS, build_snapshot, day_date
 from .state import (
-    DayState, Snapshot, compute, day_earns, is_overcast, is_raining, so_far,
+    DayState, Snapshot, compute, day_earns, is_overcast, is_raining, quickened, so_far,
 )
 from .store import GardenFile, GardenStore, iso_date, number
 from .term import GARDEN_WEEKS, Term, follow, resolve, standard, usable_end
@@ -52,6 +52,8 @@ from .term import GARDEN_WEEKS, Term, follow, resolve, standard, usable_end
 CONTRACT_VERSION = 1
 BARE = -1.0  # the week of a garden in which nothing was earned yet: no plants at all
 _EPS = 1e-6  # levels closer than this are the same level
+
+DAYS_AHEAD = 40  # how far the page can look for what comes next
 
 
 class GardenService:
@@ -441,12 +443,14 @@ class GardenService:
         else:
             rain, overcast = self._weather_ahead(record, today)
         week, seen_week = self._week(garden, record, today), garden.seen_week
+        ahead = self._ahead(garden, record, today) if self._earned else []
         if self._earned and not seen_week:
             seen_week = BARE  # never looked at: the first plants are news too
         return {
             "v": CONTRACT_VERSION,
             "day": today.isoformat(),
             "week": week,
+            "ahead": ahead,
             "watered": watered,
             "rain": rain,
             "overcast": overcast,
@@ -465,10 +469,31 @@ class GardenService:
             return self._term(garden, today).week(today)
         return self._condition(garden, record, today)[1] or BARE
 
+    def _ahead(self, garden: GardenFile, record: dict, today: _date) -> List[float]:
+        """The garden week once today's work is done, and after each full day of
+        study that follows. For the page to say what comes next."""
+        step = self._step(garden, today)
+        care = _care(record) if record.get("date") == today.isoformat() else 0.0
+        done = self._earned_so_far(garden, record, today)[1] + step * max(0.0, 1.0 - care)
+        return [
+            round(quickened(min(float(GARDEN_WEEKS), done + step * n), step), 4)
+            for n in range(DAYS_AHEAD)
+        ]
+
+    def _step(self, garden: GardenFile, today: _date) -> float:
+        return day_earns(self._term(garden, today), iso_date(garden.epoch) or today)
+
     def _condition(
         self, garden: GardenFile, record: dict, today: _date
     ) -> Tuple[float, float]:
-        """Thirst, and the week that study has earned: what a refresh wrote down
+        """Thirst, and the week that the garden shows for what study has earned."""
+        thirst, grown = self._earned_so_far(garden, record, today)
+        return thirst, quickened(grown, self._step(garden, today))
+
+    def _earned_so_far(
+        self, garden: GardenFile, record: dict, today: _date
+    ) -> Tuple[float, float]:
+        """Thirst, and what study has earned: what a refresh wrote down
         today, or before there was one, what the lines of other days come to."""
         measured = record.get("date") == today.isoformat()
         if measured and "grown" in record:

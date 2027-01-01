@@ -727,6 +727,16 @@ def bare():
     planted = "GH.strip.plan(GARDEN_STATE.week).length"
     check("no plants at first", (yield (mw.web, planted)) == 0)
     shot(mw, "deck")
+    row = "[...document.querySelectorAll('#garden-next button')]"
+    offered = yield (mw.web, f"JSON.stringify({row}.map(b => b.textContent))")
+    check("it offers a first plant", offered == ["Peony", "Poppy", "Daisy", "Lavender", "Viola"],
+          offered)
+    yield (mw.web, f"{row}[1].click()")
+    yield 600
+    marked = yield (mw.web, f"JSON.stringify({row}.map(b => b.getAttribute('aria-pressed')))")
+    check("the one that was picked is saved and marked", marked[1] == "true"
+          and mw.addonManager.getConfig(ADDON)["spots"] == {"28": "poppy"}, marked)
+    shot(mw, "picked")
     menu("Garden").trigger()
     yield from until(lambda: said("seen"))
     yield 1500
@@ -739,6 +749,8 @@ def bare():
     yield from refreshed(seen)
     yield BEAT_MS + 1500
     check("study earned the first", (yield (mw.web, planted)) > 0, journal()[-1])
+    line = yield (mw.web, "JSON.stringify(document.getElementById('garden-next').textContent)")
+    check("and the line below says what comes next", "study day" in line or "Finish" in line, line)
     shot(mw, "after-study")
     yield from page_checks()
     quiet("GardenWindow")
@@ -756,7 +768,7 @@ def bloom():
     yield from until(lambda: said("seen"))
     yield 1500
     shot(addon().window, "window")
-    check("the garden file keeps its own", garden_file()["seen_week"] <= line["grown"], garden_file())
+    check("the garden file keeps its own", garden_file()["seen_week"] < 15, garden_file())
     yield from page_checks()
     quiet("GardenWindow")
 
@@ -836,7 +848,7 @@ def lost():
     best = max(r.get("grown", 0) for r in journal())
     check("plants were lost, but not all", 0 < line["grown"] < best - 5, [best, line])
     state = yield (mw.web, "JSON.stringify(GARDEN_STATE)")
-    check("the strip shows it", state["week"] == line["grown"] and state["thirst"] == 10, state)
+    check("the strip shows it", line["grown"] < state["week"] < 16 and state["thirst"] == 10, state)
     shot(mw, "deck")
     yield from page_checks()
     quiet()

@@ -95,7 +95,7 @@
    * smaller view would miss takes a pot that is free there, or one of those that are double. */
   const MIRROR = {
     strip: [28, 29, 31, 8, 1, 3, 11, 22, 14, 0, 5, 13, 20, 30, 26],
-    sill: [31, 29, 11, 30, 13, 26, 5, 14, 28],
+    sill: [28, 29, 11, 30, 13, 26, 5, 14, 31],
   };
   /** of: the place each pot stands for. can(id, i): does the plant fit pot i? Returns an id or 'none' for each pot. */
   function mirror(of, grows, can) {

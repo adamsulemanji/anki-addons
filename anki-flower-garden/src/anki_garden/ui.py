@@ -246,7 +246,7 @@ class GardenUI:
         if state is not None:
             awake = self._told["strip"] = self._is_awake(self.mw)
             head = shell.strip_head(self.package, self._strip_state(state), awake)
-            body = shell.with_strip(content.body)
+            body = shell.with_strip(content.body, shell.room_for_next(state))
             content.head, content.body = content.head + head, body
 
     def _pages(self) -> dict:
@@ -522,8 +522,27 @@ class GardenUI:
             self.mw.progress.single_shot(0, self.open_window)
         elif message.kind == "beat":
             session.service.beat_started(*message.values)
+        elif message.kind == "first":
+            self._plant_first(message.plant)
         elif message.kind == "seen":
             session.service.window_seen(*message.values)
+
+    def _plant_first(self, plant: str) -> None:
+        """A bare garden's first plant was picked on the deck screen."""
+        new = shell.with_first(self.settings, plant)
+        state = self._known_state()
+        if state is None or state["week"] >= 0 or new == self.settings:
+            return
+        manager = self.mw.addonManager
+        try:
+            manager.writeConfig(
+                __name__, shell.new_config(manager.getConfig(__name__), new)
+            )
+        except Exception:
+            tooltip(SETTINGS_FAILED, parent=self.mw)
+            raise
+        self._read_settings()
+        self.show_known()
 
     # -- the windowsill, while cards are answered ----------------------------
 

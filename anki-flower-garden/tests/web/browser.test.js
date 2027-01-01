@@ -1403,3 +1403,46 @@ describe('the flower shop', () => {
     await press('.tool', 'Usual garden'); expect(await last()).toEqual({ spots: {}, pots: {} });
   });
 });
+
+describe('the line under the glasshouse', () => {
+  const load = (state) => page.evaluate(async (s) => {
+    const d = document.createElement('div'); d.id = 'garden-next'; document.body.append(d); Garden.setState(s); window.sent.length = 0;
+    await new Promise((done) => { const e = document.createElement('script'); e.src = '/web/next.js'; e.onload = done; document.body.append(e); });
+  }, state);
+  const text = () => page.evaluate(() => document.getElementById('garden-next').textContent);
+  const ahead = (from, by) => Array.from({ length: 40 }, (_, n) => Math.min(16, from + by * n));
+  test('a bare garden offers its first plants, and the one that was picked is marked', async () => {
+    await visit({ state: S({ week: -1, watered: 0, animate: false }) });
+    await load(S({ week: -1, watered: 0, animate: false, ahead: ahead(0.8, 0.5) }));
+    expect(await text()).toContain('Your first plant: peony');
+    await page.evaluate(() => document.querySelectorAll('#garden-next button')[1].click());
+    expect(await sent('first')).toEqual(['garden:first:poppy']);
+    await set(S({ week: -1, watered: 0, animate: false, spots: { 28: 'poppy' } }));
+    expect(await page.evaluate(() => [...document.querySelectorAll('#garden-next button')].map((b) => b.getAttribute('aria-pressed')))).toEqual(['false', 'true', 'false', 'false', 'false']);
+    await set(S({ week: 0.8, watered: 1, animate: false, spots: { 28: 'poppy' }, ahead: ahead(0.8, 0.45) })); // studied: it grows
+    expect(await page.evaluate(() => document.querySelectorAll('#garden-next button').length)).toBe(0);
+  });
+  test('it is there when the script runs in the head, as Anki has it', async () => {
+    await visit({ state: S({ animate: false }) });
+    const html = await page.evaluate(async (s) => {
+      const names = ['px.js', 'gh-art.js', 'gh-life.js', 'gh-strip.js', 'gh-plants.js', 'garden.js', 'next.js'], f = document.createElement('iframe');
+      f.srcdoc = '<head><script>window.GARDEN_STATE=' + JSON.stringify(s) + '<' + '/script>' + names.map((n) => '<script src="/web/' + n + '"><' + '/script>').join('') + '</head><body><canvas data-garden="strip"></canvas><div id="garden-next"></div></body>';
+      await new Promise((done) => { f.onload = done; document.body.append(f); }); return f.contentDocument.getElementById('garden-next').textContent;
+    }, S({ week: -1, watered: 0, animate: false }));
+    expect(html).toContain('Your first plant');
+  });
+  test('it names the next thing and counts the days, today among them until its work is done', async () => {
+    await visit({ state: S({ animate: false }) });
+    await load(S({ week: 1.1, watered: 0.5, thirst: 0, animate: false, ahead: [1.2, 1.5, 1.6, 2.01, 2.5] }));
+    const next = (week, a) => page.evaluate(([w, l]) => GardenNext.nextUp(w, l), [week, a]);
+    expect(await next(1.1, [1.2, 1.5, 1.65, 2.01])).toEqual({ id: 'peony', what: 'opens', day: 3 });
+    expect(await next(1.9, [1.95, 2.01])).toEqual({ id: 'peony', what: 'opens', day: 1 });
+    expect(await next(15.99, [16])).toBe(null);
+    await set(S({ week: 1.9, watered: 0.5, thirst: 0, animate: false, ahead: [2.01, 2.2] })); expect(await text()).toBe('Finish today\u2019s cards and your peony opens.');
+    await set(S({ week: 1.9, watered: 1, thirst: 0, animate: false, ahead: [1.9, 2.01] })); expect(await text()).toBe('Your peony opens on your next study day.');
+    await set(S({ week: 1.9, watered: 0.5, thirst: 0, animate: false, ahead: [1.95, 2.01] })); expect(await text()).toBe('Your peony opens in about 2 study days.');
+    await set(S({ week: 1.9, watered: 0.5, thirst: 0, animate: false, ahead: [1.95, 2.01], spots: { 28: 'white-peony' } })); expect(await text()).toContain('white peony');
+    await set(S({ week: 1.9, watered: 0, thirst: 6, animate: false, ahead: [1.95, 2.01] })); expect(await text()).toContain('thirsty');
+    await set(S({ week: 16, watered: 0, thirst: 0, animate: false, ahead: [] })); expect(await text()).toBe('');
+  });
+});

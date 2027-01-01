@@ -355,3 +355,12 @@ class TestThirst:
     def test_nothing_before_the_garden_counts(self):
         lines = {EPOCH - timedelta(days=i): (30, 0.0, 9) for i in range(1, 9)}
         assert ag.thirst_before(lines, EPOCH, EPOCH) == 0.0
+
+
+@pytest.mark.parametrize("days", [15, 60, 112, 183, 365])
+def test_the_first_flower_is_quick_and_the_last_as_late_as_ever(days):
+    step = ag.GARDEN_WEEKS / (days * ag.FULL_SHARE)
+    weeks = [ag.quickened(min(16.0, step * n), step) for n in range(days + 1)]
+    assert weeks == sorted(weeks) and weeks[0] == 0 and weeks[-1] == 16
+    assert weeks[4] >= 2 and (days == 15 or weeks[3] < 2)
+    assert ag.quickened(15.9, step) < 16
