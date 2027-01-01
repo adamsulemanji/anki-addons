@@ -18,7 +18,8 @@ from .term import GARDEN_WEEKS
 SCRIPTS = (
     "catalog.js", "px.js",
     "gh-base.js", "gh-growth.js", "gh-light.js", "gh-pots.js", "gh-flowers.js", "gh-climbers.js",
-    "gh-flora.js", "gh-life.js", "gh-items.js", "gh-strip.js", "gh-moments.js", "gh-plants.js",
+    "gh-flora.js", "gh-life.js", "gh-items.js",
+    "gh-house.js", "gh-planted.js", "gh-can.js", "gh-strip.js", "gh-moments.js", "gh-plants.js",
     "garden.js",
 )
 SILL_SCRIPTS = SCRIPTS[:-2] + ("gh-sill.js",) + SCRIPTS[-2:]

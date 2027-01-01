@@ -309,7 +309,8 @@ def test_scripts_load_in_order_after_the_state():
     assert head.index("GARDEN_STATE") < head.index("src=")
     order = re.findall(r"/web/([a-z-]+\.js)", head)
     assert order == ["catalog.js", "px.js", "gh-base.js", "gh-growth.js", "gh-light.js", "gh-pots.js", "gh-flowers.js", "gh-climbers.js",
-                     "gh-flora.js", "gh-life.js", "gh-items.js", "gh-strip.js", "gh-moments.js", "gh-plants.js", "garden.js", "next.js"]
+                     "gh-flora.js", "gh-life.js", "gh-items.js", "gh-house.js", "gh-planted.js",
+                     "gh-can.js", "gh-strip.js", "gh-moments.js", "gh-plants.js", "garden.js", "next.js"]
 
 
 # -- refreshing -------------------------------------------------------------
