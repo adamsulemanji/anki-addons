@@ -1475,7 +1475,16 @@ describe('the flower shop', () => {
       }
       return [names.size, bad];
     });
-    expect(themed).toEqual([9, []]); seen.add(JSON.stringify(await last()));
+    expect(themed).toEqual([9, []]);
+    const themes = () => page.evaluate(() => [document.querySelector('.themes').hidden, [...document.querySelectorAll('.theme')].map((e) => e.textContent), [...document.querySelectorAll('.theme[aria-pressed=true]')].map((e) => e.textContent).join()]);
+    expect((await themes())[0]).toBe(true); await press('.tool', 'Themes'); // not there until it is asked for
+    expect((await themes()).slice(0, 2)).toEqual([false, ['Pink', 'Cottage', 'Desert', 'Japanese', 'Fairy', 'Sunny', 'Moonlight', 'Kitchen', 'Everything']]);
+    expect(await press('.theme', 'Desert')).toContain('A desert garden.'); const desert = await last(); expect((await themes())[2]).toBe('Desert');
+    expect(await press('.theme', 'Desert')).toContain('A desert garden.'); expect(await last()).not.toEqual(desert); // another one of the same kind
+    expect(await press('.theme', 'Everything')).toContain('A bit of everything.');
+    await press('.theme', 'Kitchen'); await press('.tile', 'Peony'); await spot(0); expect((await themes())[2]).toBe(''); await press('.tile', 'Peony'); // it has been changed
+    await press('.tool', 'Themes'); expect((await themes())[0]).toBe(true);
+    seen.add(JSON.stringify(await last()));
     await press('.tool', 'Clear'); const none = await last(); expect(Object.values(none.spots)).toEqual(Array(16).fill('none')); expect(none.decor).toEqual({});
     expect(await page.evaluate(() => [...document.querySelectorAll('.tool')].find((b) => b.textContent === 'Clear').disabled)).toBe(true);
     await press('.tool', 'Undo'); expect(JSON.stringify(await last())).toBe([...seen].pop());

@@ -104,10 +104,10 @@
       function () { const c = copy(); c.paint = name; change(c, 'The glasshouse is ' + name + '.'); });
   });
   const undo = button('tool', 'Undo', function () { t = past.pop(); said.textContent = 'Undone.'; tell(); show(); });
-  let theme = null;
-  const mix = button('tool', 'Surprise me', function () { // as shell.surprise: a few kinds that come back, and no decoration or tree twice
+  let theme = null, made = ''; // the last one that was mixed, and the garden that came of it
+  function mixed(wanted) { // as shell.surprise: a few kinds that come back, and no decoration or tree twice
     // one time in a few everything, and else a theme, but not the same one twice
-    const themes = GH.THEMES.concat([null, null]).filter(function (q) { return !q || q !== theme; }); theme = any(themes);
+    theme = wanted !== undefined ? wanted : any(GH.THEMES.concat([null, null]).filter(function (q) { return !q || q !== theme; }));
     const c = { spots: {}, pots: {}, decor: {}, paint: any(theme ? theme.paints : Object.keys(GH.PAINTS)) };
     const kinds = function (k) { return shuffled(theme ? theme[k] : THINGS.filter(function (p) { return p.kind === k && !/^empty-/.test(p.id); }).map(function (p) { return p.id; })); };
     const few = kinds('pot').slice(0, 6), pots = shuffled(theme ? theme.glazes : GH.GLAZES).slice(0, 3); let order = []; while (order.length < HOUSE) order = order.concat(few);
@@ -117,14 +117,22 @@
     const free = function (k) { return kinds(k).filter(function (id) { return held.indexOf(id) < 0; }); }, stand = { yard: free('yard'), tree: free('tree') };
     GH.YARD.forEach(function (q, n) { if (!locked.has(HOUSE + n) && stand[q.kind].length && (n < 5 || Math.random() < 0.35)) c.decor[n] = stand[q.kind].pop(); }); // the places that were added later only now and then
     locked.forEach(function (n) { put(c, n, all()[n]); if (potIn(n)) c.pots[n] = potIn(n); });
-    change(c, (theme ? theme.name : 'A bit of everything') + '. Click again for another.');
+    made = JSON.stringify(GH.tidy(c.spots, c.pots, c.decor, c.paint)); change(c, (theme ? theme.name : 'A bit of everything') + '. Click again for another.');
+  }
+  const mix = button('tool', 'Surprise me', function () { mixed(); });
+  // The themes to choose from, once they are asked for.
+  const styles = el('div', 'tools themes'), pick = button('tool pick', 'Themes', function () { styles.hidden = !styles.hidden; pick.setAttribute('aria-expanded', String(!styles.hidden)); });
+  styles.hidden = true; pick.setAttribute('aria-expanded', 'false');
+  const chips = GH.THEMES.concat([null]).map(function (q) {
+    const name = q ? q.name.replace(/^An? | garden$/g, '') : 'everything', b = button('theme', name[0].toUpperCase() + name.slice(1), function () { mixed(q); });
+    styles.appendChild(b); return [q, b];
   });
   const clear = button('tool', 'Clear', function () { const c = copy(); c.decor = {}; GH.PLACES.forEach(function (q, n) { c.spots[n] = NONE; }); change(c, 'All empty. Choose something, then click where it should go.'); });
   const lock = button('tool', 'Lock', function () { take({ lock: true }); });
   const usual = button('tool usual', 'Reset', function () { change({ spots: {}, pots: {}, decor: {} }, 'The usual flowers are back.'); });
   const more = button('tool more', 'More', function () { rest.hidden = !rest.hidden; more.setAttribute('aria-expanded', String(!rest.hidden)); });
   rest.hidden = true; more.setAttribute('aria-expanded', 'false');
-  [mix, undo, out, more].forEach(function (b) { acts.appendChild(b); }); [lock, clear, usual].forEach(function (b) { rest.appendChild(b); });
+  [mix, pick, undo, out, more].forEach(function (b) { acts.appendChild(b); }); [lock, clear, usual].forEach(function (b) { rest.appendChild(b); });
 
   /* ---- the saved gardens ---- */
   const shelf = el('div', 'saved'), head = el('div', 'head'), views = {};
@@ -182,6 +190,7 @@
     out.setAttribute('aria-pressed', String(!!tool && tool.plant === NONE)); glazes.forEach(function (b, k) { b.setAttribute('aria-pressed', String(!!tool && tool.pot === GH.GLAZES[k])); });
     undo.disabled = !past.length; clear.disabled = grows.every(function (id) { return id === NONE; }); usual.disabled = JSON.stringify(t) === JSON.stringify(GH.tidy({}, {}, {}));
     lock.setAttribute('aria-pressed', String(!!tool && !!tool.lock)); paints.forEach(function (b) { b.setAttribute('aria-pressed', String(b.title === (t.paint || 'green'))); });
+    chips.forEach(function (c) { c[1].setAttribute('aria-pressed', String(c[0] === theme && JSON.stringify(t) === made)); });
     shelve();
     if (!said.textContent) said.textContent = 'Click a place in your garden, or choose something for it.';
     GH.choose(t.spots, t.pots, false, t.decor, t.paint); paintOn(house);
@@ -194,7 +203,7 @@
   // Before Anki's own listener on the document, for which Escape closes the window.
   window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && (tool || place >= 0)) { tool = null; place = -1; said.textContent = ''; show(); e.preventDefault(); e.stopPropagation(); } }, true);
 
-  [frame, said, acts, rest, head, shelf].forEach(function (e) { side.appendChild(e); });
+  [frame, said, acts, styles, rest, head, shelf].forEach(function (e) { side.appendChild(e); });
   root.appendChild(side); root.appendChild(stall); show();
   window.Shop = { state: function () { return copy(); }, use: use, take: take };
 })();

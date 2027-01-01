@@ -20,6 +20,7 @@ What a user would notice, newest first. Versions match `human_version` in the ad
 - Saved gardens: up to eight, as small pictures on the page "Arrange flowers". A random garden that you like can be kept.
 - The glasshouse comes in six colours, and "Lock" keeps a place as it is when "Surprise me" mixes the rest.
 - "Surprise me" and the random garden of a session have themes, such as a cottage, a Japanese or a moonlight garden.
+  The button "Themes" shows all eight to choose from.
 - A decoration and a tree that change with the season: an egg basket, a picnic, pumpkins or a snowman, and blossom, fruit,
   red leaves or snow.
 - Thirteen decorations for the yard and the roof, nine trees to stand behind and beside the glasshouse, and seven special

@@ -595,7 +595,7 @@ h2{font-size:13px;margin:0 0 6px;color:var(--muted);font-weight:600}
 button{font:inherit;color:inherit;cursor:pointer;background:var(--card);border:2px solid var(--line);border-radius:4px;box-shadow:none;margin:0;min-width:0;height:auto}
 button:hover{border-color:var(--muted)}button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
 button:disabled{opacity:.45;cursor:default}button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}.tool{padding:5px 11px;min-height:36px}.label{color:var(--muted)}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}.tool{padding:5px 11px;min-height:36px}.theme{padding:2px 9px;min-height:28px}.label{color:var(--muted)}
 .frame .spot.locked::before{content:"";position:absolute;right:1px;top:1px;width:10px;height:10px;border-radius:50%;background:#5b2c62;border:2px solid #fffaf0}
 .saved{display:grid;grid-template-columns:repeat(4,126px);gap:6px;margin:0 0 10px}.keep{position:relative}
 .keep .use{display:block;width:126px;padding:3px 0 0;background:var(--glass)}.keep canvas{image-rendering:auto;margin:0 auto}
