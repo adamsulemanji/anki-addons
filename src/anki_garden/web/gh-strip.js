@@ -189,7 +189,7 @@
 
   const room = new PX.Surface(W, H);
   /* ---- evening and night ----
-   * As in GH.scene: everything is drawn in day colours, the house itself tagged (alpha 254), and one last pass turns the
+   * Everything is drawn in day colours, the house itself tagged (alpha 254), and one last pass turns the
    * house by its own colours and the things in it down their ramps. There is no sky out here, only Anki's page, so the
    * building carries the hour. Two pools of light: the lantern by the door, and the doorway, which spills onto the step.
    */

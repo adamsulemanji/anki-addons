@@ -143,7 +143,7 @@
     });
   }
   const LIGHT = { DAY: 0, WARM: 1, GOLD: 2, RAINDAY: 3, EARLY: 4, EVENING: 5, NIGHT: 6 };
-  /** When early, day, warm, evening and night begin. shell.py has the same hours, for the settings. */
+  /** When early, day, warm, evening and night begin. The hours are in catalog.js. */
   const SUN = window.CATALOG.sun;
   /** The light at a local hour (0..24, fractions welcome). Caught up is gold, whatever the hour. Without a season, spring's hours. */
   function lightFor(hour, caughtUp, season) {

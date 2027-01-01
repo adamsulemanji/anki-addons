@@ -14,8 +14,8 @@ that fills with potted plants over a term, about a semester. Daily reviews water
 Everything derives from two sources:
 
 - **The collection** (read-only): revlog, card queues, the scheduler's day cutoff.
-- **The garden file** (the only data we write): epoch, the term's two dates, journal, what
-  each surface last showed. Lives in the **profile folder** (`garden/state.json` +
+- **The garden file** (the only data we write): epoch, the term's two dates, journal, the
+  day's last event. Lives in the **profile folder** (`garden/state.json` +
   `garden/journal.jsonl`), not add-on config, so it survives add-on updates and reinstalls.
 
 **The revlog is the source of truth.** Care is computed from review history, never from
@@ -65,8 +65,7 @@ overtakes the end, or a chosen end too soon after the start, has the end resolve
 garden from before there were terms has sixteen weeks from its epoch.
 
 **The garden week is the only growth number the renderer takes.** The planting order is
-authored in the art (`web/gh-art.js`, `SLOTS`: 33 pots, each with the week it is planted;
-the strip has its own smaller order in `web/gh-strip.js`). A pot's stage comes from its age
+authored in the art (`SLOTS` in `web/gh-planted.js`: fifteen pots, each with the week it is planted). A pot's stage comes from its age
 in garden weeks: sprout from 0.3, bud from 1, bloom from 2; the week it flourishes is
 authored per pot, as is the most grown it ever gets (design guide, "Growth over the term"). Species
 are authored per pot. Python never knows about pots.
@@ -77,12 +76,12 @@ the first flower (week 2) opens after four full days of study whatever the term,
 writes the line under the strip. In a bare garden it says how to begin.
 
 **The flower shop**, which the settings call "Arrange flowers" (the settings' second page; `web/shop.js`) changes what grows in a place, and its glaze, or leaves
-it empty. `web/gh-plants.js` has the catalogue; a place keeps its week and its turn with the can. Nothing chosen is the
+it empty. `web/catalog.js` has the catalogue, for the pages and for `catalog.py`; a place keeps its week and its turn with the can. Nothing chosen is the
 authored garden, pixel for pixel. New colours are dyed from the finished sprites. The places are the
 fifteen pots of the strip and the climber on its corner. Each pot of the sill is one of the strip's, with its glaze and its
 weeks (`GH.ON_SILL`). Decorations, trees and
 special pots are in `web/gh-items.js`, each drawn in stages by the garden week. Python keeps `spots`, `pots`, `decor`, `paint` and the `saved` gardens, by place,
-checked against `shell.PLACED`, and sends them with the state.
+checked against `options.PLACED`, and sends them with the state.
 
 At week 16 the glasshouse is full and stays full. **Reset progress** (in the
 settings) archives the garden file and begins again: care from today, and a term that starts
@@ -185,14 +184,13 @@ One garden: the **strip** on the deck screen, and some of its pots on the **wind
 
 - **The strip.** A small glasshouse seen from outside, 264×88 art pixels shown at 2×,
   centred above the deck list. Clicking it opens the flower shop.
-- **The garden window** of 1.0 is gone: a second garden with other plants was one too many to look after. Its art
-  (`GH.scene`) and the page's `window` kind are still in the scripts, where the tests use them, but no page opens them.
+- **The garden window** of 1.0 is gone: a second garden with other plants was one too many to look after.
 - **Thirst.** `thirst` in the state is how dry the garden was when today began, 0 to 10, in missed
   days (`state.thirst_before`, from the journal). The art takes 3 × `watered` off it
   (`GH.thirstLeft`), so plants get up while the day is being done. A day nobody saw counts as missed
   if a card was waiting since then when Anki was next opened; each line keeps that as `waited`.
-- **Season.** `season` in the state is one of the four names. `GH.SUN` and `shell.SUN` hold the hours
-  of light for each, and a test keeps them equal.
+- **Season.** `season` in the state is one of the four names. `sun` in `web/catalog.js` holds the
+  hours of light for each.
 - **The windowsill.** A shelf with the twelve pots that stand in the glasshouse, 336×50 art pixels at 1×, between the card
   and the answer buttons. It is a web view of its own, so a card's style and scripts cannot reach
   it, nor it the card. It comes with the first card, stays on the deck's page after the last one,
@@ -220,7 +218,7 @@ One garden: the **strip** on the deck screen, and some of its pots on the **wind
   learning and review, within the daily limits). A card that comes back today counts half. A session is the last run of
   answers without a ten-minute break, read from the review log (`collect.study_session`); nothing is stored. The art
   plants a seedling in every place (`GH.youngAt`). `GardenUI._rested` draws the seedlings again once the break is over. Thirst and rain are off; gold still means a
-  finished day, and here the deck's new cards belong to it. A finished deck gets the petals (`shell.deck_done`, `finish` in the state) but not the gold. The journal goes on, so the garden over the weeks is there when somebody switches back.
+  finished day, and here the deck's new cards belong to it. A finished deck gets the petals (`display.deck_done`, `finish` in the state) but not the gold. The journal goes on, so the garden over the weeks is there when somebody switches back.
 - **Day one.** Week 0: the empty glasshouse, stacked pots, seed packets, and the first two
   pots filled with soil and a marker. No script.
 - **Resting in the background.** The garden moves only while Anki is the application in
@@ -249,7 +247,6 @@ One garden: the **strip** on the deck screen, and some of its pots on the **wind
   "rain": false,
   "overcast": false,
   "event": null,
-  "seen": { "watered": 0.3, "week": 3.2 },
   "animate": true,
   "hour": null
 }
@@ -260,43 +257,33 @@ One garden: the **strip** on the deck screen, and some of its pots on the **wind
 - `event`: `null` or `{ "from": 0.3, "to": 0.55, "since": 123456 }`, today's latest rise;
   `since` is the page tick the strip showed it on (`null` while owed). It stays until a new
   rise or a new day.
-- `seen`: what the garden window last showed today (`watered`) and ever (`week`).
-- `hour`: `null` for the real clock, or a number 0–24 to force the hour (tests, mockup).
+- `hour`: `null` for the real clock, or a number 0–24 to force the hour (tests).
 
 ### 7.2 The art API (`web/`)
 
 ```
 GH.lightFor(hour, caughtUp)   -> light id: 0 day, 1 late afternoon, 2 gold, 3 rain day,
                                  4 early morning, 5 evening, 6 night (7, 8: turn to gold only)
-GH.scene(g, f, { week, hour, watered, rain, overcast, event, grow, pointer, life, still })   320×180
-GH.sceneWet(week, watered)            -> pots shown wet in the garden
-GH.sceneEventLength(week, from, to)   -> ticks the watering settle takes
-GH.sceneGrowLength(week, from)        -> ticks the growth moments take
-GH.sceneSequence(week, {event, grow}) -> {growStart, growEnd, settleStart, settleEnd, end}
-GH.SCENE_TAIL                         -> ticks to keep passing event/grow after `end`
-GH.sceneHit(week, x, y)               -> the pot under a point, or -1
-GH.sceneBusy(f, state)                -> false when the next tick is identical
 GH.strip.draw(g, f, { week, hour, watered, rain, overcast, event, hover, left, life, theme, still })
 GH.strip.wet(week, watered)           -> pots shown wet on the strip
 GH.strip.busy(f, state)
-GH.sill.draw / wet / busy                                        as GH.strip, 264×46: week, hour, watered, event, still
+GH.sill.draw / wet / busy                                        as GH.strip, 336×50: week, hour, watered, event, still
 ```
 
 `g` is a `PX.Surface`, `f` the integer 12-per-second tick. Each picture is a pure function
-of its arguments. `event` is `{from, to, since}`; `grow` is `{from: week last seen, since}`.
-An explicit `light` still overrides the clock in dev panels.
+of its arguments. `event` is `{from, to, since}`.
+An explicit `light` overrides the clock.
 
 ### 7.3 The page runtime (`web/garden.js`)
 
 ```
-<canvas data-garden="strip|sill|window">   mounted on load, drawn at once from window.GARDEN_STATE
+<canvas data-garden="strip|sill">   mounted on load, drawn at once from window.GARDEN_STATE
 Garden.setState(state)                      called by Python after a refresh
 Garden.setAwake(flag)                       Anki in front or not; asleep behaves like a hidden page
-Garden.touch()                              someone is studying next to the window: ends a doze
+Garden.touch()                              a card was answered: ends a doze
 window.GARDEN_DOZE_MS                       optional: doze interval in ms, 0 for never (tests, runner)
 pycmd("garden:open")                        the strip was clicked
 pycmd("garden:beat:" + JSON)                {from, to, since}: the strip showed this rise
-pycmd("garden:seen:" + JSON)                {watered, week}: the window showed or began playing this
 ```
 
 One loop per page, wall-clock tick, whole device pixels per art pixel. The loop draws only
@@ -305,19 +292,13 @@ when the picture changes, never writes a picture identical to the one on the can
 and stops while the page is hidden, asleep or dozing. Messages queue until `pycmd`
 exists. With motion off, events land at once and are still reported.
 
-The `window` kind, which no page of the add-on uses now, plays growth, then the settle, then holds the event through
-`GH.SCENE_TAIL` so no visitor pops in at the hand-over. It reads `state.seen` once, from
-the page's first state, and after that trusts its own record, so repeated pushes never
-replay or cut a sequence. A rise that arrives mid-sequence waits, gets its own settle, and
-is reported when that settle starts; if the window closes first, the next opening plays it.
-
 ### 7.4 The service (`anki_garden/service.py`, no aqt imports)
 
 ```
 GardenService(profile_dir)
   .cached_state(animate, hour) -> dict   GardenState from the journal; instant, no queries
   .refresh(col, animate, hour) -> dict   collect + compute + journal; off the main thread
-  .beat_started(from_, to, since) / .window_seen(watered, week)
+  .beat_started(from_, to, since)
   .configure(start, end)                 the dates in Anki's shared settings
   .choose(start, end) / .chosen()        the dates chosen for this garden; they win over those
   .dates() -> (term, today)              what the settings dialog shows
@@ -337,7 +318,7 @@ way cannot bring back the start date from before a new garden.
 | `show_strip` | `true` | the glasshouse above the deck list |
 | `show_sill` | `true` | the windowsill under the cards |
 | `spots`, `pots` | `{}` | from the flower shop: place to plant or `"none"`, place to glaze; what is not named is as usual |
-| `surprise` | `true` | each study session has other flowers, pots, trees and decorations (`shell.surprise`, by the last answer before it) |
+| `surprise` | `true` | each study session has other flowers, pots, trees and decorations (`catalog.surprise`, by the last answer before it) |
 | `decor` | `{}` | from the same page: place in the yard (0 to 2) or behind the house (3, 4) to decoration or tree |
 | `bloom` | `false` | every page is given week 16 and no thirst; the garden file goes on as it is |
 | `earn` | `true` | study earns the garden week (`state.so_far`); off: the calendar sets it. A garden that has earned nothing has week -1, and no plants |
@@ -356,7 +337,7 @@ the dialog has no picture. Moving the hour's slider holds the light there. The d
 is loaded when Anki starts, because an update replaces the files while the old add-on still
 runs. **Reset progress** is the only thing in it that does not wait for OK: it asks, archives
 the garden and starts a new one today (§2), and the dates in the dialog follow. If the
-dialog cannot open, Anki's plain editor does. What the dates mean is in `shell.TermForm`,
+dialog cannot open, Anki's plain editor does. What the dates mean is in `term_form.py`,
 without Qt. Anki's settings are shared by all profiles, so the dates somebody chooses in the
 dialog are kept in the garden file (`chose`, `chosen_start`, `chosen_end`) and are that garden's
 alone. `start` and `end` in the config count for a garden until then, as in 1.0.0; changing one
@@ -389,7 +370,7 @@ today once the real date shows a few days of study and none after it. Judgement 
 
 Journal line per day Anki was opened: `{date, due, done, c, G, week, K, rain, overcast, streak, mercy,
 term}` (`term`: the two dates, for the day the garden file is lost).
-The garden file also holds the epoch, `term_start` and `term_end`, the day's event, and `seen`. Supported: Anki 23.10
+The garden file also holds the epoch, `term_start` and `term_end`, and the day's event. Supported: Anki 23.10
 and later, desktop.
 
 ## 9. Determinism and the simulator

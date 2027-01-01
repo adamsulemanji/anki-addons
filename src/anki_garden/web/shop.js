@@ -367,7 +367,7 @@
   let theme = null,
     made = ''; // the last one that was mixed, and the garden that came of it
   function mixed(wanted) {
-    // as shell.surprise: a few kinds that come back, and no decoration or tree twice
+    // as catalog.surprise: a few kinds that come back, and no decoration or tree twice
     // one time in a few everything, and else a theme, but not the same one twice
     theme =
       wanted !== undefined

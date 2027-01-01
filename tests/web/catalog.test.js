@@ -1,4 +1,4 @@
-/** The pages can draw everything that is in the catalogue. tests/test_ui_shell.py checks it from Python's side. */
+/** The pages can draw everything that is in the catalogue. The Python tests check it from their side. */
 import { expect, test } from 'bun:test';
 import { loadArt } from './art.js';
 

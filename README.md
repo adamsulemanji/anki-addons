@@ -150,13 +150,12 @@ Standard-library Python and plain JavaScript, with no dependencies and no build 
 the page. You need [uv](https://docs.astral.sh/uv/) and [bun](https://bun.sh/).
 
 ```bash
-uv run --python 3.12 --with pytest --with anki pytest   # engine, service, shell
+uv run --python 3.12 --with pytest --with anki pytest   # everything in Python
 bun install && bun run test:web                         # page and art, in headless Chrome
 uv run --python 3.12 python tools/build_addon.py        # dist/anki-flower-garden.ankiaddon
 ```
 
-To see the art without Anki, open `design/mockups/glasshouse/index.html` in a browser. On a
-Mac with Anki installed, you can also try a garden that is already nine weeks along, on a
+On a Mac with Anki installed, you can try a garden that is already nine weeks along, on a
 throwaway profile that never touches your own (quit your Anki first):
 
 ```bash

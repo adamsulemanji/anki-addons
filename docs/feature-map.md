@@ -4,15 +4,13 @@ Where everything is, what still needs checking, and why things are the way they 
 (engine spec, contracts) and [design-guide.md](design-guide.md) (art, light, motion);
 concept in [brief.md](brief.md).
 
-**Status:** 1.0.0 is the first release.
-
 **Run things** (from the repo root):
 
 ```
-uv run --python 3.12 --with pytest --with anki pytest     # engine, service, shell
+uv run --python 3.12 --with pytest --with anki pytest     # everything in Python
 bun run test:web                                          # runtime and art, headless Chrome
 uv run --python 3.12 python tools/build_addon.py          # dist/anki-flower-garden.ankiaddon
-tools/anki_run/run.sh all                                 # 38 scenarios in a real Anki, throwaway profile
+tools/anki_run/run.sh all                                 # 39 scenarios in a real Anki, throwaway profile
 tools/anki_run/run.sh play                                # a week-9 garden to try by hand, throwaway profile
 ```
 
@@ -22,36 +20,61 @@ tools/anki_run/run.sh play                                # a week-9 garden to t
 anki-flower-garden/
 ├── docs/                         # brief, overview (spec), design-guide, this file
 ├── src/anki_garden/              # the add-on (this folder is what ships)
-│   ├── __init__.py               # entry point: guarded aqt import, hands off to ui
-│   ├── term.py                   # pure dates: start and end, the garden week
-│   ├── state.py                  # pure engine: care, growth, overcast and rain
+│   │                             # -- what the garden is; no Anki needed but in collect.py --
+│   ├── term.py                   # start and end dates, the garden week
+│   ├── state.py                  # the engine: care, growth, thirst, overcast and rain
 │   ├── collect.py                # reads a live Anki collection into a Snapshot
-│   ├── store.py                  # profile-folder garden file and journal
-│   ├── service.py                # GardenService: cached state, refresh, memory (no aqt)
-│   ├── ui.py                     # Anki hooks: strip, garden window, bridge, menu, config
-│   ├── settings.py               # the settings dialog, widgets only
-│   ├── widgets.py                # its hand-drawn parts and colours: switch, season bar, hour slider
-│   ├── shell.py                  # the parts of the shell that need no Anki (page HTML,
-│   │                             #   message parsing, settings and dates form, refresh queue, log)
-│   ├── config.json / config.md   # add-on settings
-│   ├── manifest.json
-│   └── web/
-│       ├── px.js                 # pixel surface
-│       ├── gh-art.js             # palette, plants, containers, interior, lights
+│   ├── store.py                  # the garden file and journal in the profile folder
+│   ├── service.py                # GardenService: cached state, refresh, memory
+│   │                             # -- what is shown of it; no Anki needed --
+│   ├── catalog.py                # what there is to choose (reads web/catalog.js), random gardens
+│   ├── options.py                # the settings: defaults, and which values are of use
+│   ├── seasons.py                # the season of a day, the light of an hour
+│   ├── display.py                # from the garden's state to what the pages are given
+│   ├── web_pages.py              # the pages' HTML, and the list of scripts in their order
+│   ├── messages.py               # what a page may say back
+│   ├── term_form.py              # the dates in the settings, without widgets
+│   ├── upkeep.py                 # guarded, one refresh at a time, day check, error log
+│   │                             # -- inside Anki --
+│   ├── __init__.py               # entry point: only one copy runs
+│   ├── ui.py                     # Anki's hooks, the open profile, the background refresh
+│   ├── page_link.py              # sends states to the open pages; awake or asleep
+│   ├── windowsill.py             # the web view under the cards
+│   ├── settings_control.py       # opens and saves the settings; reset, bring back, revive
+│   ├── settings.py / widgets.py  # the dialog, and its hand-drawn parts
+│   ├── updates.py                # the only code that goes online, if asked to
+│   ├── config.json / config.md / manifest.json
+│   └── web/                      # in the order they load
+│       ├── catalog.js            # every plant, item, pot, paint, place, theme and hour of light
+│       ├── px.js                 # the pixel surface
+│       ├── gh-base.js            # palette, and the tools for hand-drawn grids; makes window.GH
+│       ├── gh-growth.js          # stages, thirst and wilting, sway
+│       ├── gh-light.js           # the light of an hour, the seasons beyond the glass
+│       ├── gh-pots.js            # pots, baskets, the can and other things
+│       ├── gh-flowers.js         # peony, daisy, poppy, lavender, viola
+│       ├── gh-climbers.js        # morning glory, fuchsia
+│       ├── gh-flora.js           # all other plants
 │       ├── gh-life.js            # creatures and small events
-│       ├── gh-strip.js           # the glasshouse from outside (deck-screen strip)
+│       ├── gh-items.js           # decorations, trees, special pots
+│       ├── gh-house.js           # the glasshouse as a building, and its ground
+│       ├── gh-planted.js         # what grows in it, where and from when
+│       ├── gh-can.js             # the watering can's visit
+│       ├── gh-strip.js           # all of it together: the picture on the deck screen
 │       ├── gh-moments.js         # night life, rare moments, garlands, the finish
-│       ├── gh-sill.js            # the windowsill under the cards
-│       └── garden.js             # page runtime: mount, loop, state, clock
+│       ├── gh-sill.js            # the windowsill
+│       ├── gh-plants.js          # puts what somebody chose into the places
+│       ├── garden.js             # the page runtime: mount, loop, state, clock
+│       ├── next.js               # the line under the strip
+│       └── shop.js / shop.css    # the page "Arrange flowers"
 ├── tools/
 │   ├── simulate.py               # persona scripts → synthetic semester (fixture + tuner)
 │   ├── build_addon.py            # builds dist/anki-flower-garden.ankiaddon
 │   ├── anki_run/                 # runs the add-on in real Anki on a throwaway profile
 │   └── clips/                    # films the README pictures and clips from the add-on's own art
 ├── tests/                        # pytest (engine, collect, store, service, ui, package)
-│   └── web/                      # bun tests for the renderer and runtime
+│   └── web/                      # bun tests; pictures.json is a record of what the art draws
 ├── .github/workflows/test.yml    # the tests on Linux, macOS and Windows
-└── design/mockups/glasshouse/    # the art, live in a browser (loads src/anki_garden/web)
+└── design/mockups/glasshouse/    # the first version's mockup, kept as a record; it no longer runs
 ```
 
 ## Still to check by hand
@@ -124,3 +147,5 @@ fauna · calendar seasons · sound · day-one script · congratulations screen �
 | 2027-01-01 | **Small movements on the windowsill too.** It used to stand still next to the card. One pot at a time, for about a second, and off with "Animate the garden" |
 | 2027-01-01 | **Fewer settings.** One choice of three for how the garden grows, each session by default; the first-plant picker, "Fill with this" and "Empty the garden" are gone. The flower shop is called "Arrange flowers", because nothing is sold |
 | 2027-01-01 | **Decorations, trees and special pots**, all there from the start: nothing has to be unlocked. Trees stand behind the house, so that they hide no flower. Decorations gain company in stages, since a gnome cannot grow |
+| 2027-01-01 | **One catalogue.** Plants, items, places, themes and hours were written down in Python and in JavaScript, with tests that compared them. Both read `web/catalog.js` now |
+| 2027-01-01 | **Files by subject.** `shell.py`, `ui.py`, `gh-art.js` and `gh-strip.js` had become everything files. The walk-in garden's code is gone. `tests/web/pictures.json` showed at every step that no picture changed |

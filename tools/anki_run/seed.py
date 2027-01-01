@@ -212,8 +212,6 @@ def collection(
             h.service.configure(start, start + timedelta(days=112))
             state = h.service.refresh(h.col)
             h.service.configure(None, None)  # the file's dates travel with it
-        if i < full_days - away:
-            h.service.window_seen(state["watered"], state["week"])
         h.travel(1 if i % 5 else 2)  # and a day off a week
     due = h.ask(left + done)
     if idle_days:
