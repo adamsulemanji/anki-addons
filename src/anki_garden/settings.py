@@ -128,7 +128,7 @@ class SettingsDialog(QDialog):
             "Animate the garden", "Bees, a breeze, falling water. Off: a still picture.", look
         )
         self.show_strip = Switch(
-            "Glasshouse above the deck list", "Off leaves it in Tools > Garden.", look
+            "Glasshouse above the deck list", "Click it to choose your flowers.", look
         )
         self.show_sill = Switch(
             "Windowsill below the cards", "A few small pots, watered as you study.", look

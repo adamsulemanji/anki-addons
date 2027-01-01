@@ -4,16 +4,16 @@ What a user would notice, newest first. Versions match `human_version` in the ad
 
 ## Unreleased
 
-- A flower shop, the second page of Garden settings. Choose a plant and click the places for it, as
-  many as you like, or leave places and whole shelves empty. Pots come in four colours. There are
-  24 plants, 12 of them new, and everything is free. "Surprise me" mixes a garden, and
-  the usual one is one click away.
+- One garden instead of two: the glasshouse above your decks is the garden. The separate garden window
+  is gone, and so is its item in the Tools menu. A click on the glasshouse opens the flower shop.
+- A flower shop, the second page of Garden settings, to arrange the glasshouse. Choose a plant and click
+  the places for it, as many as you like, or leave places empty. Pots come in four colours. There are
+  21 plants, 11 of them in new colours, and everything is free. "Surprise me" mixes a garden, and the
+  usual one is one click away.
 - A new garden starts fast: sprouts on the first day, the first flower after about four days of study,
   and then slower, so that it is still full by the same date. Pick its first plant right under the
   glasshouse on the deck screen.
 - A line under the glasshouse says what comes next, such as "Your poppy opens in about 2 study days".
-- The glasshouse above the decks and the windowsill below the cards show the flowers and pots of
-  your own garden, place for place.
 - Plants wilt when you miss days that had reviews, and wither if you stay away. Studying brings them
   back, from the first cards on. Once all have withered, each further missed day takes the newest
   away, and you can earn them again. A switch in the settings turns it off.
@@ -24,11 +24,9 @@ What a user would notice, newest first. Versions match `human_version` in the ad
   the calendar as before.
 - Seasons: blossom, green trees, autumn leaves, or snow on the roof, by the calendar or as you
   choose. Rain falls as snow in winter, days are short in winter and long in summer.
-- A windowsill below the cards while you review: a low shelf with some of your plants. The can
+- A windowsill below the cards while you review: a low shelf with nine of the glasshouse's own pots. The can
   comes out when your answers have earned a pot its water, and the shelf turns gold with the last
   card. Nothing else on it moves, and it takes no clicks or keys. A switch in the settings hides it.
-- The garden window waters while you study. Leave it open next to your cards and the can comes
-  out as you answer, without going back to the deck list.
 - The settings window is wider and lower, so that it fits a small laptop: your garden on the
   left, the view on the right, and Reset progress… at the bottom, no longer in the Tools menu. One
   choice, "Time to fill your garden", takes the place of the two dates.

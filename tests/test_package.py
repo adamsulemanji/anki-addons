@@ -85,7 +85,7 @@ def test_the_licence_ships(addon):
 
 def test_every_script_the_pages_load_is_there_and_may_be_served(addon):
     pages = (
-        (shell.strip_head("pkg", {}), shell.STRIP_SCRIPTS), (shell.window_html("pkg"), shell.SCRIPTS),
+        (shell.strip_head("pkg", {}), shell.STRIP_SCRIPTS), 
         (shell.sill_html("pkg"), shell.SILL_SCRIPTS), (shell.shop_html("pkg"), shell.SHOP_SCRIPTS),
     )
     for html, scripts in pages:

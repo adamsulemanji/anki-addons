@@ -5,7 +5,7 @@
  */
 (function () {
   'use strict';
-  const GH = window.GH, PX = window.PX, D = document, HERO = 28; let box = null;
+  const GH = window.GH, PX = window.PX, D = document, HERO = 0; let box = null;
   if (!window.Garden || !GH || !GH.PLANTS) return;
   const FIRST = ['peony', 'poppy', 'daisy', 'lavender', 'viola'];
   const el = function (tag, text) { const e = D.createElement(tag); if (text) e.textContent = text; return e; };
@@ -14,10 +14,9 @@
   /** The next thing to happen: { id, what, day }. ahead: the garden week after today's work, and after each full day that follows. */
   function nextUp(week, ahead) {
     const all = [], grows = GH.growsIn(GH.tidy(window.Garden.items[0].state.spots, {}).spots);
-    GH.SLOTS.forEach(function (s, n) {
-      if (s[3] > 16) return; const most = s[6] || 4;
-      [['opens', s[3] + 2, most >= 3], ['arrives', s[3], true], ['best', Math.max(s[7] || 0, s[3] + 4.5), most >= 4]].forEach(function (e, rank) {
-        if (!e[2] || e[1] <= week) return; const day = ahead.findIndex(function (w) { return w >= e[1] - 1e-6; }); if (day >= 0) all.push({ id: grows[n], what: e[0], day: day, rank: rank, at: e[1] });
+    GH.calendar().forEach(function (c) {
+      [['opens', c[2]], ['arrives', c[1]], ['best', c[3]]].forEach(function (e, rank) {
+        if (e[1] === null || e[1] <= week) return; const day = ahead.findIndex(function (w) { return w >= e[1] - 1e-6; }); if (day >= 0) all.push({ id: grows[c[0]], what: e[0], day: day, rank: rank, at: e[1] });
       });
     });
     all.sort(function (a, b) { return a.day - b.day || a.rank - b.rank || a.at - b.at; });

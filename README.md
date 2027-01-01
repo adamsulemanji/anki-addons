@@ -70,23 +70,9 @@ reviews, and carry on.
   </tr>
 </table>
 
-## Step inside and look closely
+## While you review
 
-Click the glasshouse to go in. By the end there are 33 pots and a few visitors.
-
-<table>
-  <tr>
-    <td colspan="4" align="center"><img src="docs/media/semester.gif" width="500" alt="Inside the glasshouse over sixteen weeks: empty pots and seed packets, then seedlings, then benches, shelves and hanging baskets in full flower"></td>
-  </tr>
-  <tr>
-    <td width="25%" align="center" valign="top"><img src="docs/media/bee.gif" width="140" alt="A bumblebee flies down to a daisy and settles on it"><br>A bee on the daisies</td>
-    <td width="25%" align="center" valign="top"><img src="docs/media/water.gif" width="140" alt="The watering can waters a drooping peony, and it stands up again"><br>A drink for a thirsty peony</td>
-    <td width="25%" align="center" valign="top"><img src="docs/media/butterfly.gif" width="140" alt="An orange butterfly flies to the hanging fuchsia and rests on it, opening and closing its wings"><br>A butterfly stopping by</td>
-    <td width="25%" align="center" valign="top"><img src="docs/media/lantern.gif" width="140" alt="The lantern on the wall, unlit in the afternoon, then lit in the evening and at night"><br>The lantern at dusk</td>
-  </tr>
-</table>
-
-While you review, a small windowsill keeps you company below the cards. It stands still until your
+A small windowsill with nine of your pots keeps you company below the cards. It stands still until your
 answers have earned a pot its water.
 
 <p align="center">
@@ -120,9 +106,9 @@ garden.
 
 ## Choose your flowers
 
-Tools → Garden settings… → Flower shop is your garden to arrange. Choose a plant and click where it should grow, as often
-as you like, or take plants out and leave shelves empty. Pots come in four colours. The glasshouse above your decks and the
-windowsill below your cards show the same flowers. Everything is free; studying is what makes it grow.
+Click the glasshouse, or open Tools → Garden settings… → Flower shop, to arrange it. Choose a plant and click where it
+should grow, as often as you like, or take plants out and leave places empty. Pots come in four colours. The shelf below
+your cards has the same pots. Everything is free; studying is what makes it grow.
 
 <p align="center">
   <img src="docs/media/shop.png" width="640" alt="The flower shop: the garden in full bloom, and beside it shelves of plants to choose from">

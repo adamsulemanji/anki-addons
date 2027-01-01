@@ -8,9 +8,9 @@ Details: [overview.md](overview.md) (engine and contracts), [design-guide.md](de
 
 ## The idea
 
-You open Anki and a small glasshouse stands above your decks. Your reviews water it. Click it and you
-step inside: benches, shelves and hanging baskets that fill with flowers over a semester.
-Two views, and a windowsill of the same plants under the cards while you review.
+You open Anki and a small glasshouse stands above your decks. Your reviews water it. It fills with flowers over a
+semester. Click it to choose what grows there.
+One glasshouse above the decks, and a windowsill with some of its pots under the cards while you review.
 
 ## How time works
 

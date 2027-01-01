@@ -3,7 +3,7 @@
 ```
 tools/anki_run/run.sh list              the scenarios
 tools/anki_run/run.sh partial           one of them
-tools/anki_run/run.sh window narrow     some
+tools/anki_run/run.sh shop narrow       some
 tools/anki_run/run.sh all               every scenario, about fourteen minutes
 tools/anki_run/run.sh all --web-from-git HEAD
                                         with the page scripts of a commit, while
@@ -20,8 +20,7 @@ tools/anki_run/run.sh play --day-one    a fresh install
 ```
 
 This opens Anki on a throwaway profile and leaves it to you: 40 reviews and some
-new cards are waiting, nothing is done today, and the garden window has
-something to grow. It says what to try. The command ends when you quit Anki.
+new cards are waiting, and nothing is done today. It says what to try. The command ends when you quit Anki.
 Nothing is forced here, so this is also how to see the garden stop when you
 click another app. The safety rules below hold, except the time limit.
 
@@ -97,7 +96,6 @@ still because nobody touches it; everywhere else the driver turns that off.
 `shop` plants, empties and saves places on the settings' second page.
 `wilt` opens a garden after nine missed days in winter, and studies.
 `sill` answers cards above the windowsill, and `sill-gold` finishes the day there.
-`study-beside` answers cards with the garden window open next to them.
 `read-only` takes away the right to write in the garden's folder, and gives it back.
 `past-start` has a start date 60 days back and no study at all, `year` the same in a
 season of a year, `term-end` changes the
