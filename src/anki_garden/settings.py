@@ -58,6 +58,9 @@ def _to_qt(day: _date) -> QDate:
     return QDate(day.year, day.month, day.day)
 
 
+SHOP_H = 520  # of the page where flowers are arranged
+
+
 def _now() -> float:
     now = datetime.now()
     return now.hour + now.minute / 60
@@ -80,7 +83,7 @@ GUIDE = (
                             "it goes. \u201cSave this garden\u201d keeps it, so that you can come back to it."),
         ("One garden for weeks", "Under \u201cHow it grows\u201d, choose \u201cOver the weeks\u201d. Plants wilt when you miss "
                                  "days. Studying helps them, and so does \u201cRevive all plants\u201d."),
-        ("Less on the screen", "The switches under \u201cThe view\u201d hide the glasshouse, the row of pots or all movement."),
+        ("Less on the screen", "The switches in the settings hide the glasshouse, the row of pots or all movement."),
     )),
 )
 
@@ -151,20 +154,19 @@ class SettingsDialog(QDialog):
         self.styles = {name: self._span(label) for name, label in (
             ("session", "Each session"), ("weeks", "Over the weeks"), ("bloom", "Always in bloom"))}
         self.animate = Switch(
-            "Animate the garden", "Bees, a breeze, falling water. Off: a still picture.", look
+            "Animate the garden", "", look
         )
         self.show_strip = Switch(
-            "Glasshouse above the deck list", "Click it to choose your flowers.", look
+            "Glasshouse above the deck list", "", look
         )
         self.show_sill = Switch(
-            "Row of pots while you review", "Below your cards, the same pots as your glasshouse.", look
+            "Row of pots while you review", "", look
         )
-        self._random = settings.surprise
+        self._random, self._more = settings.surprise, False
         self.plans = {random: self._span(label) for random, label in (
             (False, "My garden"), (True, "A random one"))}
-        self.plan_about = QLabel()
         self.wilt = Switch(
-            "Plants wilt when you miss days", "Studying revives them. Left too long, they go.",
+            "Plants wilt when you miss days", "",
             look,
         )
         self.outside = Choice(look)
@@ -172,7 +174,7 @@ class SettingsDialog(QDialog):
         for name, label in shell.SEASON_CHOICES:
             self.outside.addItem(label, name)
         self.hold = Switch(
-            "Hold the light at one hour", "Off lets it follow your clock.", look
+            "Hold the light at one hour", "", look
         )
         self.hour, self.light = HourSlider(look), QLabel()
         self._drawn = (self.end, self.outside, self.season, self.animate, self.show_strip,
@@ -233,7 +235,7 @@ class SettingsDialog(QDialog):
         qconnect(self.hour.valueChanged, lambda *_: self._hour_picked())
         qconnect(self.hour.sliderMoved, lambda *_: self._hour_picked())
         qconnect(self.help.clicked, lambda *_: self.turn_to(2))
-        qconnect(self.more.clicked, lambda *_: self._more_options(True))
+        qconnect(self.more.clicked, lambda *_: self._more_options(not self._more))
         # What somebody has chosen there is not hidden.
         self._more_options(settings.hour is not None or settings.season != "auto")
         qconnect(reset.clicked, lambda *_: new_garden(self))
@@ -286,6 +288,7 @@ class SettingsDialog(QDialog):
         self.first.setSpacing(12)
         self.second = QVBoxLayout(second)
         self.second.setContentsMargins(0, 0, 0, 0)
+        second.setMinimumHeight(SHOP_H)  # and with it the window, whatever is shown
         self.pages.addWidget(first)
         self.pages.addWidget(second)
         self.pages.addWidget(self._guide())
@@ -311,14 +314,12 @@ class SettingsDialog(QDialog):
         cards.setSpacing(12)
         self.first.addLayout(cards)
         season = self._card(cards, "Your garden")
-        season.addWidget(QLabel("How it grows"))
         season.addLayout(styles)
-        season.addWidget(self._rule())
         # One of three, in the same room, so that the window stays as it is.
         self.ways = QStackedWidget()
         season.addWidget(self.ways)
         session, weeks, bloom = self._way(), self._way(), self._way()
-        weeks.addWidget(QLabel("Time to fill your garden"))
+        weeks.addWidget(self._about("One garden that fills up over"))
         weeks.addLayout(lengths)
         self.end.setAccessibleName("In full bloom on")
         weeks.addWidget(self.end)
@@ -327,15 +328,12 @@ class SettingsDialog(QDialog):
         weeks.addWidget(self.status)
         weeks.addWidget(self._muted(self.pace))
         weeks.addStretch()
-        weeks.addWidget(self._rule())
         weeks.addWidget(self.wilt)
-        session.addWidget(QLabel("Full bloom when your deck is done"))
         session.addWidget(self._about(
-            "You start with seedlings, and every card you finish makes them grow. "
-            "After a break of ten minutes it starts again."
+            "Seedlings grow with every card and bloom when the deck is done."
         ))
-        session.addWidget(self._rule())
-        session.addWidget(QLabel("Each session grows"))
+        session.addSpacing(8)
+        session.addWidget(QLabel("Start each session with"))
         plans = QHBoxLayout()
         plans.setSpacing(6)
         for button in self.plans.values():
@@ -345,16 +343,14 @@ class SettingsDialog(QDialog):
             plans.addWidget(button)
         plans.addStretch()
         session.addLayout(plans)
-        session.addWidget(self._muted(self.plan_about))
         session.addStretch()
-        bloom.addWidget(QLabel("Every flower, all the time"))
-        bloom.addWidget(self._about("Nothing to grow and nothing to lose."))
+        bloom.addWidget(self._about("Every flower, all the time. Nothing to grow and nothing to lose."))
         bloom.addStretch()
 
         view = self._card(cards, "The view")
         for switch in (self.show_strip, self.show_sill, self.animate):
             view.addWidget(switch)
-            view.addWidget(self._rule())
+            view.addSpacing(6)
         more = QHBoxLayout()
         more.addWidget(self.more)
         more.addStretch()
@@ -365,15 +361,11 @@ class SettingsDialog(QDialog):
         view = QVBoxLayout(self.extras)
         view.setContentsMargins(0, 0, 0, 0)
         view.setSpacing(8)
-        room = self.extras.sizePolicy()  # so that the window stays as it is
-        room.setRetainSizeWhenHidden(True)
-        self.extras.setSizePolicy(room)
         outside = QHBoxLayout()
         outside.addWidget(QLabel("Season outside"))
         outside.addStretch()
         outside.addWidget(self.outside)
         view.addLayout(outside)
-        view.addWidget(self._rule())
         view.addWidget(self.hold)
         view.addWidget(self.hour)
         view.addWidget(self._muted(self.light))
@@ -475,6 +467,7 @@ class SettingsDialog(QDialog):
             tab.setChecked(n == number)
         self.pages.setCurrentIndex(number)
         self.help.setEnabled(number != 2)
+        self._show_links()
         if number == 1 and self.shop is not None:
             self.shop.setFocus()
         elif number == 0:
@@ -611,21 +604,19 @@ class SettingsDialog(QDialog):
         self._random = random
         for other, button in self.plans.items():
             button.setChecked(other == random)
-        self.plan_about.setText(
-            "New flowers, pots, trees and decorations each time." if random
-            else "The garden you made on the page Arrange flowers."
-        )
 
     def _show_links(self) -> None:
         """Only a garden that grows over the weeks has progress to put away."""
-        weeks = self._style == "weeks"
+        weeks = self._style == "weeks" and self.pages.currentIndex() == 0
         self.revive.setVisible(weeks)
-        self.reset.setVisible(weeks)
-        self.back.setVisible(weeks and self._can_bring_back())
+        self.reset.setVisible(weeks and self._more)
+        self.back.setVisible(weeks and self._more and self._can_bring_back())
 
     def _more_options(self, shown: bool) -> None:
+        self._more = shown
         self.extras.setVisible(shown)
-        self.more.setVisible(not shown)
+        self.more.setText("Fewer options" if shown else "More options")
+        self._show_links()
 
     def _season(self) -> str:
         """The season that the choice comes to today."""

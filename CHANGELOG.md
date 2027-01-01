@@ -14,6 +14,8 @@ What a user would notice, newest first. Versions match `human_version` in the ad
   weeks is kept.
 - Small movements: the pots under the cards sway now and then and sparkle when they grow, the plants in the glasshouse
   sway twice as often, and a petal falls now and then. "Animate the garden" switches them off.
+- Calmer settings: one line for each option, what is rarely needed behind "More options", and the page "Arrange flowers"
+  shows one group at a time: plants, trees, decorations, pots or the house.
 - Each session grows your own garden or a random one: two buttons in the settings.
 - Saved gardens: up to eight, as small pictures on the page "Arrange flowers". A random garden that you like can be kept.
 - The glasshouse comes in six colours, and "Lock" keeps a place as it is when "Surprise me" mixes the rest.
