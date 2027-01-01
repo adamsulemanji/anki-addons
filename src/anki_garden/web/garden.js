@@ -35,26 +35,50 @@
   'use strict';
   if (window.Garden && window.Garden.stopAll) window.Garden.stopAll();
 
-  const DAY = 86400000, FPS = 12, TICKS = DAY / 1000 * FPS;
-  const STRIP_CSS = 2;        // CSS px per art px on the deck screen
-  const SILL_CSS = 1;         // and under the cards, where the card needs the room
+  const DAY = 86400000,
+    FPS = 12,
+    TICKS = (DAY / 1000) * FPS;
+  const STRIP_CSS = 2; // CSS px per art px on the deck screen
+  const SILL_CSS = 1; // and under the cards, where the card needs the room
   const DOZE = { strip: 3 * 60000, sill: 3 * 60000 }; // ms without a touch before the pictures stand still
-  const DOZE_LATE = 60000;    // ms it may wait beyond that for an empty stage, so that no bee is left hanging in the air
-  const EMPTY = 2 * FPS;      // ticks at the start of each of the life layer's minutes with no visitor about, on either picture
+  const DOZE_LATE = 60000; // ms it may wait beyond that for an empty stage, so that no bee is left hanging in the air
+  const EMPTY = 2 * FPS; // ticks at the start of each of the life layer's minutes with no visitor about, on either picture
   const TOUCH = ['pointermove', 'pointerdown', 'wheel', 'keydown', 'touchstart'];
-  const num = function (v) { return typeof v === 'number' && isFinite(v); };
-  const clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
+  const num = function (v) {
+    return typeof v === 'number' && isFinite(v);
+  };
+  const clamp = function (v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  };
 
   /* ================= decisions: pure, no page, no clock ================= */
   const _ = {};
 
   _.TICKS = TICKS;
-  _.tickAt = function (ms) { return Math.floor((ms % DAY) * FPS / 1000); };
-  _.msToNextTick = function (ms) { const t = ms % DAY; return Math.max(1, Math.ceil((Math.floor(t * FPS / 1000) + 1) * 1000 / FPS - t)); };
-  _.hourOf = function (date) { return date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600; };
+  _.tickAt = function (ms) {
+    return Math.floor(((ms % DAY) * FPS) / 1000);
+  };
+  _.msToNextTick = function (ms) {
+    const t = ms % DAY;
+    return Math.max(1, Math.ceil(((Math.floor((t * FPS) / 1000) + 1) * 1000) / FPS - t));
+  };
+  _.hourOf = function (date) {
+    return date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600;
+  };
 
   /** How long a page with these pictures on it goes untouched before it dozes, in ms. 0: never. The most patient one decides. */
-  _.dozeAfter = function (kinds, set) { return num(set) && set >= 0 ? set : Math.max.apply(null, [0].concat(kinds.map(function (k) { return DOZE[k]; }))); };
+  _.dozeAfter = function (kinds, set) {
+    return num(set) && set >= 0
+      ? set
+      : Math.max.apply(
+          null,
+          [0].concat(
+            kinds.map(function (k) {
+              return DOZE[k];
+            }),
+          ),
+        );
+  };
 
   /** Any state from Python, made safe to draw. */
   _.normalize = function (s) {
@@ -72,16 +96,20 @@
       finish: s.finish && num(s.finish.since) ? { since: s.finish.since } : null, // the deck of this session is done: petals on the strip
       spots: s.spots && typeof s.spots === 'object' ? s.spots : {}, // what grows where, from the flower shop; none: as composed
       pots: s.pots && typeof s.pots === 'object' ? s.pots : {},
-      decor: s.decor && typeof s.decor === 'object' ? s.decor : {}, paint: typeof s.paint === 'string' ? s.paint : '', // what stands in the yard and behind the house (gh-items.js)
+      decor: s.decor && typeof s.decor === 'object' ? s.decor : {},
+      paint: typeof s.paint === 'string' ? s.paint : '', // what stands in the yard and behind the house (gh-items.js)
       ahead: Array.isArray(s.ahead) ? s.ahead.filter(num) : [], // the week after each study day to come, for next.js
-      session: s.session && num(s.session.cards) ? { done: num(s.session.done) ? s.session.done : 0, cards: s.session.cards } : null, // grows with each study session
+      session:
+        s.session && num(s.session.cards) ? { done: num(s.session.done) ? s.session.done : 0, cards: s.session.cards } : null, // grows with each study session
       animate: s.animate !== false,
       hour: num(s.hour) ? s.hour : null,
     };
   };
 
   /** Does going from one level to another water at least one more pot on the strip, or finish the day? wet: GH.strip.wet */
-  _.earns = function (week, from, to, wet) { return to > from && (to >= 1 || wet(week, to) > wet(week, from)); };
+  _.earns = function (week, from, to, wet) {
+    return to > from && (to >= 1 || wet(week, to) > wet(week, from));
+  };
 
   /** The strip's return beat. Python marks every rise as owed ({ since: null }); it does not know about pots, so
    *  whether a rise is worth the can is decided here, and Python is told either way.
@@ -90,14 +118,18 @@
    *  Returns { event, report }: event is the beat to play, or null for the plain picture at s.watered;
    *  report is what to tell Python, or null. */
   _.beat = function (s, shown, now, o) {
-    const ev = s.event, earns = function (from, to) { return _.earns(s.week, from, to, o.wet); };
+    const ev = s.event,
+      earns = function (from, to) {
+        return _.earns(s.week, from, to, o.wet);
+      };
     if (ev && ev.since !== null) {
       const t = now - ev.since;
       if (t >= 0 && t < o.length && earns(ev.from, ev.to)) return { event: ev, report: null }; // the page was rebuilt in the middle
       if (shown !== null) shown = Math.max(shown, Math.min(ev.to, s.watered)); // that one has been seen
     } else if (ev) {
       if (shown !== null && shown >= ev.to && o.played === ev.to) return { event: null, report: null }; // Python had not heard yet
-      const from = shown === null ? ev.from : Math.min(ev.to, Math.max(ev.from, shown)), rise = { from: from, to: ev.to, since: now };
+      const from = shown === null ? ev.from : Math.min(ev.to, Math.max(ev.from, shown)),
+        rise = { from: from, to: ev.to, since: now };
       return { event: earns(from, ev.to) ? rise : null, report: rise };
     }
     if (shown === null || !earns(shown, s.watered)) return { event: null, report: null };
@@ -107,56 +139,151 @@
 
   /** The strip in a parent `avail` CSS px wide. art: its full width. css: CSS px per art px, if not the strip's. Width stays even, so the house stays centred. */
   _.fitStrip = function (avail, dpr, art, css) {
-    const scale = Math.max(1, Math.round((css || STRIP_CSS) * dpr)) / dpr, room = Math.floor(avail / scale + 1e-6);
-    return { scale: scale, width: Math.max(2, Math.min(art, room - room % 2)) };
+    const scale = Math.max(1, Math.round((css || STRIP_CSS) * dpr)) / dpr,
+      room = Math.floor(avail / scale + 1e-6);
+    return { scale: scale, width: Math.max(2, Math.min(art, room - (room % 2))) };
   };
-  _.snap = function (css, dpr) { return Math.round(css * dpr) / dpr; };
+  _.snap = function (css, dpr) {
+    return Math.round(css * dpr) / dpr;
+  };
 
   /** Design guide §5. */
   _.tooltip = function (s) {
-    return s.watered >= 1 ? 'watered' : s.rain ? (s.season === 'winter' ? 'snow' : 'rain') + ' on the glass' : s.watered <= 0 ? 'the garden is thirsty' : 'watering';
+    return s.watered >= 1
+      ? 'watered'
+      : s.rain
+        ? (s.season === 'winter' ? 'snow' : 'rain') + ' on the glass'
+        : s.watered <= 0
+          ? 'the garden is thirsty'
+          : 'watering';
   };
 
   /** The picture in words, for a screen reader: how grown, how watered, and the sky, which a tooltip leaves to the eye. */
   _.label = function (s) {
-    const grown = s.session && s.week < 1.5 ? 'a garden of seedlings' : s.week >= 16 ? 'in full bloom' : s.week >= 5 ? 'filling with flowers' : s.week >= 2 ? 'the first flowers are open' : s.week >= 0.3 ? 'the first plants are coming up' : s.week >= 0 ? 'seeds and empty pots' : 'empty pots, and nothing planted yet';
+    const grown =
+      s.session && s.week < 1.5
+        ? 'a garden of seedlings'
+        : s.week >= 16
+          ? 'in full bloom'
+          : s.week >= 5
+            ? 'filling with flowers'
+            : s.week >= 2
+              ? 'the first flowers are open'
+              : s.week >= 0.3
+                ? 'the first plants are coming up'
+                : s.week >= 0
+                  ? 'seeds and empty pots'
+                  : 'empty pots, and nothing planted yet';
     const water = s.watered >= 1 ? 'watered, in golden light' : s.watered <= 0 ? 'thirsty' : 'watering';
-    const sky = s.watered >= 1 ? '' : s.rain ? (s.season === 'winter' ? ', snow' : ', rain') + ' on the glass' : s.overcast ? ', a grey sky' : '';
-    const left = window.GH && s.thirst ? window.GH.thirstLeft(s.thirst, s.watered) : 0, sick = left >= 2 ? window.GH.ailing(30, left) : null; // as poorly as the picture looks
-    return grown + ', ' + water + sky + (!sick ? '' : sick.dead > 15 ? ', most plants have withered' : sick.dead ? ', some plants have withered' : ', some plants are wilting') + (s.season ? ', ' + s.season : '');
+    const sky =
+      s.watered >= 1
+        ? ''
+        : s.rain
+          ? (s.season === 'winter' ? ', snow' : ', rain') + ' on the glass'
+          : s.overcast
+            ? ', a grey sky'
+            : '';
+    const left = window.GH && s.thirst ? window.GH.thirstLeft(s.thirst, s.watered) : 0,
+      sick = left >= 2 ? window.GH.ailing(30, left) : null; // as poorly as the picture looks
+    return (
+      grown +
+      ', ' +
+      water +
+      sky +
+      (!sick
+        ? ''
+        : sick.dead > 15
+          ? ', most plants have withered'
+          : sick.dead
+            ? ', some plants have withered'
+            : ', some plants are wilting') +
+      (s.season ? ', ' + s.season : '')
+    );
   };
 
   /* ================= talking to Python ================= */
-  const outbox = []; let mail = 0, tries = 0;
+  const outbox = [];
+  let mail = 0,
+    tries = 0;
   function flush() {
-    clearTimeout(mail); mail = 0;
-    if (typeof window.pycmd === 'function') { while (outbox.length) window.pycmd(outbox.shift()); return; }
-    if (outbox.length && tries++ < 100) mail = setTimeout(flush, 100); else outbox.length = 0; // ten seconds: there is no Python here
+    clearTimeout(mail);
+    mail = 0;
+    if (typeof window.pycmd === 'function') {
+      while (outbox.length) window.pycmd(outbox.shift());
+      return;
+    }
+    if (outbox.length && tries++ < 100) mail = setTimeout(flush, 100);
+    else outbox.length = 0; // ten seconds: there is no Python here
   }
-  function tell(msg) { outbox.push(msg); tries = 0; flush(); }
-  function open() { if (typeof window.pycmd === 'function') window.pycmd('garden:open'); }
+  function tell(msg) {
+    outbox.push(msg);
+    tries = 0;
+    flush();
+  }
+  function open() {
+    if (typeof window.pycmd === 'function') window.pycmd('garden:open');
+  }
 
   /* ================= the page ================= */
-  const items = [], offs = [];
+  const items = [],
+    offs = [];
   const count = { drawn: 0, written: 0, skipped: 0, missed: 0, errors: 0 };
-  let timer = 0, raf = 0, minute = 0, looping = false, lastTick = null, dpr = 0, watcher = null;
-  let awake = window.GARDEN_AWAKE !== false, stopped = null; // stopped: the tick the pictures stand on while asleep
-  let dozing = false, touched = performance.now(); // a clock that nobody can set
+  let timer = 0,
+    raf = 0,
+    minute = 0,
+    looping = false,
+    lastTick = null,
+    dpr = 0,
+    watcher = null;
+  let awake = window.GARDEN_AWAKE !== false,
+    stopped = null; // stopped: the tick the pictures stand on while asleep
+  let dozing = false,
+    touched = performance.now(); // a clock that nobody can set
   const reduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
-  function on(target, type, fn, how) { target.addEventListener(type, fn, how); offs.push(function () { target.removeEventListener(type, fn, how); }); }
+  function on(target, type, fn, how) {
+    target.addEventListener(type, fn, how);
+    offs.push(function () {
+      target.removeEventListener(type, fn, how);
+    });
+  }
 
   /** Nobody is looking: nothing moves, nothing starts, nothing counts as seen. */
-  const asleep = function () { return document.hidden || !awake || dozing; };
-  const tick = function () { return _.tickAt(Date.now()); };
-  const moving = function (it) { return it.state.animate && !(reduce && reduce.matches); };
-  const hourFor = function (s) { return s.hour === null ? _.hourOf(new Date()) : s.hour; };
-  const ART = { // what differs between the two pictures
-    strip: { w: function () { return window.GH.strip.w; }, h: function () { return window.GH.strip.h; } },
-    sill: { w: function () { return window.GH.sill.w; }, h: function () { return window.GH.sill.h; } },
+  const asleep = function () {
+    return document.hidden || !awake || dozing;
+  };
+  const tick = function () {
+    return _.tickAt(Date.now());
+  };
+  const moving = function (it) {
+    return it.state.animate && !(reduce && reduce.matches);
+  };
+  const hourFor = function (s) {
+    return s.hour === null ? _.hourOf(new Date()) : s.hour;
+  };
+  const ART = {
+    // what differs between the two pictures
+    strip: {
+      w: function () {
+        return window.GH.strip.w;
+      },
+      h: function () {
+        return window.GH.strip.h;
+      },
+    },
+    sill: {
+      w: function () {
+        return window.GH.sill.w;
+      },
+      h: function () {
+        return window.GH.sill.h;
+      },
+    },
   };
 
   /** The strip's art, or the sill's, which has the same shape. */
-  const artOf = function (it) { return it.kind === 'sill' ? window.GH.sill : window.GH.strip; };
+  const artOf = function (it) {
+    return it.kind === 'sill' ? window.GH.sill : window.GH.strip;
+  };
 
   /** The light now. Until a beat is over it is the light from before; the art stages the turn to gold itself. */
   function lightOf(it) {
@@ -167,46 +294,83 @@
   /** The one place that turns our state into what the art is given. */
   function optsFor(it, still) {
     if (window.GH.choose) window.GH.choose(it.state.spots, it.state.pots, !!it.state.session, it.state.decor, it.state.paint);
-    const s = it.state, o = { hour: hourFor(s), rain: s.rain, overcast: s.overcast, season: s.season, thirst: s.thirst, life: !still, still: !!still };
-    o.week = s.week; o.watered = s.watered; o.event = still ? null : it.event || it.after;
-    o.grew = still ? null : it.grew; o.finish = still ? null : it.finish;
+    const s = it.state,
+      o = {
+        hour: hourFor(s),
+        rain: s.rain,
+        overcast: s.overcast,
+        season: s.season,
+        thirst: s.thirst,
+        life: !still,
+        still: !!still,
+      };
+    o.week = s.week;
+    o.watered = s.watered;
+    o.event = still ? null : it.event || it.after;
+    o.grew = still ? null : it.grew;
+    o.finish = still ? null : it.finish;
     // with motion off the pointer's answer is its last frame, held
-    o.hover = still ? (it.over ? -1000 : null) : it.hover; o.left = still ? null : it.left;
+    o.hover = still ? (it.over ? -1000 : null) : it.hover;
+    o.left = still ? null : it.left;
     o.theme = document.querySelector('.nightMode, .night-mode') ? 'dark' : 'light';
     return o;
   }
 
   /** Put a picture on the canvas, unless it is the one already there: what costs is not the drawing but the page being put together again. */
   function show(it, g) {
-    const d = g.d, was = it.last; let i = 0;
-    if (was) { while (i < d.length && d[i] === was[i]) i++; if (i === d.length) return; }
+    const d = g.d,
+      was = it.last;
+    let i = 0;
+    if (was) {
+      while (i < d.length && d[i] === was[i]) i++;
+      if (i === d.length) return;
+    }
     it.ctx.putImageData(g.img, 0, 0);
-    if (was) was.set(d); else it.last = d.slice();
-    it.written++; count.written++;
+    if (was) was.set(d);
+    else it.last = d.slice();
+    it.written++;
+    count.written++;
   }
 
-  const blank = function (g) { g.ox = g.oy = 0; g._stack.length = 0; g.d.fill(0); return g; };
+  const blank = function (g) {
+    g.ox = g.oy = 0;
+    g._stack.length = 0;
+    g.d.fill(0);
+    return g;
+  };
   function paint(it, f, still) {
     const g = blank(it.surface);
     try {
       artOf(it).draw(g, f, optsFor(it, still));
       show(it, g);
-    } catch (e) { // keep the last good picture and the clock
+    } catch (e) {
+      // keep the last good picture and the clock
       if (!count.errors++) console.error('Garden: drawing the ' + it.kind + ' failed', e);
     }
-    it.checked = f; it.light = lightOf(it); it.dirty = false; it.drawn++; count.drawn++;
+    it.checked = f;
+    it.light = lightOf(it);
+    it.dirty = false;
+    it.drawn++;
+    count.drawn++;
   }
 
   /** The count has gone backwards since this picture was drawn: midnight UTC, or someone set the clock back. */
   function rewind(it, f) {
     if (it.checked === null || f >= it.checked) return;
-    if (it.checked - f > TICKS / 2) { // midnight UTC: the count starts again, what is playing carries on
-      const back = function (o) { return o && Object.assign({}, o, { since: o.since - TICKS }); };
-      it.event = back(it.event); it.after = back(it.after); it.grew = back(it.grew); it.finish = back(it.finish);
+    if (it.checked - f > TICKS / 2) {
+      // midnight UTC: the count starts again, what is playing carries on
+      const back = function (o) {
+        return o && Object.assign({}, o, { since: o.since - TICKS });
+      };
+      it.event = back(it.event);
+      it.after = back(it.after);
+      it.grew = back(it.grew);
+      it.finish = back(it.finish);
       if (it.hover !== null) it.hover -= TICKS;
       if (it.left !== null) it.left -= TICKS;
     } else it.grew = it.finish = it.after = it.hover = it.left = null; // the clock was set back, or this is the morning after: all of it is over
-    it.checked = f; it.dirty = true;
+    it.checked = f;
+    it.dirty = true;
   }
 
   /** Bring an item to tick f. True if its picture may differ from the one on screen. */
@@ -214,13 +378,21 @@
     rewind(it, f);
     if (it.event) {
       const t = f - it.event.since;
-      if (t < 0 || t >= artOf(it).EVENT) { it.after = t < 0 ? null : it.event; it.event = null; decide(it, f); it.dirty = true; }
+      if (t < 0 || t >= artOf(it).EVENT) {
+        it.after = t < 0 ? null : it.event;
+        it.event = null;
+        decide(it, f);
+        it.dirty = true;
+      }
     }
     const rest = artOf(it).HOVER;
-    if (it.left !== null && f - it.left > rest) { it.hover = it.left = null; it.dirty = true; }
+    if (it.left !== null && f - it.left > rest) {
+      it.hover = it.left = null;
+      it.dirty = true;
+    }
     if (it.dirty || it.checked === null || lightOf(it) !== it.light) return true;
     if (f === it.checked) return false;
-    if (it.event || it.left !== null || it.hover !== null && f - it.hover <= rest || f - it.checked > FPS) return true;
+    if (it.event || it.left !== null || (it.hover !== null && f - it.hover <= rest) || f - it.checked > FPS) return true;
     const o = optsFor(it, false);
     for (let k = it.checked; k < f; k++) if (artOf(it).busy(k, o)) return true;
     it.checked = f; // the same picture still holds on this tick
@@ -229,28 +401,51 @@
 
   /* ---------- the loop: sleep to the next tick; ask for a frame only if there is something to draw ---------- */
   function sleep() {
-    if (weary(tick())) { dozing = true; run(); return; }
+    if (weary(tick())) {
+      dozing = true;
+      run();
+      return;
+    }
     timer = setTimeout(wake, _.msToNextTick(Date.now()));
   }
   function wake() {
     timer = 0;
-    if ((window.devicePixelRatio || 1) !== dpr) { refit(); if (timer || asleep()) return; } // moved to another screen; if that drew, the loop has restarted
+    if ((window.devicePixelRatio || 1) !== dpr) {
+      refit();
+      if (timer || asleep()) return;
+    } // moved to another screen; if that drew, the loop has restarted
     const f = tick();
     let any = false;
-    items.forEach(function (it) { if (due(it, f)) any = it.dirty = true; else { it.skipped++; count.skipped++; } });
+    items.forEach(function (it) {
+      if (due(it, f)) any = it.dirty = true;
+      else {
+        it.skipped++;
+        count.skipped++;
+      }
+    });
     if (lastTick !== null && f > lastTick + 1) count.missed += f - lastTick - 1;
     lastTick = f;
-    if (any) raf = requestAnimationFrame(frame); else sleep();
+    if (any) raf = requestAnimationFrame(frame);
+    else sleep();
   }
   function frame() {
     raf = 0;
     const f = tick();
-    items.forEach(function (it) { if (it.dirty) { due(it, f); paint(it, f, false); } });
+    items.forEach(function (it) {
+      if (it.dirty) {
+        due(it, f);
+        paint(it, f, false);
+      }
+    });
     sleep();
   }
   function halt() {
-    clearTimeout(timer); clearTimeout(minute); cancelAnimationFrame(raf);
-    timer = minute = raf = 0; looping = false; lastTick = null;
+    clearTimeout(timer);
+    clearTimeout(minute);
+    cancelAnimationFrame(raf);
+    timer = minute = raf = 0;
+    looping = false;
+    lastTick = null;
   }
 
   /** Draw every item now and set the right clock going: the loop, one still a minute, or, asleep, nothing. Asleep it draws only
@@ -258,55 +453,93 @@
   function run() {
     halt();
     if (!items.length) return;
-    const live = items.some(moving), rest = asleep();
+    const live = items.some(moving),
+      rest = asleep();
     stopped = !rest ? null : stopped === null ? tick() : stopped;
     const f = rest ? stopped : tick();
     items.forEach(function (it) {
       if (rest && !it.dirty) return;
       if (live && !rest) due(it, f); // this may start things
-      if (live) paint(it, f, false); else paint(it, 0, true);
+      if (live) paint(it, f, false);
+      else paint(it, 0, true);
     });
     if (rest) return;
-    if (live) { looping = true; sleep(); } else minute = setTimeout(run, 60000 - Date.now() % 60000);
+    if (live) {
+      looping = true;
+      sleep();
+    } else minute = setTimeout(run, 60000 - (Date.now() % 60000));
   }
 
   /* ---------- state ---------- */
   /** Start, resume or skip the strip's beat, given what is on screen. */
   function decide(it, f) {
-    const art = artOf(it), s = it.state;
+    const art = artOf(it),
+      s = it.state;
     const d = _.beat(s, it.shown, f, { length: art.EVENT, wet: art.wet, played: it.played });
-    it.event = d.event; if (it.event) it.after = null;
+    it.event = d.event;
+    if (it.event) it.after = null;
     it.shown = d.event ? d.event.to : s.watered;
     if (d.report && it.kind === 'strip') {
       it.played = d.report.to;
       if (window.GARDEN_STATE) window.GARDEN_STATE = Object.assign({}, window.GARDEN_STATE, { event: d.report });
       tell('garden:beat:' + JSON.stringify(d.report));
     }
-    if (!moving(it)) { it.event = null; it.shown = s.watered; } // it lands at once
+    if (!moving(it)) {
+      it.event = null;
+      it.shown = s.watered;
+    } // it lands at once
   }
 
   /** Has a plant reached its next stage since the last state? Another choice of flowers, or another deck, is not growth. */
   function grewOn(it, was, s) {
-    const same = function (k) { return JSON.stringify(was[k]) === JSON.stringify(s[k]); };
+    const same = function (k) {
+      return JSON.stringify(was[k]) === JSON.stringify(s[k]);
+    };
     if (s.week <= was.week || !same('spots') || !same('pots') || !same('decor') || !was.session !== !s.session) return false;
     if (window.GH.choose) window.GH.choose(s.spots, s.pots, !!s.session, s.decor, s.paint);
-    return artOf(it).plan(s.week).some(function (q) { const old = q.was(was.week); return old === null || old < q.st; });
+    return artOf(it)
+      .plan(s.week)
+      .some(function (q) {
+        const old = q.was(was.week);
+        return old === null || old < q.st;
+      });
   }
-  const finished = function (s) { return s.session ? s.session.cards > 0 && s.week >= 16 : s.watered >= 1; };
+  const finished = function (s) {
+    return s.session ? s.session.cards > 0 && s.week >= 16 : s.watered >= 1;
+  };
   function apply(it, s) {
-    const f = tick(), known = it.known, newDay = known && it.state.day && s.day && it.state.day !== s.day, was = it.state;
+    const f = tick(),
+      known = it.known,
+      newDay = known && it.state.day && s.day && it.state.day !== s.day,
+      was = it.state;
     rewind(it, f);
-    it.state = s; it.known = it.dirty = true;
+    it.state = s;
+    it.known = it.dirty = true;
     const words = 'Garden: ' + _.label(s);
-    if (it.words !== words) { it.words = words; it.canvas.setAttribute('aria-label', words); }
+    if (it.words !== words) {
+      it.words = words;
+      it.canvas.setAttribute('aria-label', words);
+    }
     if (s.watered !== was.watered || s.week !== was.week) it.after = null;
     if (known && grewOn(it, was, s)) it.grew = { from: was.week, since: f };
-    if (newDay) { it.event = null; it.shown = 0; it.played = null; }
-    if (it.shown !== null && s.watered < it.shown) { it.event = null; it.shown = s.watered; it.played = null; }
+    if (newDay) {
+      it.event = null;
+      it.shown = 0;
+      it.played = null;
+    }
+    if (it.shown !== null && s.watered < it.shown) {
+      it.event = null;
+      it.shown = s.watered;
+      it.played = null;
+    }
     if (!known) it.shown = null;
     if (!it.event || !moving(it)) decide(it, f); // a beat already playing finishes first; due() then looks again
     // The last card is done: the windowsill marks it once, when the can is home again.
-    if (it.kind === 'sill') { if (known && !newDay && !finished(was) && finished(s) && moving(it)) it.finish = { since: f + (it.event ? artOf(it).EVENT : 0) }; else if (!finished(s)) it.finish = null; }
+    if (it.kind === 'sill') {
+      if (known && !newDay && !finished(was) && finished(s) && moving(it))
+        it.finish = { since: f + (it.event ? artOf(it).EVENT : 0) };
+      else if (!finished(s)) it.finish = null;
+    }
     if (it.kind === 'strip') it.finish = s.finish;
     const tip = _.tooltip(s);
     if (it.kind === 'strip' && it.canvas.title !== tip) it.canvas.title = tip;
@@ -315,9 +548,15 @@
   /** Asleep, a new state waits, so its beat is not spent unseen. */
   function receive(it, s) {
     if (it.kind === 'sill') s = Object.assign({}, s, { event: null }); // that one is the strip's
-    if (!asleep()) { it.pending = null; apply(it, s); return; }
-    if (!it.known) { // the first picture of a page that starts asleep: the level from before whatever is owed
-      const owed = s.event && s.event.since === null, before = owed ? { watered: s.event.from } : {};
+    if (!asleep()) {
+      it.pending = null;
+      apply(it, s);
+      return;
+    }
+    if (!it.known) {
+      // the first picture of a page that starts asleep: the level from before whatever is owed
+      const owed = s.event && s.event.since === null,
+        before = owed ? { watered: s.event.from } : {};
       apply(it, Object.assign({}, s, { event: owed ? null : s.event }, before));
     }
     it.pending = s;
@@ -340,16 +579,24 @@
   function land() {
     items.forEach(function (it) {
       if (!it.known || moving(it)) return;
-      it.event = null; it.shown = it.state.watered;
+      it.event = null;
+      it.shown = it.state.watered;
     });
   }
   /** The page was hidden or shown, or Anki went to the back or came to the front. */
   function attend() {
-    if (!document.hidden && awake) { dozing = false; touched = performance.now(); }
+    if (!document.hidden && awake) {
+      dozing = false;
+      touched = performance.now();
+    }
     if (!asleep()) {
       items.forEach(function (it) {
         rewind(it, tick());
-        if (it.pending) { const s = it.pending; it.pending = null; apply(it, s); }
+        if (it.pending) {
+          const s = it.pending;
+          it.pending = null;
+          apply(it, s);
+        }
         if (it.kind === 'strip') answer(it);
       });
       land();
@@ -359,7 +606,8 @@
   function setAwake(flag) {
     window.GARDEN_AWAKE = !!flag; // for this file, should it be evaluated again
     if (awake === !!flag) return;
-    awake = !!flag; attend();
+    awake = !!flag;
+    attend();
   }
   /** Someone is here. */
   function touch() {
@@ -368,82 +616,165 @@
   }
   /** Time to doze: untouched for long enough, nothing playing or waiting its turn, and no visitor on stage. */
   function weary(f) {
-    const ms = _.dozeAfter(items.map(function (it) { return it.kind; }), window.GARDEN_DOZE_MS), late = performance.now() - touched - ms;
-    if (!ms || late < 0 || items.some(function (it) { return acting(it, f); })) return false;
-    return late >= DOZE_LATE || items.every(function (it) {
-      if (it.kind === 'strip' && artOf(it).passing && artOf(it).passing(f, optsFor(it))) return false;
-      const from = it.kind === 'strip' && it.after ? it.after.since + artOf(it).EVENT : 0, min = window.GH.life ? window.GH.life.MIN : EMPTY;
-      return (((f - from) % min) + min) % min < EMPTY;
-    });
+    const ms = _.dozeAfter(
+        items.map(function (it) {
+          return it.kind;
+        }),
+        window.GARDEN_DOZE_MS,
+      ),
+      late = performance.now() - touched - ms;
+    if (
+      !ms ||
+      late < 0 ||
+      items.some(function (it) {
+        return acting(it, f);
+      })
+    )
+      return false;
+    return (
+      late >= DOZE_LATE ||
+      items.every(function (it) {
+        if (it.kind === 'strip' && artOf(it).passing && artOf(it).passing(f, optsFor(it))) return false;
+        const from = it.kind === 'strip' && it.after ? it.after.since + artOf(it).EVENT : 0,
+          min = window.GH.life ? window.GH.life.MIN : EMPTY;
+        return (((f - from) % min) + min) % min < EMPTY;
+      })
+    );
   }
-  const acting = function (it, f) { return !!it.event || it.left !== null || it.hover !== null && f - it.hover <= artOf(it).HOVER; };
+  const acting = function (it, f) {
+    return !!it.event || it.left !== null || (it.hover !== null && f - it.hover <= artOf(it).HOVER);
+  };
   /** The strip's answer to the pointer, if it came or went. */
   function answer(it) {
     const open = it.hover !== null && it.left === null;
     if (it.over === open) return;
-    if (it.over) { it.hover = tick(); it.left = null; } else it.left = tick();
+    if (it.over) {
+      it.hover = tick();
+      it.left = null;
+    } else it.left = tick();
     it.dirty = true;
   }
 
   /* ---------- size ---------- */
-  function inner(el) { // the content box: [left, width]
-    const c = getComputedStyle(el), r = el.getBoundingClientRect(), l = parseFloat(c.paddingLeft) + parseFloat(c.borderLeftWidth) || 0, e = parseFloat(c.paddingRight) + parseFloat(c.borderRightWidth) || 0;
+  function inner(el) {
+    // the content box: [left, width]
+    const c = getComputedStyle(el),
+      r = el.getBoundingClientRect(),
+      l = parseFloat(c.paddingLeft) + parseFloat(c.borderLeftWidth) || 0,
+      e = parseFloat(c.paddingRight) + parseFloat(c.borderRightWidth) || 0;
     return [r.left + l, r.width - l - e];
   }
   function size(it, w, h) {
     if (it.surface && it.surface.w === w && it.surface.h === h) return;
-    it.canvas.width = w; it.canvas.height = h; it.surface = new window.PX.Surface(w, h); it.last = null; it.dirty = true; it.checked = null;
+    it.canvas.width = w;
+    it.canvas.height = h;
+    it.surface = new window.PX.Surface(w, h);
+    it.last = null;
+    it.dirty = true;
+    it.checked = null;
   }
   function fit(it) {
-    const st = it.canvas.style, W = ART[it.kind].w(), H = ART[it.kind].h();
-    st.width = '0px'; st.left = '0px'; // out of the way, so the parent shows its own width
-    let host = it.canvas.parentElement, box = inner(host);
-    while (box[1] < 1 && host.parentElement) { host = host.parentElement; box = inner(host); }
-    it.host = host; it.room = box[1];
+    const st = it.canvas.style,
+      W = ART[it.kind].w(),
+      H = ART[it.kind].h();
+    st.width = '0px';
+    st.left = '0px'; // out of the way, so the parent shows its own width
+    let host = it.canvas.parentElement,
+      box = inner(host);
+    while (box[1] < 1 && host.parentElement) {
+      host = host.parentElement;
+      box = inner(host);
+    }
+    it.host = host;
+    it.room = box[1];
     const p = _.fitStrip(box[1], dpr, W, it.kind === 'sill' ? SILL_CSS : STRIP_CSS);
-    size(it, p.width, H); it.scale = p.scale;
-    st.width = p.width * p.scale + 'px'; st.height = H * p.scale + 'px';
+    size(it, p.width, H);
+    it.scale = p.scale;
+    st.width = p.width * p.scale + 'px';
+    st.height = H * p.scale + 'px';
     // moved by `left`, so it does not matter how the parent would have placed it
     st.left = _.snap(box[0] + (box[1] - p.width * p.scale) / 2, dpr) - it.canvas.getBoundingClientRect().left + 'px';
   }
   function refit() {
     dpr = window.devicePixelRatio || 1;
     items.forEach(fit);
-    if (items.some(function (it) { return it.dirty; })) run(); // a resized canvas is blank until it is drawn
+    if (
+      items.some(function (it) {
+        return it.dirty;
+      })
+    )
+      run(); // a resized canvas is blank until it is drawn
   }
 
   /* ---------- mounting ---------- */
   function mount(canvas) {
-    const kind = canvas.dataset.garden, st = canvas.style;
+    const kind = canvas.dataset.garden,
+      st = canvas.style;
     if (!ART[kind]) return;
-    const it = { kind: kind, canvas: canvas, ctx: canvas.getContext('2d'), surface: null, scale: 1, host: null, room: 0, state: _.normalize(null), pending: null,
-      known: false,   // a real state has arrived
-      shown: null,    // the watered level on screen; during a beat, the one it ends on
-      event: null,    // the beat that is playing: { from, to, since }
-      after: null,    // the beat that has just played: the art counts its visitors from there, so none pops up half-way
-      finish: null,   // the day, or the deck of this session, was done while somebody watched: { since }. The strip is told by Python
-      grew: null,     // the garden has got further while somebody watched: { from: the week before, since }
-      played: null, over: false, hover: null, left: null,
-      last: null,     // the pixels on the canvas; null while it is blank
-      checked: null,  // the last tick the picture on screen is right for
-      light: null, dirty: true, drawn: 0, written: 0, skipped: 0 };
-    on(canvas, 'contextrestored', function () { it.last = null; it.dirty = true; run(); }); // the browser lost the canvas and gives it back blank
-    st.position = 'relative'; st.display = 'block'; st.imageRendering = 'pixelated'; st.maxWidth = 'none'; st.margin = '0';
+    const it = {
+      kind: kind,
+      canvas: canvas,
+      ctx: canvas.getContext('2d'),
+      surface: null,
+      scale: 1,
+      host: null,
+      room: 0,
+      state: _.normalize(null),
+      pending: null,
+      known: false, // a real state has arrived
+      shown: null, // the watered level on screen; during a beat, the one it ends on
+      event: null, // the beat that is playing: { from, to, since }
+      after: null, // the beat that has just played: the art counts its visitors from there, so none pops up half-way
+      finish: null, // the day, or the deck of this session, was done while somebody watched: { since }. The strip is told by Python
+      grew: null, // the garden has got further while somebody watched: { from: the week before, since }
+      played: null,
+      over: false,
+      hover: null,
+      left: null,
+      last: null, // the pixels on the canvas; null while it is blank
+      checked: null, // the last tick the picture on screen is right for
+      light: null,
+      dirty: true,
+      drawn: 0,
+      written: 0,
+      skipped: 0,
+    };
+    on(canvas, 'contextrestored', function () {
+      it.last = null;
+      it.dirty = true;
+      run();
+    }); // the browser lost the canvas and gives it back blank
+    st.position = 'relative';
+    st.display = 'block';
+    st.imageRendering = 'pixelated';
+    st.maxWidth = 'none';
+    st.margin = '0';
     if (kind === 'strip') {
       st.cursor = 'pointer';
-      canvas.tabIndex = 0; canvas.setAttribute('role', 'button'); canvas.setAttribute('aria-label', 'Garden');
+      canvas.tabIndex = 0;
+      canvas.setAttribute('role', 'button');
+      canvas.setAttribute('aria-label', 'Garden');
       const stir = function (over) {
         it.over = over;
         if (asleep()) return; // attend() looks again
         answer(it);
-        if (!looping) { it.hover = it.left = null; it.dirty = true; run(); }
+        if (!looping) {
+          it.hover = it.left = null;
+          it.dirty = true;
+          run();
+        }
       };
-      on(canvas, 'pointerenter', function () { stir(true); });
-      on(canvas, 'pointerleave', function () { stir(false); });
+      on(canvas, 'pointerenter', function () {
+        stir(true);
+      });
+      on(canvas, 'pointerleave', function () {
+        stir(false);
+      });
       on(canvas, 'click', open);
       on(canvas, 'keydown', function (e) {
         if (e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault(); e.stopPropagation();
+        e.preventDefault();
+        e.stopPropagation();
         if (!e.repeat) open();
       });
     } else canvas.setAttribute('role', 'img');
@@ -453,42 +784,101 @@
   /** Mount what is on the page and draw it now. Called as this file runs, and again when the page has finished parsing. */
   function boot() {
     const known = items.length;
-    document.querySelectorAll('canvas[data-garden]').forEach(function (c) { if (!items.some(function (it) { return it.canvas === c; })) mount(c); });
+    document.querySelectorAll('canvas[data-garden]').forEach(function (c) {
+      if (
+        !items.some(function (it) {
+          return it.canvas === c;
+        })
+      )
+        mount(c);
+    });
     const fresh = items.slice(known);
     if (!fresh.length) return;
     dpr = window.devicePixelRatio || 1;
     fresh.forEach(fit);
-    if (window.GARDEN_STATE) { const s = _.normalize(window.GARDEN_STATE); fresh.forEach(function (it) { receive(it, s); }); }
+    if (window.GARDEN_STATE) {
+      const s = _.normalize(window.GARDEN_STATE);
+      fresh.forEach(function (it) {
+        receive(it, s);
+      });
+    }
     run();
     if (!known) wire();
-    if (watcher) fresh.forEach(function (it) { if (it.host) watcher.observe(it.host); });
+    if (watcher)
+      fresh.forEach(function (it) {
+        if (it.host) watcher.observe(it.host);
+      });
   }
 
   function wire() {
     on(window, 'resize', refit);
-    TOUCH.forEach(function (type) { on(window, type, touch, { passive: true, capture: true }); }); // capture: before anything on the page can keep it to itself
+    TOUCH.forEach(function (type) {
+      on(window, type, touch, { passive: true, capture: true });
+    }); // capture: before anything on the page can keep it to itself
     on(document, 'visibilitychange', attend);
-    if (reduce && reduce.addEventListener) on(reduce, 'change', function () { if (!asleep()) { land(); run(); } });
-    if (window.ResizeObserver) watcher = new ResizeObserver(function (list) { // the parent can change width without the window doing so
-      if (list.some(function (e) { return items.some(function (it) { return it.host === e.target && Math.abs(it.room - e.contentRect.width) > 0.5; }); })) refit();
-    });
+    if (reduce && reduce.addEventListener)
+      on(reduce, 'change', function () {
+        if (!asleep()) {
+          land();
+          run();
+        }
+      });
+    if (window.ResizeObserver)
+      watcher = new ResizeObserver(function (list) {
+        // the parent can change width without the window doing so
+        if (
+          list.some(function (e) {
+            return items.some(function (it) {
+              return it.host === e.target && Math.abs(it.room - e.contentRect.width) > 0.5;
+            });
+          })
+        )
+          refit();
+      });
   }
 
   function stopAll() {
     halt();
-    offs.splice(0).forEach(function (off) { off(); });
-    if (watcher) { watcher.disconnect(); watcher = null; }
+    offs.splice(0).forEach(function (off) {
+      off();
+    });
+    if (watcher) {
+      watcher.disconnect();
+      watcher = null;
+    }
     items.length = 0;
   }
 
   function debug() {
     const first = items[0];
     return Object.assign({}, count, {
-      loops: looping ? 1 : 0, tick: tick(), hidden: document.hidden, awake: awake, dozing: dozing, dpr: dpr, waiting: outbox.length,
-      hour: first ? hourFor(first.state) : null, light: first ? lightOf(first) : null,
+      loops: looping ? 1 : 0,
+      tick: tick(),
+      hidden: document.hidden,
+      awake: awake,
+      dozing: dozing,
+      dpr: dpr,
+      waiting: outbox.length,
+      hour: first ? hourFor(first.state) : null,
+      light: first ? lightOf(first) : null,
       items: items.map(function (it) {
-        return { kind: it.kind, drawn: it.drawn, written: it.written, skipped: it.skipped, light: it.light, pending: !!it.pending, moving: moving(it), width: it.surface.w, height: it.surface.h, scale: it.scale,
-          shown: it.shown, event: it.event, finish: it.finish, hover: it.hover, left: it.left };
+        return {
+          kind: it.kind,
+          drawn: it.drawn,
+          written: it.written,
+          skipped: it.skipped,
+          light: it.light,
+          pending: !!it.pending,
+          moving: moving(it),
+          width: it.surface.w,
+          height: it.surface.h,
+          scale: it.scale,
+          shown: it.shown,
+          event: it.event,
+          finish: it.finish,
+          hover: it.hover,
+          left: it.left,
+        };
       }),
     });
   }
