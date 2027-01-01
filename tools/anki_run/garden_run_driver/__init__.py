@@ -946,8 +946,8 @@ def term_end():
           garden["term_end"] not in (last, str(first + timedelta(days=10)))
           and garden["term_end"] > str(first + timedelta(days=13)), garden)
     now = journal()[-1]
-    check("the care of the day is as it was", {**now, "week": 0, "term": 0}
-          == {**line, "week": 0, "term": 0}, now)
+    moved = {"week": 0, "term": 0, "grown": 0}  # a day earns more when there are fewer of them
+    check("the care of the day is as it was", {**now, **moved} == {**line, **moved}, now)
     check("it is the same garden all along",
           garden["epoch"] == before["epoch"] and not archives())
     yield from page_checks()

@@ -19,6 +19,7 @@ from datetime import date as _date, timedelta
 from pathlib import Path
 from typing import Any, Callable, List, NamedTuple, Optional, Tuple, Union
 
+from .state import THIRST_QUENCH
 from .store import iso_date
 from .term import (
     GARDEN_WEEKS, MAX_DAYS_APART, MIN_DAYS_APART, Term, months_on, resolve_end, standard,
@@ -351,6 +352,9 @@ NEXT_CSS = """<style>
 def room_for_next(state: dict) -> int:
     """How high the line under the strip is, kept from the start."""
     if state.get("session") or state.get("week", 0) < 0:
+        return 24
+    # As next.js has it: thirsty plants ask for study, however grown they are.
+    if state.get("thirst", 0) - THIRST_QUENCH * state.get("watered", 0) >= 2:
         return 24
     return 24 if state.get("ahead") and state["week"] < GARDEN_WEEKS else 0
 
