@@ -122,7 +122,7 @@ def test_anything_else_is_ignored(text):
     ],
 )
 def test_settings_survive_whatever_was_typed(config, expected):
-    assert tuple(shell.read_settings(config)[0]) == (*expected, None, None, True, True, "auto", True, False, (), (), "weeks", 30)
+    assert tuple(shell.read_settings(config)[0]) == (*expected, None, None, True, True, "auto", True, False, (), (), "weeks")
 
 
 JUNK = [
@@ -142,12 +142,11 @@ def test_a_bad_setting_spoils_only_itself_and_is_named(key, junk):
         "bloom": isinstance(junk, bool),
         "spots": junk == {}, "pots": junk == {},
         "season": False, "hour": junk is None or junk is JUNK[3], "grow": False,
-        "session_minutes": type(junk) in (int, float) and 1 <= junk <= 600,
     }.get(key, junk is None)
     assert bad == ([] if fine else [key])
     for other in set(typed) - {key}:
         assert getattr(settings, other) == typed[other]
-    wanted = round(junk) if fine and key == "session_minutes" else junk if fine and key not in ("spots", "pots") else getattr(shell.Settings(), key)
+    wanted = junk if fine and key not in ("spots", "pots") else getattr(shell.Settings(), key)
     assert getattr(settings, key) == wanted
 
 
@@ -167,7 +166,7 @@ def test_a_config_is_written_as_it_is_read():
     assert config == {"animate": False, "show_strip": True, "hour": 6.5,
                       "start": "2026-08-17", "end": None, "show_sill": True, "wilt": True,
                       "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {},
-                      "grow": "weeks", "session_minutes": 30, "other": 1}
+                      "grow": "weeks", "other": 1}
     assert shell.read_settings(json.loads(json.dumps(config))) == (settings, [])
     assert shell.new_config(None, shell.Settings())["start"] is None
 
@@ -533,16 +532,16 @@ def test_always_in_full_bloom_changes_only_what_is_shown():
 
 
 def test_a_garden_of_one_study_session():
-    settings = shell.Settings(grow="session", session_minutes=30)
+    settings = shell.Settings(grow="session")
     state = {"day": "2026-12-31", "week": 9.0, "thirst": 4.0, "watered": 0.2, "rain": True, "ahead": [9.5],
-             "overcast": True, "event": {"from": 0.1, "to": 0.2, "since": None}, "studied": 0.0}
+             "overcast": True, "event": {"from": 0.1, "to": 0.2, "since": None}, "session": {"done": 0, "cards": 0, "progress": 0.0}}
     start = shell.dressed(state, settings)
     assert (start["week"], start["thirst"], start["watered"], start["rain"]) == (0.0, 0.0, 0.99, False)
     assert start["event"] is None and start["ahead"] == [] and shell.room_for_next(start) == 24
-    half = shell.dressed({**state, "studied": 900.0}, settings)
-    assert half["week"] == 8.0 and half["session"] == {"minutes": 15, "full": 30}
+    half = shell.dressed({**state, "session": {"done": 9, "cards": 20, "progress": 0.5}}, settings)
+    assert half["week"] == 8.0 and half["session"]["done"] == 9
     event = {"from": 0.2, "to": 1.0, "since": None}
-    done = shell.dressed({**state, "studied": 9000.0, "watered": 1.0, "event": event}, settings)
+    done = shell.dressed({**state, "session": {"done": 20, "cards": 20, "progress": 1.0}, "watered": 1.0, "event": event}, settings)
     assert done["week"] == 16.0 and done["watered"] == 1.0  # gold, and the can comes once
     assert done["event"] == {"from": 0.99, "to": 1.0, "since": None}
     assert "session" not in shell.dressed(state, settings._replace(bloom=True))

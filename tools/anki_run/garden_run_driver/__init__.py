@@ -764,7 +764,8 @@ def session():
     start = yield shown()
     check("it starts with a seedling in every place", start[0] == 0 and start[1] == [1] * 15, start)
     shot(mw, "seedlings")
-    yield from study(12)
+    mw.col.decks.select(mw.col.decks.id("Languages"))
+    yield from study(6)
     if addon().sill is not None:
         shot(mw, "studying")
     seen = len(REFRESHES)
@@ -772,7 +773,20 @@ def session():
     yield from refreshed(seen)
     yield 800
     grown = yield shown()
-    check("studying made them grow", grown[0] > 0.8 and max(grown[1]) >= 2, grown)  # some seconds of study
+    check("studying made them grow", grown[0] > 0.8 and max(grown[1]) >= 2, grown)
+    part = grown[0]
+    mw.col.decks.select(mw.col.decks.id("Languages::German"))
+    mw.deckBrowser.refresh()
+    yield 1500
+    other = yield shown()
+    check("another deck has a garden of its own", other[0] != part, other)
+    answer_cards(60)
+    seen = len(REFRESHES)
+    mw.deckBrowser.refresh()
+    yield from refreshed(seen)
+    yield BEAT_MS
+    full = yield shown()
+    check("a deck that is done is in full bloom", full[0] == 16 and min(full[1]) >= 3, full)
     shot(mw, "grown")
     check("the garden over the weeks is kept", journal()[-1]["week"] >= before, [before, journal()[-1]["week"]])
     import_module(f"{ADDON}.service").SESSION_BREAK_SECS = 1  # the break is over sooner

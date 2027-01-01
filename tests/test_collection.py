@@ -7,6 +7,7 @@ import inspect
 import json
 import random
 import shutil
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 
@@ -1073,32 +1074,64 @@ def test_snapshot_shape(desk):
 # -- one study session ------------------------------------------------------
 
 
-def session_of(*answers, now=1_000_000.0):
-    """``answers``: (seconds before now, milliseconds it took, button)."""
-    import sqlite3
-    from anki_garden.collect import study_session
+class TestStudySession:
+    """How far a garden is that grows with each study session."""
 
-    db = sqlite3.connect(":memory:")
-    db.execute("create table revlog (id integer primary key, ease integer, time integer)")
-    db.executemany(
-        "insert into revlog values (?, ?, ?)",
-        [(int((now - ago) * 1000), ease, took) for ago, took, ease in answers],
-    )
-    col = type("Col", (), {"db": type("Db", (), {"all": lambda _s, sql: db.execute(sql).fetchall()})()})()
-    return study_session(col, now)
+    def now(self, desk, later=0.0):
+        from anki_garden.collect import study_session
 
+        return study_session(desk.col, time.time() + later)
 
-def test_a_session_is_the_answers_without_a_break():
-    now = 1_000_000.0
-    assert session_of() == (0.0, 0.0)
-    assert session_of((30, 8000, 3)) == (8.0, now - 30)
-    # Three answers a minute apart; the ones before an eleven-minute break are another session.
-    assert session_of((30, 5000, 3), (90, 5000, 1), (150, 20000, 3), (811, 9000, 3)) == (140.0, now - 30)
+    def test_it_goes_with_the_cards_of_the_deck(self, desk):
+        desk.review_cards(20, due_in=0)
+        assert self.now(desk) == (0.0, 0, 0, 0.0)
+        desk.answer(5)
+        assert self.now(desk)[1:] == (5, 20, 0.25)
+        desk.answer(15)
+        assert self.now(desk)[1:] == (20, 20, 1.0)
 
+    def test_a_big_deck_blooms_slower(self, desk):
+        desk.review_cards(100, due_in=0)
+        desk.answer(5)
+        assert self.now(desk).progress == approx(0.05)
 
-def test_a_long_look_away_counts_for_two_minutes_and_other_rows_for_nothing():
-    now = 1_000_000.0
-    assert session_of((10, 1000, 3), (510, 600000, 3)) == (240.0, now - 10)
-    assert session_of((10, 1000, 3), (20, 0, 0)) == (1.0, now - 10)  # a card moved by hand
-    assert session_of((-3600, 1000, 3)) == (0.0, 0.0)  # from a clock that is ahead
-    assert session_of((13 * 3600, 1000, 3)) == (0.0, 0.0)
+    def test_only_what_the_daily_limit_gives_has_to_be_done(self, desk):
+        desk.review_cards(300, due_in=-2)
+        desk.limit(1, 50)
+        desk.answer(25)
+        assert self.now(desk)[1:] == (25, 50, 0.5)
+
+    def test_a_card_that_comes_back_counts_half(self, desk):
+        desk.new_cards(10)
+        desk.answer(1)
+        session = self.now(desk)
+        assert (session.done, session.cards) == (0, 10) and session.progress == approx(0.05)
+
+    def test_another_deck_starts_with_seedlings(self, desk):
+        other = desk.col.decks.id("Other")
+        desk.review_cards(10, due_in=0)
+        desk.new_cards(4, deck=other)
+        desk.answer(10)
+        assert self.now(desk).progress == 1.0
+        desk.col.decks.select(other)
+        assert self.now(desk)[1:] == (0, 4, 0.0)
+
+    def test_a_deck_has_those_inside_it(self, desk):
+        inside = desk.col.decks.id("Default::Inside")
+        desk.review_cards(4, due_in=0)
+        desk.new_cards(4, deck=inside)
+        desk.col.decks.select(1)
+        desk.answer(2)
+        assert self.now(desk).cards == 8
+
+    def test_ten_minutes_end_it(self, desk):
+        desk.review_cards(10, due_in=0)
+        desk.answer(5)
+        assert self.now(desk, 590).done == 5
+        assert self.now(desk, 610) == (0.0, 0, 0, 0.0)
+
+    def test_a_filtered_deck_grows_too(self, desk):
+        desk.review_cards(10, due_in=0)
+        desk.col.decks.select(filtered(desk, "deck:Default"))
+        desk.answer(5)
+        assert self.now(desk).progress == approx(0.5)

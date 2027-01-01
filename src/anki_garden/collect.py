@@ -88,7 +88,6 @@ from .store import iso_date, number
 
 SESSION_BREAK_SECS = 10 * 60  # a break this long ends a study session
 SESSION_LOOKBACK_SECS = 12 * 3600
-ANSWER_MOST_SECS = 120
 
 DAY_SECS = 86400
 RECOUNT_DAYS = 30
@@ -222,30 +221,64 @@ def _card_counts(
     return due or 0, returning or 0, late or 0, waiting
 
 
-def study_session(col: Any, now: float) -> Tuple[float, float]:
-    """The last study session: how long it is in seconds, and when its last answer was.
+class StudySession(NamedTuple):
+    """How far this study session has come with the deck that is being studied."""
+
+    last: float = 0.0  # when its last answer was; 0: nobody is studying
+    done: int = 0  # cards answered in this deck that will not come again today
+    cards: int = 0  # those, and the ones that Anki still has for today
+    progress: float = 0.0  # 0 to 1
+
+
+def study_session(col: Any, now: float) -> StudySession:
+    """The session that is going on, from the review log and Anki's own counts.
 
     Answers belong together while less than ``SESSION_BREAK_SECS`` lie between
-    them. A long look out of the window counts for ``ANSWER_MOST_SECS`` at most.
-    It comes from the review log alone, so it outlives a restart, and answers
-    from the phone count once they are synced. (0, 0) if there was none lately.
+    them. The deck is the one that was opened last, with those inside it. A
+    card that comes back today counts half, so a new card shows at once.
     """
-    rows = _select(
+    last, answered = 0.0, set()
+    for answered_ms, card in _select(
         col,
-        f"select id, time from revlog where id > {int((now - SESSION_LOOKBACK_SECS) * 1000)}"
+        f"select id, cid from revlog where id > {int((now - SESSION_LOOKBACK_SECS) * 1000)}"
         f" and id <= {int((now + 60) * 1000)} and ease > 0 order by id desc",
-    )
-    length, later = 0.0, None
-    for answered_ms, took_ms in rows:
-        answered = answered_ms / 1000
-        if later is not None:
-            if later - answered > SESSION_BREAK_SECS:
-                break
-            length += min(ANSWER_MOST_SECS, later - answered)
-        later, first = answered, took_ms / 1000
-    if later is None:
-        return 0.0, 0.0
-    return length + min(ANSWER_MOST_SECS, max(0.0, first)), rows[0][0] / 1000
+    ):
+        if answered and before - answered_ms / 1000 > SESSION_BREAK_SECS:
+            break
+        before = answered_ms / 1000
+        last = last or before
+        answered.add(card)
+    if not answered or now - last > SESSION_BREAK_SECS:
+        return StudySession()
+
+    deck = col.decks.get_current_id()
+    here = ""
+    if not col.decks.is_filtered(deck):  # from one of those, an answer sends a card home
+        ids = ",".join(str(int(d)) for d in col.decks.deck_and_child_ids(deck))
+        here = f" and (did in ({ids}) or odid in ({ids}))"
+    soon = int(now) + int(number(col.get_config("collapseTime", None), LEARN_AHEAD_SECS))
+    asked = _ASKED.format(today=anki_day(col).number, soon=soon)
+    cards = ",".join(str(int(c)) for c in answered)
+    count, back = _select(
+        col, f"select count(), sum({asked}) from cards where id in ({cards}){here}"
+    )[0]
+    back = back or 0
+    left = max(back, _left_in(col.sched.deck_due_tree(), deck))
+    done = count - back
+    if not count:
+        return StudySession(last, 0, left, 0.0)
+    return StudySession(last, done, done + left, (done + back / 2) / (done + left))
+
+
+def _left_in(tree: Any, deck: int) -> int:
+    """What the deck list shows for a deck: new, learning and review cards."""
+    decks = [tree]
+    while decks:
+        node = decks.pop()
+        if node.deck_id == deck:
+            return node.new_count + node.learn_count + node.review_count
+        decks.extend(node.children)
+    return 0
 
 
 def _asked_now(col: Any, due_ignoring_limits: int) -> int:

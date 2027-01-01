@@ -38,7 +38,7 @@ class World:
         self.now = NOON
         self.days = [DayInput(due=20, overdue=0)]
         self.during_collect = lambda: None
-        self.session = (0.0, 0.0)
+        self.session = service_module.StudySession()
         self.service = GardenService(folder, clock=lambda: self.now)
 
     def build(self, col, epoch, journal):
@@ -91,7 +91,7 @@ def world(tmp_path, monkeypatch):
 
 def test_day_one_with_no_file(world):
     assert world.service.cached_state() == {
-        "v": 1, "day": "2026-07-01", "week": 0.0, "ahead": [], "studied": 0.0,
+        "v": 1, "day": "2026-07-01", "week": 0.0, "ahead": [], "session": None,
         "watered": 0.0, "rain": False,
         "overcast": False, "thirst": 0.0, "event": None,
         "seen": {"watered": 0.0, "week": 0.0}, "animate": True, "hour": None,
@@ -111,12 +111,16 @@ def test_cached_state_equals_the_last_refresh(world):
 
 
 def test_a_study_session_counts_until_a_break(world):
-    world.session = (900.0, world.now - 60)
-    assert world.do(5)["studied"] == 900.0 and world.service.session_left() == 540
+    world.session = service_module.StudySession(world.now - 60, 5, 20, 0.25)
+    assert world.do(5)["session"] is None  # nobody asked for it
+    world.service.grow_by(True, True, True)
+    now = {"done": 5, "cards": 20, "progress": 0.25}
+    assert world.do(5)["session"] == now and world.service.session_left() == 540
     world.now += 539
-    assert world.service.cached_state()["studied"] == 900.0
+    assert world.service.cached_state()["session"] == now
     world.now += 2
-    assert world.service.cached_state()["studied"] == 0.0 and world.service.session_left() == 0
+    assert world.service.cached_state()["session"] == {"done": 0, "cards": 0, "progress": 0.0}
+    assert world.service.session_left() == 0
 
 
 class TestReturnBeat:

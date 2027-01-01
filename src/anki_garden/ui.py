@@ -98,7 +98,9 @@ class Session:
         self.folder = folder
         self.service = GardenService(folder)
         self.service.configure(ui.settings.start, ui.settings.end)
-        self.service.grow_by(ui.settings.earn, ui.settings.wilt)
+        self.service.grow_by(
+            ui.settings.earn, ui.settings.wilt, ui.settings.grow == "session"
+        )
         self.errors = shell.ErrorLog(folder)
         self.answers = self.counted = 0  # cards answered, and how many a refresh has seen
         self.refresher = shell.Coalescer(lambda: ui._start_refresh(self))
@@ -171,7 +173,9 @@ class GardenUI:
             self.log("reading the settings", ValueError(why))
         if self.session is not None:
             self.session.service.configure(self.settings.start, self.settings.end)
-            self.session.service.grow_by(self.settings.earn, self.settings.wilt)
+            self.session.service.grow_by(
+                self.settings.earn, self.settings.wilt, self.settings.grow == "session"
+            )
 
     def _add_menu_item(self, label: str, action: Callable[[], Any]) -> None:
         item = QAction(label, self.mw)
@@ -556,6 +560,8 @@ class GardenUI:
         """The windowsill comes with the first card. After the last one Anki
         goes to the deck's own page, and there it stays: the last pots still
         get their water, and a finished day turns gold."""
+        if new == "review" and self.settings.grow == "session":
+            self._request()  # it may be another deck
         if new == "overview" and self.sill is not None and self.settings.show_sill:
             return
         if new != "review" or not self.settings.show_sill:

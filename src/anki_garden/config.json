@@ -7,7 +7,6 @@
     "bloom": false,
     "earn": true,
     "grow": "weeks",
-    "session_minutes": 30,
     "wilt": true,
     "season": "auto",
     "hour": null,

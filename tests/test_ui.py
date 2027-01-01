@@ -835,7 +835,7 @@ class TestSettingsDialog:
         assert dialog.accepted == 1 and not desk.asked
         assert desk.config == {
             "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {},
-            "grow": "weeks", "session_minutes": 30, "hour": None,
+            "grow": "weeks", "hour": None,
             "start": None, "end": None, "other": 1,
         }
         assert not (desk.folder / "garden" / "state.json").exists()  # no dates were chosen

@@ -9,9 +9,9 @@ Anki and the window is back. Changes take effect as soon as you press OK.
 - **show_strip**: `true` shows the glasshouse above your deck list. `false` hides it, and
   Tools > Garden still opens the garden.
 - **grow**: `"weeks"` lets the garden grow over weeks of study. `"session"` starts every study session
-  with seedlings that grow the longer you study, and starts again after a break of ten minutes. The garden
+  with seedlings that grow with every card and are in full bloom when the deck's cards for today are done,
+  and starts again after a break of ten minutes. The garden
   over the weeks goes on meanwhile.
-- **session_minutes**: minutes of study to full bloom in a session, 1 to 600. Usually `30`.
 - **show_sill**: `true` shows a windowsill with some of your plants below the cards while you
   review. The can waters it as you answer, and nothing else on it moves. `false` hides it.
 - **spots** and **pots**: what grows where, and in which pot. Tools > Garden settings > Flower shop

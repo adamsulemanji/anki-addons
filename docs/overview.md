@@ -212,10 +212,11 @@ One garden: the **strip** on the deck screen, and some of its pots on the **wind
   by its start tick, so a deck-screen rebuild in the middle picks it up where it was and
   never replays it. A state that arrives mid-beat waits for the beat to finish; a state that
   arrives while the page is hidden or resting plays when the page is next seen.
-- **A garden per study session.** With `grow: "session"` the week is `16 × studied / session_minutes`
-  (`shell.in_session`). `studied` is the length of the last run of answers without a ten-minute break, read from the
-  review log (`collect.study_session`); nothing is stored. The art plants a seedling in every place (`GH.youngAt`).
-  `GardenUI._rested` draws the seedlings again once the break is over. Thirst and rain are off; gold still means a
+- **A garden per study session.** With `grow: "session"` the week is 16 × the progress with the deck that was opened last,
+  subdecks included: its cards answered in this session, over those and what the deck list still shows for it (new,
+  learning and review, within the daily limits). A card that comes back today counts half. A session is the last run of
+  answers without a ten-minute break, read from the review log (`collect.study_session`); nothing is stored. The art
+  plants a seedling in every place (`GH.youngAt`). `GardenUI._rested` draws the seedlings again once the break is over. Thirst and rain are off; gold still means a
   finished day. The journal goes on, so the garden over the weeks is there when somebody switches back.
 - **Day one.** Week 0: the empty glasshouse, stacked pots, seed packets, and the first two
   pots filled with soil and a marker. No script.
