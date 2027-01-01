@@ -1,4 +1,4 @@
-# Anki Flower Garden
+# Glasshouse Garden
 
 These settings have a window of their own: Tools > Garden settings, or Config in the list of
 add-ons. If you see this text there instead, you have probably just updated the add-on: restart

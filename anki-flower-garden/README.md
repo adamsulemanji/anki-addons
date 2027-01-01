@@ -1,10 +1,8 @@
+<h1 align="center">Glasshouse Garden</h1>
 
-> **A modified version**, December 2026, of [Anki Flower Garden](https://github.com/Skyfox-io/anki-flower-garden) by Skyfox-io.
-> It adds the windowsill, seasons, wilting, earned plants and a new settings screen; [CHANGELOG.md](CHANGELOG.md)
-> lists the changes. The AnkiWeb download, the support thread and the donation links below belong to the original.
-<h1 align="center">
-  <img src="docs/media/banner.gif" width="640" alt="Anki Flower Garden. Under the name, a glasshouse goes from empty pots to full bloom">
-</h1>
+<p align="center">
+  <img src="docs/media/dawn.gif" width="560" alt="Anki's home screen at dawn. Above the decks stands a glasshouse in full bloom, with pink light in its windows">
+</p>
 
 <p align="center">
   <strong>A pixel-art glasshouse that grows while you study.</strong><br>
@@ -18,19 +16,9 @@
   <a href="#questions">Questions</a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/sponsors/Skyfox-io"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/media/sponsor-dark.svg">
-    <img src="docs/media/sponsor-light.svg" height="32" alt="Sponsor Skyfox-io on GitHub">
-  </picture></a>&nbsp;
-  <a href="https://ko-fi.com/skyfoxio"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/media/kofi-dark.svg">
-    <img src="docs/media/kofi-light.svg" height="32" alt="Leave a tip on Ko-fi">
-  </picture></a>
-</p>
-
-I wanted something pretty to look at in Anki that also showed me how far I'd come. So I made a
-garden.
+> A modified version, December 2026 and January 2027, of [Anki Flower Garden](https://github.com/Skyfox-io/anki-flower-garden)
+> by Skyfox-io, who made the glasshouse and its art. Do you like it? [Support the original author](https://ko-fi.com/skyfoxio).
+> [CHANGELOG.md](CHANGELOG.md) lists what is different here. Skyfox-io is not responsible for this version.
 
 ## How it works
 
@@ -41,13 +29,6 @@ Would you rather grow one garden over a whole semester, or toward an exam? It ca
 [Three ways to grow](#three-ways-to-grow).
 
 <table>
-  <tr>
-    <td colspan="3" align="center">
-      <img src="docs/media/dawn.gif" width="480" alt="Anki's home screen at dawn. Above the decks stands a glasshouse in full bloom, with pink light in its windows">
-      <br><strong>Your garden grows over time</strong><br>
-      Here it is in full bloom, early in the morning.
-    </td>
-  </tr>
   <tr>
     <td width="33%" valign="top">
       <img src="docs/media/watering.gif" alt="A watering can waters the last pots, and the glasshouse turns gold">
@@ -82,24 +63,14 @@ answers have earned a pot its water.
 You need Anki 23.10 or later on a computer. Tested on macOS, and with automated tests on
 Windows.
 
-1. In Anki, choose Tools → Add-ons → Get Add-ons…
-2. Paste the code `671344573` and press OK. ([See it on AnkiWeb](https://ankiweb.net/shared/info/671344573).)
+1. Download [anki-flower-garden.ankiaddon](anki-flower-garden.ankiaddon?raw=true).
+2. In Anki, choose Tools → Add-ons → Install from file… and pick the file.
 3. Restart Anki. The glasshouse is now above your decks.
 
 Every pot starts with a seedling. Study a deck and they grow.
 
-<details>
-<summary>Install from a file instead</summary>
-<br>
-
-Download `anki-flower-garden.ankiaddon` from the
-[latest release](https://github.com/Skyfox-io/anki-flower-garden/releases/latest). In Anki,
-choose Tools → Add-ons → Install from file…, pick the file, then restart Anki.
-
-Only keep one copy. To switch, delete the old one in Tools → Add-ons first. You'll keep your
-garden.
-
-</details>
+Only keep one garden add-on: this one and Anki Flower Garden cannot run together. To switch, delete the other in
+Tools → Add-ons first. You'll keep your garden.
 
 ## Choose your flowers
 
@@ -166,7 +137,7 @@ Delete it in Tools → Add-ons. Your garden stays in the `garden` folder of your
 case you come back. Delete that too if you want it gone.
 
 **Something looks wrong.**
-Please [open an issue](https://github.com/Skyfox-io/anki-flower-garden/issues/new/choose)
+Please [open an issue](https://github.com/adamsulemanji/anki-addons/issues)
 with your Anki version, your operating system and a screenshot.
 
 ## Develop
@@ -202,6 +173,6 @@ Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
-Copyright (C) 2026 Skyfox-io. Anki Flower Garden is free software, code and art alike: you
+Copyright (C) 2026 Skyfox-io, and adamsulemanji for the changes. Glasshouse Garden is free software, code and art alike: you
 can redistribute it and change it under the terms of the GNU Affero General Public License,
 [version 3](LICENSE) or, at your option, any later version. It comes with no warranty.

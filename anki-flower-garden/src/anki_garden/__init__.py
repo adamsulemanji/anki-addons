@@ -1,4 +1,6 @@
-# Copyright (C) 2026 Skyfox-io
+# Glasshouse Garden, a modified version (December 2026, January 2027) of Anki Flower Garden by Skyfox-io.
+# Copyright (C) 2026 Skyfox-io, and adamsulemanji for the changes
+# Source: https://github.com/adamsulemanji/anki-addons
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # The licence is in the LICENSE file. It covers every file of the add-on, art included.
 """Anki Flower Garden: add-on entry point.
@@ -47,6 +49,6 @@ if mw is not None:
         try:
             # ASCII, because a console on Windows may not know every letter of
             # a path, and print() would raise.
-            print(f"Anki Flower Garden could not start: {ascii(exc)}")
+            print(f"Glasshouse Garden could not start: {ascii(exc)}")
         except Exception:
             pass
