@@ -61,16 +61,21 @@ SEASON_CHOICES = (
     ("auto", "Follow the calendar"), ("auto-south", "Follow the calendar (southern half)"),
     ("spring", "Spring"), ("summer", "Summer"), ("autumn", "Autumn"), ("winter", "Winter"),
 )
-# Early morning, for the picture in the settings.
-# What the flower shop has: GH.PLANTS in gh-plants.js.
+# What the flower shop has: GH.PLANTS, GH.GLAZES and GH.PLACES in gh-plants.js.
 PLANTS = (
-    "peony", "poppy", "daisy", "lavender", "viola", "white-peony", "pink-poppy",
-    "black-eyed-susan", "pink-lavender", "fuchsia", "white-fuchsia", "morning-glory",
-    "pink-glory", "lemon", "orange",
+    "peony", "white-peony", "red-peony", "poppy", "pink-poppy", "yellow-poppy", "daisy",
+    "pink-daisy", "black-eyed-susan", "lavender", "pink-lavender", "viola", "pink-viola",
+    "fuchsia", "white-fuchsia", "morning-glory", "pink-glory", "sweet-pea",
+    "climbing-glory", "pink-climbing-glory", "viola-box", "pink-viola-box", "lemon",
+    "orange",
 )
-SHOP_W, SHOP_H = 1120, 680
+GLAZES = ("clay", "teal", "lilac", "cream")
+EMPTY = "none"  # a place where nothing grows
+PLACES = 33
+# Early morning, for the picture in the settings.
 PREVIEW_HOURS = {"spring": 6, "summer": 5, "autumn": 6, "winter": 8}
 MAX_MESSAGE = 300  # a real message is under 100 characters
+MAX_FLOWERS = 3000  # every place with the longest name is under 1,600
 
 
 # ---------------------------------------------------------------------------
@@ -89,7 +94,9 @@ class Settings(NamedTuple):
     season: str = "auto"
     earn: bool = True
     bloom: bool = False
-    plants: Tuple[str, ...] = ()  # from the flower shop; none: the usual ones
+    # From the flower shop: (place, plant) and (place, pot). What is not named is as usual.
+    spots: Tuple[Tuple[int, str], ...] = ()
+    pots: Tuple[Tuple[int, str], ...] = ()
 
 
 def read_settings(config: Any) -> Tuple[Settings, List[str]]:
@@ -110,8 +117,8 @@ def read_settings(config: Any) -> Tuple[Settings, List[str]]:
             usable = value is not None
         elif key == "season":
             usable = value in [name for name, _label in SEASON_CHOICES]
-        elif key == "plants":
-            value = usable_plants(value)
+        elif key in ("spots", "pots"):
+            value = usable_places(value, GLAZES if key == "pots" else (*PLANTS, EMPTY))
             usable = value is not None
         else:
             usable = isinstance(value, bool)
@@ -122,13 +129,22 @@ def read_settings(config: Any) -> Tuple[Settings, List[str]]:
     return Settings(**good), bad
 
 
-def usable_plants(value: Any) -> Optional[Tuple[str, ...]]:
-    """A list of plants the shop has, each once, or None."""
-    if not isinstance(value, (list, tuple)) or len(value) > len(PLANTS):
+def usable_places(value: Any, names: Tuple[str, ...]) -> Optional[Tuple[Tuple[int, str], ...]]:
+    """{"12": "poppy"} as pairs in order, or None if not all of it is known."""
+    if not isinstance(value, dict) or len(value) > PLACES:
         return None
-    if not all(isinstance(name, str) and name in PLANTS for name in value):
+    numbers = {str(n): n for n in range(PLACES)}
+    if not all(k in numbers and isinstance(v, str) and v in names for k, v in value.items()):
         return None
-    return tuple(dict.fromkeys(value))
+    return tuple(sorted((numbers[k], v) for k, v in value.items()))
+
+
+def flowers(settings: Settings) -> dict:
+    """What grows where, as the config and the pages have it."""
+    return {
+        "spots": {str(n): v for n, v in settings.spots},
+        "pots": {str(n): v for n, v in settings.pots},
+    }
 
 
 # The lengths that the settings dialog offers at one click.
@@ -238,7 +254,7 @@ def new_config(old: Any, settings: Settings) -> dict:
     there stays."""
     dates = {k: v and v.isoformat() for k, v in (("start", settings.start), ("end", settings.end))}
     return {**(old if isinstance(old, dict) else {}), **settings._asdict(), **dates,
-            "plants": list(settings.plants)}
+            **flowers(settings)}
 
 
 # ---------------------------------------------------------------------------
@@ -380,44 +396,50 @@ def shop_html(package: str) -> str:
 SHOP_CSS = """
 :root{--back:#edf2ee;--card:#fff;--ink:#1f2a26;--muted:#5d6f69;--line:#d3dedb;--accent:#5b2c62;--leaf:#3f7d4c;--glass:#cfe6db}
 .night-mode,.nightMode{--back:#141c19;--card:#1f2a26;--ink:#f2f5f3;--muted:#a3b3ad;--line:#35443e;--accent:#b9a7ee;--leaf:#7cc07f;--glass:#2c4f4f}
-html,body{margin:0;background:var(--back);color:var(--ink)}
-body{font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
-#shop{display:flex;flex-wrap:wrap;gap:20px;padding:44px 20px 20px;justify-content:center;align-items:flex-start;position:relative}
-#shop::before{content:"";position:absolute;left:0;right:0;top:0;height:24px;
-background:repeating-linear-gradient(90deg,#d66299 0 24px,#fffaf0 24px 48px);border-bottom:4px solid #a23c7a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--back);color:var(--ink)}
+body{font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+#shop{display:flex;gap:16px;height:100vh}
 canvas{image-rendering:pixelated;display:block}
-.side{width:640px;max-width:100%;position:sticky;top:20px}
-.view{width:100%;height:auto;border-radius:4px}
-.hint,.said{margin:12px 0 0;color:var(--muted)}.said{min-height:1.4em;color:var(--ink);font-weight:600}
-.stall{flex:1 1 410px;max-width:440px}
-h2{font-size:15px;margin:0 0 8px;color:var(--accent)}h2 small{font-weight:400;color:var(--muted);margin-left:8px;font-size:13px}
-.shelf{margin-bottom:18px}.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;
-padding-bottom:8px;border-bottom:6px solid #a87b5a}
-button{font:inherit;color:inherit;cursor:pointer;background:var(--card);border:2px solid var(--line);border-radius:4px;box-shadow:none;margin:0}
-button:hover{border-color:var(--muted)}button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:3px 2px;height:auto;min-width:0}
-.tile canvas{background:var(--glass);border-radius:3px}
-.tile b{font-size:12px;line-height:1.25;min-height:2.5em;display:flex;align-items:center;text-align:center}
-.tile .state{font-size:12px;color:var(--muted)}
-.tile[aria-pressed=true]{border-color:var(--leaf)}.tile[aria-pressed=true] .state{color:var(--leaf);font-weight:600}
-.usual{padding:7px 14px;margin-top:10px}.usual:disabled{opacity:.5;cursor:default}
+.side{flex:0 1 640px;min-width:0;overflow-y:auto;padding:0 2px}
+.frame{position:relative}.view{width:100%;height:auto;border-radius:4px}
+.said,.hint{margin:10px 0;min-height:1.4em}.said{font-size:14px;font-weight:600}.hint{color:var(--muted)}
+.stall{flex:1 1 300px;min-width:200px;overflow-y:auto;padding:0 8px 0 2px}
+h2{font-size:14px;margin:0 0 6px;color:var(--accent)}
+.shelf{margin-bottom:14px}.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;
+padding-bottom:6px;border-bottom:5px solid #a87b5a}
+button{font:inherit;color:inherit;cursor:pointer;background:var(--card);border:2px solid var(--line);border-radius:4px;box-shadow:none;margin:0;min-width:0;height:auto}
+button:hover{border-color:var(--muted)}button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+button:disabled{opacity:.45;cursor:default}button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}.tool{padding:5px 11px;min-height:36px}.label{margin-left:8px;color:var(--muted)}
+.glaze{padding:3px 5px}
+.tile{display:flex;flex-direction:column;align-items:center;padding:3px 2px}.tile canvas{background:var(--glass);border-radius:3px}
+.tile b{font-size:12px;line-height:1.2;min-height:2.4em;display:flex;align-items:center;text-align:center}
+.tile .state{font-size:11px;color:var(--leaf);font-weight:600}.tile.dim{opacity:.35}
+.spot{position:absolute;background:none;border:2px solid transparent;padding:0;border-radius:5px;opacity:1}
+.spot:disabled{visibility:hidden}
+.spot:hover,.spot.picked{border-color:#fffaf0;box-shadow:0 0 0 2px #5b2c62}
+.spot.ready{border-color:#fffaf0cc;box-shadow:0 0 0 1px #5b2c6299}.spot.ready:hover{box-shadow:0 0 0 2px #5b2c62}
+.spot.same{border-color:#7cc07f;box-shadow:0 0 0 2px #1f434d}
+.spot.empty{border:2px dashed #fffaf0;box-shadow:0 0 0 1px #5b2c6299;background:#5b2c6233}
+.spot.empty::after{content:"+";position:absolute;inset:0;display:grid;place-items:center;color:#fffaf0;font:700 16px/1 system-ui,sans-serif;text-shadow:0 0 3px #4c2b3b,0 0 3px #4c2b3b}
 """
 
 
 def shop_head(settings: Settings, season: str) -> str:
-    what = {"plants": list(settings.plants), "hour": settings.hour, "season": season}
+    what = {**flowers(settings), "hour": settings.hour, "season": season}
     return f"<style>{SHOP_CSS}</style><script>window.SHOP={to_js(what)};</script>"
 
 
-def parse_plants(text: Any) -> Optional[Tuple[str, ...]]:
-    """What the shop's page said was chosen, or None if it makes no sense."""
-    start = "garden:plants:"
-    if not isinstance(text, str) or len(text) > 2 * MAX_MESSAGE or not text.startswith(start):
+def parse_flowers(text: Any) -> Optional[dict]:
+    """What the shop's page said grows where, as fields of ``Settings``, or None
+    if it makes no sense."""
+    start = "garden:flowers:"
+    if not isinstance(text, str) or len(text) > MAX_FLOWERS or not text.startswith(start):
         return None
-    try:
-        return usable_plants(json.loads(text[len(start):]))
-    except (ValueError, RecursionError):
-        return None
+    data = _json_object(text[len(start):])
+    spots = usable_places(data.get("spots"), (*PLANTS, EMPTY))
+    pots = usable_places(data.get("pots"), GLAZES)
+    return None if spots is None or pots is None else {"spots": spots, "pots": pots}
 
 
 def season_on(day: _date, choice: str = "auto") -> str:
@@ -435,8 +457,7 @@ def dressed(state: dict, settings: Settings) -> dict:
         full = float(GARDEN_WEEKS)
         seen = {**(state.get("seen") or {"watered": 0.0}), "week": full}
         state = {**state, "week": full, "thirst": 0.0, "seen": seen}
-    if settings.plants:
-        state = {**state, "plants": list(settings.plants)}
+    state = {**state, **{k: v for k, v in flowers(settings).items() if v}}
     return {
         **state, "season": season_on(day, settings.season),
         "thirst": state.get("thirst", 0.0) if settings.wilt else 0.0,

@@ -8,6 +8,9 @@ At the top is the glasshouse at its best, a full one in the early morning, drawn
 by the same scripts as on the deck screen. It is a picture, not this garden: only
 the motion switch and the hour's slider change it. What it says goes nowhere, and
 without it the dialog still works.
+
+There are two pages: the settings, and the flower shop, which is a web page
+(``web/shop.js``) made when it is first looked at. OK saves both.
 """
 
 from __future__ import annotations
@@ -26,9 +29,11 @@ from aqt.qt import (
     QLabel,
     QLocale,
     QPushButton,
+    QStackedWidget,
     Qt,
     QTime,
     QVBoxLayout,
+    QWidget,
     qconnect,
 )
 from aqt.theme import theme_manager
@@ -43,7 +48,9 @@ from .widgets import DAY, NIGHT, Choice, DateField, HourSlider, SeasonBar, Switc
 MARGIN = 20
 # With less of the screen than this, the picture would push OK off it.
 ROOM_FOR_PICTURE = 680
-CARD_W = 410  # the two cards stand side by side, so that a laptop's screen is high enough
+# The two cards stand side by side, so that a laptop's screen is high enough. Wide ones, where
+# there is room, leave the shop its picture and four plants beside it.
+CARD_W, CARD_WIDE = 410, 496
 
 
 def _to_qt(day: _date) -> QDate:
@@ -66,7 +73,7 @@ class SettingsDialog(QDialog):
     ``bring_back``: the same for "Bring back the last garden", a button that is
     there only while ``can_bring_back`` says that there is one.
     ``log``: is told what went wrong with the picture. ``grown``: asks for the step
-    that study has earned. ``shop``: opens the flower shop in front of this dialog."""
+    that study has earned."""
 
     def __init__(
         self,
@@ -80,7 +87,6 @@ class SettingsDialog(QDialog):
         package: str,
         log: Callable[[str, BaseException], None],
         grown: Callable[[], float],
-        shop: Callable[["SettingsDialog"], None],
     ) -> None:
         super().__init__(parent)
         self._before = settings
@@ -88,7 +94,10 @@ class SettingsDialog(QDialog):
         self._can_bring_back = can_bring_back
         self._try_hour = False  # the slider was moved: the picture shows that hour
         self._showing = False  # the fields are being set, not edited
+        self._package = package
+        self._flowers = {"spots": settings.spots, "pots": settings.pots}
         self.web: Any = None
+        self.shop: Any = None  # the flower shop's page
         disable_help_button(self)
         self.setWindowTitle("Garden settings")
         self.setWindowModality(Qt.WindowModality.WindowModal)
@@ -108,10 +117,12 @@ class SettingsDialog(QDialog):
         self.other.setCheckable(True)
         self.other.setCursor(Qt.CursorShape.PointingHandCursor)
         self.other.setAutoDefault(False)
-        self.shop = QPushButton("Choose your flowers\u2026")
-        self.shop.setObjectName("span")
-        self.shop.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.shop.setAutoDefault(False)
+        self.tabs = [QPushButton("Settings"), QPushButton("Flower shop")]
+        for tab in self.tabs:
+            tab.setObjectName("tab")
+            tab.setCheckable(True)
+            tab.setCursor(Qt.CursorShape.PointingHandCursor)
+            tab.setAutoDefault(False)
         self._own_date = False  # "Pick a date" was clicked
         self.animate = Switch(
             "Animate the garden", "Bees, a breeze, falling water. Off: a still picture.", look
@@ -178,7 +189,8 @@ class SettingsDialog(QDialog):
             qconnect(button.clicked, lambda *_, name=name: self._span_picked(name))
         qconnect(self.animate.toggled, lambda *_: self._draw())
         qconnect(self.other.clicked, lambda *_: self._other_picked())
-        qconnect(self.shop.clicked, lambda *_: shop(self))
+        for number, tab in enumerate(self.tabs):
+            qconnect(tab.clicked, lambda *_, number=number: self.turn_to(number))
         qconnect(self.bloom.toggled, lambda *_: self._bloom_changed())
         self._bloom_changed()
         qconnect(self.outside.currentIndexChanged, lambda *_: self._season_picked())
@@ -210,6 +222,23 @@ class SettingsDialog(QDialog):
         self.layout_ = page = QVBoxLayout(self)
         page.setContentsMargins(MARGIN, MARGIN, MARGIN, 16)
         page.setSpacing(12)
+        tabs = QHBoxLayout()
+        tabs.setSpacing(6)
+        for tab in self.tabs:
+            tabs.addWidget(tab)
+        tabs.addStretch()
+        page.addLayout(tabs)
+        self.pages = QStackedWidget()
+        page.addWidget(self.pages)
+        first, second = QWidget(), QWidget()
+        self.first = QVBoxLayout(first)
+        self.first.setContentsMargins(0, 0, 0, 0)
+        self.first.setSpacing(12)
+        self.second = QVBoxLayout(second)
+        self.second.setContentsMargins(0, 0, 0, 0)
+        self.pages.addWidget(first)
+        self.pages.addWidget(second)
+        self.tabs[0].setChecked(True)
 
         lengths = QHBoxLayout()
         lengths.setSpacing(6)
@@ -219,14 +248,8 @@ class SettingsDialog(QDialog):
         lengths.addStretch()
         cards = QHBoxLayout()
         cards.setSpacing(12)
-        page.addLayout(cards)
+        self.first.addLayout(cards)
         season = self._card(cards, "Your garden")
-        flowers = QHBoxLayout()
-        flowers.addWidget(QLabel("Flower shop"))
-        flowers.addStretch()
-        flowers.addWidget(self.shop)
-        season.addLayout(flowers)
-        season.addWidget(self._rule())
         season.addWidget(QLabel("Time to fill your garden"))
         season.addLayout(lengths)
         self.end.setAccessibleName("In full bloom on")
@@ -269,7 +292,7 @@ class SettingsDialog(QDialog):
     def _card(self, cards: QHBoxLayout, name: str, beside: Any = None) -> QVBoxLayout:
         card, title = QFrame(), QLabel(name)
         card.setObjectName("card")
-        card.setFixedWidth(CARD_W)
+        card.setFixedWidth(self._card_width())
         title.setObjectName("title")
         inside = QVBoxLayout(card)
         inside.setContentsMargins(16, 12, 16, 12)
@@ -300,8 +323,56 @@ class SettingsDialog(QDialog):
         for widget in self._drawn:
             widget.wear(look)
         self.setStyleSheet(sheet(look))
-        if self.web is not None:
-            self.web.page().setBackgroundColor(QColor(look.back))
+        for web in (self.web, self.shop):
+            if web is not None:
+                web.page().setBackgroundColor(QColor(look.back))
+
+    def _card_width(self) -> int:
+        screen = self.screen()
+        room = screen.availableGeometry().width() if screen is not None else 0
+        return CARD_WIDE if room >= 2 * (CARD_WIDE + MARGIN) + 60 else CARD_W
+
+    # -- the two pages ------------------------------------------------------
+
+    def turn_to(self, number: int) -> None:
+        """0: the settings. 1: the flower shop."""
+        if number == 1 and self.shop is None:
+            self._open_shop()
+        for n, tab in enumerate(self.tabs):
+            tab.setChecked(n == number)
+        self.pages.setCurrentIndex(number)
+        if number == 1 and self.shop is not None:
+            self.shop.setFocus()
+        elif number == 0:
+            self._draw()  # with what was planted
+
+    def _open_shop(self) -> None:
+        web = None
+        try:
+            web = AnkiWebView(self)
+            web.disable_zoom()
+            web.set_bridge_command(self._planted, self)
+            web.page().setBackgroundColor(QColor(self._look().back))
+            web.stdHtml(
+                shell.shop_html(self._package), js=[],
+                head=shell.shop_head(self.settings(), self._season()), context=self,
+            )
+            self.second.addWidget(web)
+            self.shop = web
+        except Exception as exc:
+            self._log("opening the flower shop", exc)
+            if web is not None:
+                web.cleanup()
+                web.hide()
+                web.deleteLater()
+            if not self.second.count():
+                self.second.addWidget(QLabel("The flower shop could not be opened."))
+
+    def _planted(self, message: Any) -> None:
+        """Something changed in the shop. OK saves it."""
+        flowers = shell.parse_flowers(message)
+        if flowers is not None:
+            self._flowers = flowers
 
     # -- the picture --------------------------------------------------------
 
@@ -321,7 +392,7 @@ class SettingsDialog(QDialog):
                 shell.preview_html(package), js=[],
                 head=shell.preview_head(self._picture(), DAY.back, NIGHT.back), context=self,
             )
-            self.layout_.insertWidget(0, web, 0, Qt.AlignmentFlag.AlignHCenter)
+            self.first.insertWidget(0, web, 0, Qt.AlignmentFlag.AlignHCenter)
             self.web = web
         except Exception as exc:
             self._log("drawing the picture in the settings", exc)
@@ -332,7 +403,8 @@ class SettingsDialog(QDialog):
 
     def _picture(self) -> dict:
         hour = self.hour.value() / 2 if self._try_hour else None
-        return shell.preview_state(self.animate.isChecked(), hour, self._season())
+        state = shell.preview_state(self.animate.isChecked(), hour, self._season())
+        return {**state, **shell.flowers(self._before._replace(**self._flowers))}
 
     def _draw(self) -> None:
         if self.web is None:
@@ -441,8 +513,10 @@ class SettingsDialog(QDialog):
     def done(self, result: int) -> None:
         """Every way of closing ends here."""
         gui_hooks.theme_did_change.remove(self._theme_changed)
-        web, self.web = self.web, None
-        if web is not None:
+        webs, self.web, self.shop = (self.web, self.shop), None, None
+        for web in webs:
+            if web is None:
+                continue
             try:
                 web.cleanup()
             except Exception as exc:
@@ -462,7 +536,7 @@ class SettingsDialog(QDialog):
             show_sill=self.show_sill.isChecked(),
             bloom=self.bloom.isChecked(),
             earn=self._before.earn,  # in the config only
-            plants=self._before.plants,
+            **self._flowers,
             wilt=self.wilt.isChecked(),
             season=self.outside.currentData(),
             hour=hour,

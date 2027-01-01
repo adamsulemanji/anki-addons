@@ -762,59 +762,71 @@ def bloom():
 
 
 def shop():
-    """The flower shop, from the Tools menu and from the settings: each click is planted at once."""
+    """The flower shop, the second page of the settings: places are planted, emptied and saved by OK."""
     yield from settled()
+    config = lambda: mw.addonManager.getConfig(ADDON)
     state = yield (mw.web, "JSON.stringify(GARDEN_STATE)")
-    check("the usual flowers to begin with", "plants" not in state
-          and mw.addonManager.getConfig(ADDON)["plants"] == [], state)
-    menu("Flower shop").trigger()
-    yield from until(lambda: addon().shop is not None, 3)
-    yield 1500
-    page = addon().shop.web
-    shot(addon().shop, "usual")
+    check("the usual flowers to begin with", "spots" not in state and config()["spots"] == {}, state)
 
-    def click(name: str) -> str:
-        return ("(b => { b.click(); return JSON.stringify(b.getAttribute('aria-pressed')); })"
-                f"([...document.querySelectorAll('.tile')].find(t => t.querySelector('b').textContent === '{name}'))")
+    def opened():
+        menu("Garden settings").trigger()
+        yield from until(lambda: addon().settings_dialog is not None, 3)
+        yield 500
+        dialog = addon().settings_dialog
+        size = dialog.size()
+        dialog.tabs[1].click()
+        yield 1500
+        check("the shop is a page of the same window", dialog.pages.currentIndex() == 1
+              and dialog.size() == size and dialog.shop is not None)
+        return dialog
 
-    for name in ("White peony", "Black-eyed Susan", "Pink glory", "Orange tree"):
-        on = yield (page, click(name))
-        check(f"{name} is planted", on == "true", on)
-    on = yield (page, click("Poppy"))
-    check("Poppy is taken out", on == "false", on)
-    yield 600
-    plants = mw.addonManager.getConfig(ADDON)["plants"]
-    check("it is saved", "orange" in plants and "white-peony" in plants
-          and "poppy" not in plants and "lemon" not in plants, plants)
-    state = yield (mw.web, "JSON.stringify(GARDEN_STATE)")
-    shown = yield (mw.web, "JSON.stringify(Garden.items[0].state.plants)")
-    check("the strip has them without a restart", sorted(shown) == sorted(plants), shown)
-    shot(addon().shop, "chosen")
-    addon().shop.reject()
-    yield 400
-    check("it closes", addon().shop is None)
+    def press(what: str) -> str:
+        return f"(() => {{ {what}; return JSON.stringify(Shop.state()); }})()"
+
+    tile = ("[...document.querySelectorAll('.tile')].find(t => t.querySelector('b').textContent === '%s').click();")
+    spot = "document.querySelectorAll('.spot')[%d].click();"
+    change = (tile % "White peony" + spot % 28 + spot % 26 + tile % "Yellow poppy" + spot % 30
+              + tile % "Orange tree" + spot % 32
+              + "[...document.querySelectorAll('.tool')].find(b => b.textContent === 'Take out').click();"
+              + spot % 4 + spot % 5 + spot % 6)
+    wanted = {"4": "none", "5": "none", "6": "none", "26": "white-peony", "28": "white-peony",
+              "30": "yellow-poppy", "32": "orange"}
+    dialog = yield from opened()
+    shot(dialog, "usual")
+    said_ = yield (dialog.shop, press(change))
+    check("each click is planted", said_["spots"] == wanted, said_)
+    yield 500
+    shot(dialog, "chosen")
+    dialog.reject()
+    yield 300
+    check("Cancel keeps the old garden", config()["spots"] == {}, config()["spots"])
+    dialog = yield from opened()
+    yield (dialog.shop, press(change))
+    yield 300
+    dialog.tabs[0].click()
+    yield 500
+    picture = yield (dialog.web, "JSON.stringify(Garden.items[0].state.spots)")
+    check("the picture on the first page has them", picture == wanted, picture)
+    shot(dialog, "first-page")
+    dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.StandardButton.Ok).click()
+    yield 700
+    check("OK saves them", config()["spots"] == wanted, config()["spots"])
+    shown = yield (mw.web, "JSON.stringify(Garden.items[0].state.spots)")
+    check("the glasshouse has them without a restart", shown == wanted, shown)
     shot(mw, "deck")
     menu("Garden").trigger()
     yield from until(lambda: said("seen"))
     yield 1500
     shot(addon().window, "window")
     addon().window.reject()
-    menu("Garden settings").trigger()
-    yield from until(lambda: addon().settings_dialog is not None, 3)
-    yield 600
-    addon().settings_dialog.shop.click()
-    yield from until(lambda: addon().shop is not None, 3)
-    yield 1000
-    usual = yield (addon().shop.web, "(b => { b.click(); return JSON.stringify(b.disabled); })"
-                   "(document.querySelector('.usual'))")
+    dialog = yield from opened()
+    usual = yield (dialog.shop, press("document.querySelector('.usual').click()"))
+    yield 300
+    dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.StandardButton.Ok).click()
     yield 500
-    check("the usual flowers come back at one click", usual is True
-          and mw.addonManager.getConfig(ADDON)["plants"] == [], usual)
-    addon().shop.reject()
-    addon().settings_dialog.reject()
-    yield 400
-    yield from page_checks()
-    quiet("GardenWindow", "ShopWindow", "SettingsDialog")
+    check("the usual garden comes back at one click", usual == {"spots": {}, "pots": {}}
+          and config()["spots"] == {}, usual)
+    quiet("GardenWindow", "SettingsDialog")
 
 
 def lost():
@@ -1084,7 +1096,10 @@ def settings():
     check("and where it is", text == "6 of 16 steps grown", text)
     check("the end is at least 14 days after the start",
           dialog.end.minimumDate().toPyDate() == dialog.form.start + timedelta(days=14))
-    check("the date is there only for who picks one", dialog.spans["16 weeks"].isChecked()
+    check("a length that is none of the three shows its date", dialog.other.isChecked()
+          and dialog.end.isVisible())
+    dialog.spans["16 weeks"].click()
+    check("and one of the three does not", not dialog.other.isChecked()
           and not dialog.end.isVisible())
     check("the picture has the garden in it", dialog.web is not None)
     picture = yield (dialog.web, "JSON.stringify(GARDEN_STATE)")
@@ -1921,7 +1936,7 @@ def two_copies():
     strip_checks(d, (yield (mw.web, LAYOUT)))
     count = yield (mw.web, "document.querySelectorAll('canvas[data-garden]').length")
     check("there is one strip", count == 1, count)
-    ours = ("Garden", "Flower shop")
+    ours = ("Garden",)
     labels = [a.text() for a in mw.form.menuTools.actions() if a.text().startswith(ours)]
     check("the Tools menu has each item once", len(labels) == len(set(labels)) == 3, labels)
     check("the copy that loaded first is running", sys.modules[ADDON].garden is not None

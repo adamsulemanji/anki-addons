@@ -72,7 +72,8 @@
       season: typeof s.season === 'string' && window.GH && window.GH.SEASONS.indexOf(s.season) >= 0 ? s.season : null,
       event: ev && num(ev.from) && num(ev.to) ? { from: ev.from, to: ev.to, since: num(ev.since) ? ev.since : null } : null,
       seen: seen && num(seen.watered) ? { watered: seen.watered, week: num(seen.week) ? seen.week : null } : null,
-      plants: Array.isArray(s.plants) ? s.plants : [], // what was chosen in the flower shop; none: the usual
+      spots: s.spots && typeof s.spots === 'object' ? s.spots : {}, // what grows where, from the flower shop; none: as composed
+      pots: s.pots && typeof s.pots === 'object' ? s.pots : {},
       animate: s.animate !== false,
       hour: num(s.hour) ? s.hour : null,
     };
@@ -188,7 +189,7 @@
 
   /** The one place that turns our state into what the art is given. */
   function optsFor(it, still) {
-    if (window.GH.choose) window.GH.choose(it.state.plants);
+    if (window.GH.choose) window.GH.choose(it.state.spots, it.state.pots);
     const s = it.state, o = { hour: hourFor(s), rain: s.rain, overcast: s.overcast, season: s.season, thirst: s.thirst, life: !still, still: !!still };
     if (it.kind !== 'window') {
       o.week = s.week; o.watered = s.watered; o.event = still ? null : it.event || it.after;

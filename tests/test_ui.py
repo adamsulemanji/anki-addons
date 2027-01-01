@@ -117,11 +117,12 @@ class SettingsDialog(QDialog):
     """In place of settings.py, which is only widgets: what ui.py uses of it."""
 
     def __init__(self, parent, settings, dates, saved, new_garden, bring_back,
-                 can_bring_back, package, log, grown=None, shop=None):
+                 can_bring_back, package, log, grown=None):
         super().__init__()
         self.dates, self.ok = dates, lambda: saved(self)
         self.new_garden = lambda: new_garden(self)
         self.bring_back, self.can_bring_back = lambda: bring_back(self), can_bring_back
+        self.flowers = {"spots": settings.spots, "pots": settings.pots}
         self.animate, self.finished, self.accepted = settings.animate, Hook(), 0
         self.load_dates(settings)
 
@@ -133,6 +134,7 @@ class SettingsDialog(QDialog):
     def settings(self):
         return self.before._replace(
             animate=self.animate,
+            **self.flowers,
             start=self.form.chosen_start,
             end=self.form.chosen_end,
         )
@@ -880,7 +882,7 @@ class TestSettingsDialog:
 
     def test_the_menu_still_has_the_garden_first(self, desk):
         assert [a.label for a in desk.actions] == [
-            "Garden", "Flower shop\u2026", "Garden settings\u2026",
+            "Garden", "Garden settings\u2026",
         ]
 
     def test_ok_applies_at_once_and_keeps_other_keys(self, desk):
@@ -890,7 +892,7 @@ class TestSettingsDialog:
         dialog.ok()
         assert dialog.accepted == 1 and not desk.asked
         assert desk.config == {
-            "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "earn": True, "bloom": False, "plants": [], "hour": None,
+            "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {}, "hour": None,
             "start": None, "end": None, "other": 1,
         }
         assert not (desk.folder / "garden" / "state.json").exists()  # no dates were chosen
@@ -1192,32 +1194,21 @@ def test_a_broken_op_start_does_not_raise_or_block(desk):
     assert not desk.ui.session.refresher.running
 
 
-def test_what_the_shop_plants_is_saved_and_shows_at_once(desk):
-    desk.ui.current()
+def test_ok_saves_what_was_planted_and_shows_it_at_once(desk):
     desk.config["other"] = 1
-    desk.ui.on_shop_message('garden:plants:["poppy","orange"]')
-    assert desk.config["plants"] == ["poppy", "orange"] and desk.config["other"] == 1
-    assert '"plants": ["poppy", "orange"]' in desk.mw.web.sent[-1]
-    for junk in ("garden:open", 'garden:plants:["rm"]', "garden:plants:{", "garden:plants:3", None):
-        desk.ui.on_shop_message(junk)
-    assert desk.config["plants"] == ["poppy", "orange"]
-    desk.ui.on_shop_message("garden:plants:[]")
-    assert desk.config["plants"] == [] and '"plants"' not in desk.mw.web.sent[-1]
-
-
-def test_ok_in_the_settings_keeps_what_the_shop_planted_meanwhile(desk):
     assert desk.config_button() is None
     dialog = desk.ui.settings_dialog
-    desk.ui.on_shop_message('garden:plants:["daisy"]')
+    dialog.flowers = {"spots": ((3, "none"), (12, "poppy")), "pots": ((12, "teal"),)}
     dialog.ok()
-    assert dialog.accepted == 1 and desk.config["plants"] == ["daisy"]
+    assert dialog.accepted == 1 and desk.config["other"] == 1
+    assert desk.config["spots"] == {"3": "none", "12": "poppy"}
+    assert desk.config["pots"] == {"12": "teal"}
+    assert '"spots": {"3": "none", "12": "poppy"}' in desk.mw.web.sent[-1]
 
 
-def test_plants_that_cannot_be_saved_say_so(desk):
-    def fail(*_):
-        raise OSError("read-only")
-
-    desk.ui.current()
-    desk.mw.addonManager.writeConfig = fail
-    desk.ui.on_shop_message('garden:plants:["daisy"]')
-    assert len(desk.tips) == 1 and "read-only" in desk.log and desk.ui.settings.plants == ()
+def test_cancel_forgets_what_was_planted(desk):
+    assert desk.config_button() is None
+    dialog = desk.ui.settings_dialog
+    dialog.flowers = {"spots": ((3, "none"),), "pots": ()}
+    dialog.reject()
+    assert not desk.config.get("spots") and desk.ui.settings.spots == ()

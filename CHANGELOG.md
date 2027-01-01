@@ -4,10 +4,12 @@ What a user would notice, newest first. Versions match `human_version` in the ad
 
 ## Unreleased
 
-- A flower shop, in the Tools menu and the settings: choose what grows in the pots, the hanging
-  baskets and the big tub. There are new colours (white peonies, pink poppies, black-eyed Susans, pink
-  lavender, pink morning glories) and an orange tree. Everything is free, and the usual flowers are
-  one click away.
+- A flower shop, the second page of Garden settings. Choose a plant and click the places for it, as
+  many as you like, or leave places and whole shelves empty. Pots come in four colours. There are
+  24 plants, 12 of them new, and everything is free. "Surprise me" mixes a garden, and
+  the usual one is one click away.
+- The glasshouse above the decks and the windowsill below the cards show the flowers and pots of
+  your own garden, place for place.
 - Plants wilt when you miss days that had reviews, and wither if you stay away. Studying brings them
   back, from the first cards on. Once all have withered, each further missed day takes the newest
   away, and you can earn them again. A switch in the settings turns it off.
