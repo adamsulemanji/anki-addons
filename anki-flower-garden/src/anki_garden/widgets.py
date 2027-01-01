@@ -343,6 +343,10 @@ QPushButton#link {{ background: transparent; border: 1px solid transparent; colo
   padding: 4px 6px; min-width: 0; font-weight: 600; }}
 QPushButton#link:hover {{ text-decoration: underline; }}
 QPushButton#link:focus {{ border-color: {look.accent}; }}
+QPushButton#tab {{ background: transparent; border: none; border-bottom: 3px solid transparent;
+  border-radius: 0; padding: 4px 10px; color: {look.muted}; font-weight: 600; }}
+QPushButton#tab:hover, QPushButton#tab:focus {{ color: {look.ink}; }}
+QPushButton#tab:checked {{ color: {look.accent}; border-bottom-color: {look.accent}; }}
 QPushButton#span {{ padding: 2px 9px; min-width: 0; color: {look.muted}; }}
 QPushButton#span:checked {{ border-color: {look.accent}; color: {look.accent}; font-weight: 600; }}
 QComboBox {{ background: {look.field}; color: {look.ink}; border: 1px solid {look.line};

@@ -120,8 +120,9 @@ garden.
 
 ## Choose your flowers
 
-Tools → Flower shop… has fifteen plants for the pots, the hanging baskets and the big tub. Click one to
-plant it or take it out, and the garden changes at once. Everything is free; studying is what makes it grow.
+Tools → Garden settings… → Flower shop is your garden to arrange. Choose a plant and click where it should grow, as often
+as you like, or take plants out and leave shelves empty. Pots come in four colours. The glasshouse above your decks and the
+windowsill below your cards show the same flowers. Everything is free; studying is what makes it grow.
 
 <p align="center">
   <img src="docs/media/shop.png" width="640" alt="The flower shop: the garden in full bloom, and beside it shelves of plants to choose from">

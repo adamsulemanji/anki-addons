@@ -97,7 +97,7 @@ def test_anything_else_is_ignored(text):
     ],
 )
 def test_settings_survive_whatever_was_typed(config, expected):
-    assert tuple(shell.read_settings(config)[0]) == (*expected, None, None, True, True, "auto", True, False, ())
+    assert tuple(shell.read_settings(config)[0]) == (*expected, None, None, True, True, "auto", True, False, (), ())
 
 
 JUNK = [
@@ -115,13 +115,13 @@ def test_a_bad_setting_spoils_only_itself_and_is_named(key, junk):
         "animate": isinstance(junk, bool), "show_strip": isinstance(junk, bool),
         "show_sill": isinstance(junk, bool), "wilt": isinstance(junk, bool), "earn": isinstance(junk, bool),
         "bloom": isinstance(junk, bool),
-        "plants": junk == [],
+        "spots": junk == {}, "pots": junk == {},
         "season": False, "hour": junk is None or junk is JUNK[3],
     }.get(key, junk is None)
     assert bad == ([] if fine else [key])
     for other in set(typed) - {key}:
         assert getattr(settings, other) == typed[other]
-    wanted = junk if fine and key != "plants" else getattr(shell.Settings(), key)
+    wanted = junk if fine and key not in ("spots", "pots") else getattr(shell.Settings(), key)
     assert getattr(settings, key) == wanted
 
 
@@ -140,7 +140,7 @@ def test_a_config_is_written_as_it_is_read():
     config = shell.new_config({"hour": 3, "other": 1}, settings)
     assert config == {"animate": False, "show_strip": True, "hour": 6.5,
                       "start": "2026-08-17", "end": None, "show_sill": True, "wilt": True,
-                      "season": "auto", "earn": True, "bloom": False, "plants": [], "other": 1}
+                      "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {}, "other": 1}
     assert shell.read_settings(json.loads(json.dumps(config))) == (settings, [])
     assert shell.new_config(None, shell.Settings())["start"] is None
 
@@ -539,19 +539,44 @@ def test_always_in_full_bloom_changes_only_what_is_shown():
     assert json.dumps(state) == before
 
 
-def test_the_plants_are_the_ones_the_pages_know():
+def test_the_plants_and_pots_are_the_ones_the_pages_know():
     art = (PACKAGE / "web" / "gh-plants.js").read_text("utf-8")
     assert tuple(re.findall(r"\{ id: '([a-z-]+)'", art)) == shell.PLANTS
-    everything = json.dumps(list(shell.PLANTS))
-    assert shell.parse_plants("garden:plants:" + everything) == shell.PLANTS
+    glazes = re.search(r"GLAZES = \[(.*?)\]", art).group(1)
+    assert tuple(re.findall(r"'(\w+)'", glazes)) == shell.GLAZES
+    longest = max(shell.PLANTS, key=len)
+    full = {"spots": {str(n): longest for n in range(shell.PLACES)},
+            "pots": {str(n): "lilac" for n in range(shell.PLACES)}}
+    got = shell.parse_flowers("garden:flowers:" + json.dumps(full))
+    assert got["spots"][-1] == (32, longest) and len(got["pots"]) == shell.PLACES
 
 
-def test_a_list_of_plants_is_used_only_if_all_of_it_is_known():
-    read = lambda value: shell.read_settings({"plants": value})
-    assert read(["daisy", "poppy", "daisy"]) == (shell.Settings(plants=("daisy", "poppy")), [])
-    assert read([])[0].plants == ()
-    for junk in ("daisy", ["weed"], [["daisy"]], [1], {"daisy": 1}, None, ["daisy"] * 99):
-        assert read(junk) == (shell.Settings(), ["plants"]), junk
+def test_places_are_used_only_if_all_of_them_are_known():
+    def read(value):
+        return shell.read_settings({"spots": value})
+
+    assert read({"12": "daisy", "3": "none"}) == (
+        shell.Settings(spots=((3, "none"), (12, "daisy"))), [])
+    assert read({})[0].spots == ()
+    for junk in ("daisy", ["daisy"], {"1": "weed"}, {"33": "daisy"}, {"-1": "daisy"},
+                 {"01": "daisy"}, {"1": ["daisy"]}, {"1": None}, None):
+        assert read(junk) == (shell.Settings(), ["spots"]), junk
+    assert shell.read_settings({"pots": {"1": "gold"}})[1] == ["pots"]
+
+
+@pytest.mark.parametrize("text", [
+    None, "garden:open", "garden:flowers:", "garden:flowers:{", "garden:flowers:3",
+    'garden:flowers:{"spots": {}}', 'garden:flowers:{"spots": {"1": "rm"}, "pots": {}}',
+    "garden:flowers:" + " " * 4000 + '{"spots": {}, "pots": {}}',
+])
+def test_what_the_shop_says_has_to_make_sense(text):
+    assert shell.parse_flowers(text) is None
+
+
+def test_the_pages_are_told_only_what_differs_from_the_usual_garden():
+    assert not {"spots", "pots"} & set(shell.dressed({}, shell.Settings()))
+    shown = shell.dressed({}, shell.Settings(spots=((3, "none"),)))
+    assert shown["spots"] == {"3": "none"} and "pots" not in shown
 
 
 def test_a_garden_that_has_earned_nothing_says_how_to_begin():

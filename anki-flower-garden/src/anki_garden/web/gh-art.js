@@ -2167,10 +2167,10 @@
     A.drips = A.drips.map(function (d) { const k = CONT[SLOTS[d.plant][4]]; return k && k.hang ? Object.assign({}, d, { y: d.y - 1 }) : d; }); // a basket does not bow, so the drop starts touching it
     VISIT.forEach(function (v, n) {
       if (week < v[0] || week >= v[1]) return;
-      const i = SLOTS.findIndex(function (s) { return s[2] === v[2] && s[4] === v[3]; }); if (i < 0) return; // something else grows there
+      const i = SLOTS.findIndex(function (s) { return s[2] === v[2] && s[4] === v[3] && s[3] <= week; }); if (i < 0) return; // something else grows there
       A.flowers.push({ id: i + ':v' + n, plant: i, x: v[4], y: v[5] });
     });
-    if (week >= 13 && /^fuchsia/.test(SLOTS[0][2])) { // the right side is too full to read a butterfly: it comes to the fuchsia
+    if (week >= 13 && /^fuchsia/.test(SLOTS[0][2]) && SLOTS[0][3] <= week) { // the right side is too full to read a butterfly: it comes to the fuchsia
       A.bees = A.flowers; A.flowers = [{ id: '0:leaf', plant: 0, x: 70, y: 18 }];
     }
     return (anchorCache[week] = A);
@@ -2207,7 +2207,7 @@
    */
   const ORDER = [31, 30, 29, 18, 17, 16, 15, 1, 4, 5, 6, 2, 12, 11, 10, 32, 24, 23, 22, 21, 20, 19, 27, 26, 25, 14, 13, 9, 8, 7, 3, 0, 28];
   const stAt = function (i, week) { const s = SLOTS[i]; return stageAt(week, s[3], s[6], s[7]); };
-  const memo = function (fn, most) { let m = new Map(); return function () { const k = Array.prototype.join.call(arguments, '|'); if (!m.has(k)) { if (m.size > most) m = new Map(); m.set(k, fn.apply(null, arguments)); } return m.get(k); }; };
+  const memo = function (fn, most) { let m = new Map(); return function () { const k = Array.prototype.join.call(arguments, '|') + '|' + (window.GH && window.GH.planting || ''); if (!m.has(k)) { if (m.size > most) m = new Map(); m.set(k, fn.apply(null, arguments)); } return m.get(k); }; };
   const planted = memo(function (week) { return ORDER.filter(function (i) { return stAt(i, week) >= 0; }); }, 60);
   /** How many pots are watered at a level. Any water at all shows in one pot; the last pot waits for 1. */
   function sceneWet(week, watered) {
@@ -2332,7 +2332,7 @@
     const eq = function (p, q) { if (p === q) return true; if (!p || !q || typeof p !== 'object' || typeof q !== 'object' || p.data) return false; const k = Object.keys(p); return k.length === Object.keys(q).length && k.every(function (n) { return n === 'part' ? p[n] === q[n] || !!p[n] === !!q[n] : eq(p[n], q[n]); }); };
     return a === b || !!a && !!b && ['behind', 'front', 'nudges', 'hold'].every(function (k) { return eq(a[k], b[k]); });
   };
-  const hitMap = memo(function (week, _planting) { // whose pixel is it: the plants and pots at rest, and where a thirsty one hangs beside itself
+  const hitMap = memo(function (week) { // whose pixel is it: the plants and pots at rest, and where a thirsty one hangs beside itself
     const own = new Int8Array(W * H).fill(-1), g = new PX.Surface(W, H);
     [0, 1].forEach(function (pass) { SLOTS.forEach(function (s, i) {
       const st = stAt(i, week), k = CONT[s[4]]; if (st < 0) return; g.d.fill(0); g.push(0, OY);
@@ -2343,7 +2343,7 @@
   }, 3);
   /** The slot under a point of the picture (art pixels, 0..320 by 0..180), or -1. One pixel of slack all round, or a stem could not be touched. */
   function sceneHit(week, x, y) {
-    x = Math.floor(x); y = Math.floor(y); if (!(x >= 0 && y >= 0 && x < W && y < H)) return -1; const own = hitMap(week, window.GH.planting || '');
+    x = Math.floor(x); y = Math.floor(y); if (!(x >= 0 && y >= 0 && x < W && y < H)) return -1; const own = hitMap(week);
     for (const q of [[0, 0], [0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) { const a = x + q[0], b = y + q[1]; if (a >= 0 && b >= 0 && a < W && b < H && own[b * W + a] >= 0) return own[b * W + a]; }
     return -1;
   }
@@ -2396,13 +2396,13 @@
     if (wk < 9) { g.spr(S.tray, 130, FLOOR - 3); if (wk > 2) { [134, 140, 146].forEach(function (x) { g.px(x, FLOOR - 4, C.leaf4); g.px(x + 1, FLOOR - 5, C.leaf4); g.px(x - 1, FLOOR - 5, C.leaf5); }); } }
     g.spr(S.sack, 34, FLOOR - 16);
     g.spr(S.crate, 224, FLOOR - 9); if (wk < 12) g.spr(S.bulbs, 227, FLOOR - 11);
-    if (wk < 0.6) { potted(g, 296, 165, null, 'rest', { pot: 'tub', soil: 'dry' }); } // the tub waits, empty
+    if (wk < 0.6 && SLOTS[32][3] <= 16) { potted(g, 296, 165, null, 'rest', { pot: 'tub', soil: 'dry' }); } // the tub waits, empty
     // plants, back to front. Hanging things first, then whatever the caller puts behind the riser, then the rest.
     let behind = o.behind;
     SLOTS.forEach(function (s, i) {
       const k = CONT[s[4]], hang = k && k.hang; let q;
       if (behind && !hang) { behind(g); behind = null; }
-      if (s[2] === 'pea') [-8, 0, 7].forEach(function (d, n) { g.line(s[0] + d, RAIL + 2, s[0] + [-3, 0, 3][n], STEP - 15, C.wood3); }); // its strings are up from the first day
+      if (s[2] === 'pea' && s[3] <= 16) [-8, 0, 7].forEach(function (d, n) { g.line(s[0] + d, RAIL + 2, s[0] + [-3, 0, 3][n], STEP - 15, C.wood3); }); // its strings are up from the first day
       if (o.water) {
         const st = stAt(i, wk); if (st < 0) return;
         const plan = o.water(i, s), set = plan && plan.hero !== undefined ? HEROF[plan.hero] : setOf(i, st);

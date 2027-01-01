@@ -114,5 +114,5 @@ fauna · calendar seasons · sound · day-one script · congratulations screen �
 | 2026-12-31 | The strip holds its old level until every answer is counted, or a refresh in the middle of studying would split its one beat in two |
 | 2026-12-31 | **Study earns the garden** (replaces "the calendar sets the garden week", which is now a setting): a full day earns 16 / (0.85 × the days from start to end) of a week, a part of a day that part. It is worked out from the journal each time, so other dates change the pace of all of it |
 | 2026-12-31 | **Plants can be lost**: at a thirst of 10 each further missed day takes one garden week, newest plants first, down to a bare house |
-| 2026-12-31 | **Flower shop**: free, no currency, because the garden has no numbers and study already earns it. Something of every kind always grows |
+| 2026-12-31 | **Flower shop**: free, no currency, because the garden has no numbers and study already earns it. Every place can be planted or left empty, and the strip and the sill show the same flowers |
 | 2026-12-31 | The settings ask one question about time, and no longer for a start date, which nobody needed and few understood |

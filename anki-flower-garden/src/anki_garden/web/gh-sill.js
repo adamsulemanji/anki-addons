@@ -88,7 +88,7 @@
     const now = resolve(f, st), light = GH.lightFor(st.hour, now.watered >= 1, st.season), left = GH.thirstLeft(st.thirst, now.watered);
     g.push(g.w >> 1, 0);
     shelf(g, light === 2);
-    const next = SLOTS.find(function (s) { return s[2] > st.week; }); // a packet of seeds waits where the next pot will stand
+    const next = SLOTS.find(function (s) { return s[2] > st.week && s[2] <= 16; }); // a packet of seeds waits where the next pot will stand
     if (next) g.spr(S.packet, next[0], BASE, { anchor: 'bc' });
     now.L.forEach(function (q) {
       const t = now.since(q), set = (GH.SET[q.sp] || GH.SET.sdaisy)[q.st], pot = GH.POTSM[q.pot][t < 0 ? 'dry' : 'wet'];

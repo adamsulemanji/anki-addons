@@ -223,14 +223,14 @@
   const ROUTE = [[-108, 84], [-109, 62], [-108, 44], [-93, 29], [-60, 28]];
   const shiver = function (f) { return ((f + 90) % IDLE) >> 1; };
   function vine(g, f, week, slack, still, pot, bad) { // pot: something stands before its foot, and the two lowest flowers are over
-    const n = Math.min(VINE.length, Math.floor((week - 1.5) * 1.32)); if (n < 1) return;
+    const n = Math.min(VINE.length, Math.floor((week - 1.5) * 1.32)); if (n < 1 || GH.vine === null) return;
     const top = VINE[n - 1]; // stem as far as the last leaf
     for (let i = 0; i < ROUTE.length - 1; i++) {
       const a = ROUTE[i], b = ROUTE[i + 1], up = i < 2; if (up ? top[1] > a[1] : top[0] < a[0]) break;
       const k = Math.max(0, Math.min(1, up ? (a[1] - top[1] - 3) / (a[1] - b[1]) : (top[0] + 3 - a[0]) / (b[0] - a[0])));
       const x = Math.round(a[0] + (b[0] - a[0]) * k), y = Math.round(a[1] + (b[1] - a[1]) * k); g.line(a[0], a[1], x, y, C.leaf2);
     }
-    const leaf = function (k) { return GH.ail(V[k], bad); }, t = still || bad ? -9 : shiver(f); // a shiver that climbs one leaf every 2 ticks
+    const pink = GH.vine === 'pink-climbing-glory', leaf = function (k) { return GH.ail(pink && k[0] === 'G' ? GH.dye(V[k], 'lav3>rose4 lav2>rose3 lav1>rose2 plum>rose1') : V[k], bad); }, t = still || bad ? -9 : shiver(f); // a shiver that climbs one leaf every 2 ticks
     for (let i = 0; i < n; i++) { const v = VINE[i], d = !slack && (t === i || t === i + 1) ? 1 : 0; g.spr(leaf(v[2]), v[0] - 3, v[1] - 3 + d + (slack && i % 2 ? 1 : 0)); }
     for (let i = 0; i < n; i++) { const v = VINE[i], age = n - i; if (v[3] && age > 2 && !(pot && i < 7)) g.spr(leaf(age < 5 || (slack || bad) && v[3] === 'GF' ? 'GS' : v[3]), v[0] + v[4], v[1] + v[5]); }
   }
@@ -503,7 +503,7 @@
     room.push(M, 0);
     if (now.open && now.light === 6) glow(room, now.open);
     if (st.week >= 3.5) { room.hline(-OUT, 54, OUT - 60, C.terra4); room.hline(-OUT, 55, OUT - 60, C.wood3); }
-    SHELF.forEach(function (s) { if (s[3] <= st.week) mini(room, s[2], s[0], s[1], now.all); });
+    SHELF.forEach(function (s, k) { if (s[3] <= st.week && (!GH.grown || (GH.grown[s[2]] === undefined ? k < SHELF.length * GH.full : GH.grown[s[2]]))) mini(room, s[2], s[0], s[1], now.all); });
     room.rect(-OUT, SILL - 1, OUT - HX + 4, 1, C.wood3); room.rect(HX - 4, SILL - 1, OUT - HX + 4, 1, C.wood3);
     const layer = function (g, k) { L.forEach(function (q) { if (k.indexOf(q.layer) >= 0) stand(g, q, f, now); }); };
     const indoors = function (id) { return L.some(function (q) { return q.i === id && 'wa'.indexOf(q.layer) >= 0; }); };

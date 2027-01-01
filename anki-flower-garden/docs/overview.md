@@ -73,10 +73,11 @@ in garden weeks: sprout from 0.3, bud from 1, bloom from 2; the week it flourish
 authored per pot, as is the most grown it ever gets (design guide, "Growth over the term"). Species
 are authored per pot. Python never knows about pots.
 
-**The flower shop** (Tools, or the settings; `web/shop.js`) changes only the species. `web/gh-plants.js` has the
-catalogue and puts each chosen plant in places of its size, in the house, the strip and the sill; pot, week and
-watering order stay. The usual choice is the authored garden, pixel for pixel. New colours are dyed from the
-finished sprites. Python keeps the names (`plants`, checked against `shell.PLANTS`) and sends them with the state.
+**The flower shop** (the settings' second page; `web/shop.js`) changes what grows in a place, and its glaze, or leaves
+it empty. `web/gh-plants.js` has the catalogue; a place keeps its week and its turn with the can. Nothing chosen is the
+authored garden, pixel for pixel. New colours are dyed from the finished sprites. Every pot of the strip and the sill
+stands for one place of the garden (`GH.MIRROR`) and shows the same flower; a plant they would miss takes a free or a
+double pot there. Python keeps `spots` and `pots`, by place, checked against `shell.PLANTS`, and sends them with the state.
 
 At week 16 the glasshouse is full and stays full. **Reset progress** (in the
 settings) archives the garden file and begins again: care from today, and a term that starts
@@ -331,7 +332,7 @@ way cannot bring back the start date from before a new garden.
 | `animate` | `true` | motion (§6) |
 | `show_strip` | `true` | the glasshouse above the deck list |
 | `show_sill` | `true` | the windowsill under the cards |
-| `plants` | `[]` | names from the flower shop; none means the usual ones |
+| `spots`, `pots` | `{}` | from the flower shop: place to plant or `"none"`, place to glaze; what is not named is as usual |
 | `bloom` | `false` | every page is given week 16 and no thirst; the garden file goes on as it is |
 | `earn` | `true` | study earns the garden week (`state.so_far`); off: the calendar sets it. A garden that has earned nothing has week -1, and no plants |
 | `wilt` | `true` | plants wilt after missed days; off sends the page a thirst of 0 |

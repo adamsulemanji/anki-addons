@@ -1,82 +1,127 @@
-/* Anki Flower Garden — the flower shop: a page of buttons, one for each plant, and the garden with what was chosen.
+/* Anki Flower Garden — the flower shop, the second page of the settings: the garden at its fullest, and what can grow in it.
  *
- * Load after gh-plants.js. window.SHOP = { plants: [ids], hour, season }. Everything is free: what is chosen here is what will
- * grow, and studying still earns it. Python hears of each change: garden:plants:[ids]. An empty list means the usual ones.
- * The picture is the garden at its fullest and stands still, so that a change is easy to see.
+ * Load after gh-plants.js. window.SHOP = { spots, pots, hour, season }, as GH.choose takes them. Choose a plant and click the
+ * places for it, or click a place and choose its plant. Everything is free: what is chosen here is what will grow, and studying
+ * still earns it. Python hears of each change, garden:flowers:{spots, pots}, and saves it when OK is pressed.
+ * The picture stands still, so that a change is easy to see. A button lies over every place, for the keyboard as well.
  */
 (function () {
   'use strict';
-  const GH = window.GH, PX = window.PX, D = document, C = GH.C, start = window.SHOP || {};
-  const SHELVES = [
-    { kind: 'pot', title: 'For the pots', note: 'As many as you like' },
-    { kind: 'hang', title: 'For the hanging baskets', note: 'Up to three' },
-    { kind: 'tree', title: 'For the big tub', note: 'One tree' },
-  ];
+  const GH = window.GH, PX = window.PX, D = document, C = GH.C, NONE = GH.NONE, start = window.SHOP || {};
+  const SHELVES = [['pot', 'For the pots'], ['hang', 'For the hanging baskets'], ['climb', 'Climbers, for the two canes'], ['box', 'For the window box'], ['tree', 'For the big tub']];
   const plant = function (id) { return GH.PLANTS.find(function (p) { return p.id === id; }); };
-  // in the order they were chosen, so that the one that makes room is the one that has been there longest
-  let chosen = GH.tidy(start.plants);
+  let t = GH.tidy(start.spots, start.pots), past = [];
+  let tool = null; // { plant: id or 'none' } or { pot: glaze }: what a click on a place does
+  let place = -1;  // a place that was clicked while there was no tool: the next plant goes there
 
   const el = function (tag, cls, text) { const e = D.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const button = function (cls, text, act) { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', act); return b; };
   function canvas(w, h, scale, draw) {
     const c = el('canvas'), g = new PX.Surface(w, h); c.width = w; c.height = h; c.style.width = w * scale + 'px'; c.style.height = h * scale + 'px';
     c.setAttribute('aria-hidden', 'true'); draw(g); c.getContext('2d').putImageData(g.img, 0, 0); return c;
   }
   function portrait(p) {
-    if (p.kind === 'tree') return canvas(60, 92, 1, function (g) { GH.potted(g, 30, 88, GH.SET[GH.setName(p, 'big')][4], 'rest', { pot: 'tub', noShadow: 1 }); });
-    return canvas(34, 46, 2, function (g) {
-      if (p.kind === 'hang') {
-        const mini = GH.MINI[p.big], sp = p.dye ? GH.dye(mini, p.dye) : mini; // the basket is in the picture, so it is hung by two cords
-        g.line(17, 2, 8, 16, C.wood2); g.line(17, 2, 26, 16, C.wood3); g.spr(sp, 17 - (sp.w >> 1), 12);
-      } else GH.potted(g, 17, 44, GH.SET[GH.setName(p, 'small')][4], 'rest', { small: 1, noShadow: 1 });
+    if (p.kind === 'pot') return canvas(34, 44, 2, function (g) { GH.potted(g, 17, 42, GH.SET[GH.setName(p, 'small')][4], 'rest', { small: 1, noShadow: 1 }); });
+    if (p.kind === 'hang') return canvas(34, 44, 2, function (g) { // the basket is in the picture, so it is hung by two cords
+      const mini = GH.MINI[p.big], sp = p.dye ? GH.dye(mini, p.dye) : mini; g.line(17, 1, 8, 15, C.wood2); g.line(17, 1, 26, 15, C.wood3); g.spr(sp, 17 - (sp.w >> 1), 11);
     });
+    const tall = p.kind !== 'box', set = GH.SET[GH.setName(p, 'big')][4];
+    return canvas(68, tall ? 88 : 44, 1, function (g) { GH.potted(g, 34, g.h - 3, set, 'rest', { pot: { climb: 'clay', box: 'zinc', tree: 'tub' }[p.kind], noShadow: 1 }); });
   }
 
-  const tiles = {}, root = D.getElementById('shop'), said = el('p', 'said');
+  /* ================= what is where ================= */
+  const all = function () { return GH.growsIn(t.spots); };
+  const potIn = function (n) { return t.pots[n] || GH.PLACES[n].pot; };
+  const nameIn = function (n) { const id = all()[n]; return id === NONE ? 'empty' : plant(id).name; };
+  const takes = function (n) { // does the tool do anything here?
+    if (!tool) return true;
+    if (tool.pot) return !!GH.PLACES[n].pot && all()[n] !== NONE;
+    return tool.plant === NONE ? all()[n] !== NONE : GH.fits(tool.plant, n);
+  };
+  const copy = function () { return { spots: Object.assign({}, t.spots), pots: Object.assign({}, t.pots) }; };
+  /** Every change goes through here. */
+  function change(next, words) {
+    const a = JSON.stringify(t), b = GH.tidy(next.spots, next.pots); said.textContent = words;
+    if (JSON.stringify(b) !== a) { past.push(JSON.parse(a)); if (past.length > 100) past.shift(); t = b; tell(); }
+    show();
+  }
+  function tell() { if (typeof window.pycmd === 'function') window.pycmd('garden:flowers:' + JSON.stringify(t)); }
+
+  function use(n) { // a place was clicked
+    const where = GH.PLACES[n].where, next = copy();
+    if (!tool) { place = place === n ? -1 : n; said.textContent = place < 0 ? '' : nameIn(n) === 'empty' ? 'This place is empty (' + where + '). Choose a plant for it.' : nameIn(n) + ', ' + where + '. Choose another plant for it, or take it out.'; show(); return; }
+    if (!takes(n)) return;
+    if (tool.pot) { next.pots[n] = tool.pot; change(next, 'A ' + tool.pot + ' pot.'); return; }
+    const gone = tool.plant === NONE || all()[n] === tool.plant, was = nameIn(n); // a second click takes it out again
+    next.spots[n] = gone ? NONE : tool.plant; change(next, gone ? was + ' taken out.' : plant(tool.plant).name + ' planted, ' + where + '.');
+  }
+  function take(next) { // a tool was clicked
+    if (place >= 0) { // a place is waiting
+      const n = place; place = -1;
+      if (next.plant === NONE || next.plant && GH.fits(next.plant, n) || next.pot && GH.PLACES[n].pot) { const c = copy(); if (next.pot) c.pots[n] = next.pot; else c.spots[n] = next.plant; change(c, next.pot ? 'A ' + next.pot + ' pot.' : next.plant === NONE ? nameIn(n) + ' taken out.' : plant(next.plant).name + ' planted. Click more places for more of it.'); tool = next.plant === NONE ? null : next; show(); return; }
+    }
+    tool = tool && tool.plant === next.plant && tool.pot === next.pot ? null : next;
+    said.textContent = !tool ? '' : tool.pot ? 'Click the pots that should be ' + tool.pot + '.' : tool.plant === NONE ? 'Click what should go.' : 'Click the places for ' + plant(tool.plant).name + '. A second click takes it out.';
+    show();
+  }
+  const each = function (f) { const c = copy(); GH.PLACES.forEach(function (q, n) { f(c, q, n); }); return c; };
+  const any = function (list) { return list[Math.floor(Math.random() * list.length)]; };
+
+  /* ================= the page ================= */
+  const root = D.getElementById('shop'), side = el('section', 'side'), stall = el('section', 'stall'), frame = el('div', 'frame'), said = el('p', 'said');
   said.setAttribute('role', 'status');
-  const view = el('canvas', 'view'), scene = new PX.Surface(GH.W, GH.H);
-  view.width = GH.W; view.height = GH.H; view.setAttribute('role', 'img'); view.setAttribute('aria-label', 'Your garden in full bloom, with the plants you chose');
+  const view = el('canvas', 'view'), scene = new PX.Surface(GH.W, GH.H); view.width = GH.W; view.height = GH.H; view.setAttribute('aria-hidden', 'true'); frame.appendChild(view);
+  const SIZE = { hang: [14, -6, 15], box: [27, -14, 2], tree: [20, -34, 2] };
+  const spots = GH.PLACES.map(function (q, n) {
+    const z = SIZE[q.kind] || (q.small ? [8, -14, 2] : [11, -18, 2]), b = button('spot', '', function () { use(n); }), s = b.style;
+    s.left = (q.x - z[0]) / GH.W * 100 + '%'; s.top = (q.base + GH.OY + z[1]) / GH.H * 100 + '%'; s.width = 2 * z[0] / GH.W * 100 + '%'; s.height = (z[2] - z[1]) / GH.H * 100 + '%';
+    frame.appendChild(b); return b;
+  });
+  view.addEventListener('click', function (e) { // the flower is as good as its pot
+    const r = view.getBoundingClientRect(), n = GH.sceneHit(16, (e.clientX - r.left) / r.width * GH.W, (e.clientY - r.top) / r.height * GH.H); if (n >= 0) use(n);
+  });
+
+  const row = el('div', 'tools'), acts = el('div', 'tools'), out = button('tool', 'Take out', function () { take({ plant: NONE }); });
+  row.appendChild(out); row.appendChild(el('span', 'label', 'Pot colour'));
+  const glazes = GH.GLAZES.map(function (pot) { const b = button('tool glaze', '', function () { take({ pot: pot }); }); b.setAttribute('aria-label', 'Pot colour: ' + pot); b.title = pot; b.appendChild(canvas(17, 13, 2, function (g) { GH.potted(g, 8, 12, null, 'rest', { pot: pot, small: 1, noShadow: 1 }); })); row.appendChild(b); return b; });
+  const fill = button('tool', 'Fill with this', function () { const id = tool.plant; change(each(function (c, q, n) { if (GH.fits(id, n)) c.spots[n] = id; }), plant(id).name + ' everywhere it can grow.'); });
+  row.appendChild(fill);
+  const undo = button('tool', 'Undo', function () { t = past.pop(); said.textContent = 'Undone.'; tell(); show(); });
+  const mix = button('tool', 'Surprise me', function () { change(each(function (c, q, n) { c.spots[n] = any(GH.PLANTS.filter(function (p) { return p.kind === q.kind; })).id; if (q.pot) c.pots[n] = any(GH.GLAZES); }), 'A new mix. Click again for another.'); });
+  const clear = button('tool', 'Empty the garden', function () { change(each(function (c, q, n) { c.spots[n] = NONE; }), 'All empty. Choose a plant and click the places for it.'); });
+  const usual = button('tool usual', 'Usual garden', function () { change({ spots: {}, pots: {} }, 'The usual garden is back.'); });
+  [undo, mix, clear, usual].forEach(function (b) { acts.appendChild(b); });
+
+  const tiles = {};
+  SHELVES.forEach(function (s) {
+    const box = el('section', 'shelf'), line = el('div', 'row'); box.appendChild(el('h2', '', s[1]));
+    GH.PLANTS.filter(function (p) { return p.kind === s[0]; }).forEach(function (p) {
+      const b = tiles[p.id] = button('tile', '', function () { take({ plant: p.id }); }); b.appendChild(portrait(p)); b.appendChild(el('b', '', p.name)); b.appendChild(el('span', 'state')); line.appendChild(b);
+    });
+    box.appendChild(line); stall.appendChild(box);
+  });
 
   function show() {
+    const grows = all();
     GH.PLANTS.forEach(function (p) {
-      const on = chosen.indexOf(p.id) >= 0, t = tiles[p.id]; t.setAttribute('aria-pressed', String(on)); t.querySelector('.state').textContent = on ? '\u2713 Planted' : 'Add';
+      const n = grows.filter(function (id) { return id === p.id; }).length, b = tiles[p.id]; b.querySelector('.state').textContent = n ? n + ' planted' : '\u00a0';
+      b.setAttribute('aria-pressed', String(!!tool && tool.plant === p.id)); b.classList.toggle('has', n > 0); b.classList.toggle('dim', place >= 0 && !GH.fits(p.id, place));
     });
-    usual.disabled = GH.tidy(chosen).join() === GH.USUAL.join();
-    GH.choose(chosen);
+    spots.forEach(function (b, n) {
+      const on = takes(n); b.disabled = !on; b.className = 'spot' + (grows[n] === NONE ? ' empty' : '') + (tool && on ? ' ready' : '') + (place === n ? ' picked' : '') + (tool && tool.plant === grows[n] ? ' same' : '');
+      b.setAttribute('aria-label', GH.PLACES[n].where + ': ' + nameIn(n) + (potIn(n) && grows[n] !== NONE ? ', ' + potIn(n) + ' pot' : ''));
+    });
+    out.setAttribute('aria-pressed', String(!!tool && tool.plant === NONE)); glazes.forEach(function (b, k) { b.setAttribute('aria-pressed', String(!!tool && tool.pot === GH.GLAZES[k])); });
+    fill.disabled = !tool || !tool.plant || tool.plant === NONE; undo.disabled = !past.length; usual.disabled = !Object.keys(t.spots).length && !Object.keys(t.pots).length; clear.disabled = grows.every(function (id) { return id === NONE; });
+    if (!said.textContent) said.textContent = 'Choose a plant, then click where it should grow. Or click a place first.';
+    GH.choose(t.spots, t.pots);
     scene.ox = scene.oy = 0; scene._stack.length = 0; scene.d.fill(0);
     GH.scene(scene, 0, { week: 16, watered: 0.99, hour: start.hour === undefined || start.hour === null ? 11 : start.hour, season: start.season, still: true });
     view.getContext('2d').putImageData(scene.img, 0, 0);
   }
-  function tell() {
-    const all = GH.tidy(chosen), same = all.join() === GH.USUAL.join();
-    if (typeof window.pycmd === 'function') window.pycmd('garden:plants:' + JSON.stringify(same ? [] : all));
-  }
-  function pick(id) {
-    const p = plant(id), mine = chosen.filter(function (q) { return plant(q).kind === p.kind; }); let words;
-    if (mine.indexOf(id) >= 0) {
-      if (mine.length === 1) { said.textContent = p.kind === 'tree' ? 'Pick the other tree to swap it.' : 'Something has to grow here. Add another one first.'; return; }
-      chosen = chosen.filter(function (q) { return q !== id; }); words = p.name + ' taken out.';
-    } else {
-      const out = mine.length >= GH.ROOM[p.kind] ? mine[0] : null;
-      chosen = chosen.filter(function (q) { return q !== out; }).concat(id); words = p.name + (out ? ' takes the place of ' + plant(out).name + '.' : ' added.');
-    }
-    said.textContent = words; show(); tell();
-  }
+  D.addEventListener('keydown', function (e) { if (e.key === 'Escape' && (tool || place >= 0)) { tool = null; place = -1; said.textContent = ''; show(); e.preventDefault(); e.stopPropagation(); } });
 
-  const usual = el('button', 'usual', 'Back to the usual flowers'); usual.type = 'button';
-  usual.addEventListener('click', function () { chosen = GH.USUAL.slice(); said.textContent = 'The usual flowers are back.'; show(); tell(); });
-
-  const stall = el('main', 'stall'), side = el('section', 'side');
-  SHELVES.forEach(function (s) {
-    const box = el('section', 'shelf'), head = el('h2', '', s.title), row = el('div', 'row'); head.appendChild(el('small', '', s.note)); box.appendChild(head);
-    GH.PLANTS.filter(function (p) { return p.kind === s.kind; }).forEach(function (p) {
-      const t = tiles[p.id] = el('button', 'tile'); t.type = 'button'; t.appendChild(portrait(p)); t.appendChild(el('b', '', p.name)); t.appendChild(el('span', 'state'));
-      t.addEventListener('click', function () { pick(p.id); }); row.appendChild(t);
-    });
-    box.appendChild(row); stall.appendChild(box);
-  });
-  side.appendChild(view);
-  side.appendChild(el('p', 'hint', 'This is your garden in full bloom. Everything here is free: pick what you like, and studying grows it.'));
-  side.appendChild(said); side.appendChild(usual);
+  [frame, said, row, acts, el('p', 'hint', 'This is your garden in full bloom. Everything is free, and studying makes it grow. OK keeps your changes.')].forEach(function (e) { side.appendChild(e); });
   root.appendChild(side); root.appendChild(stall); show();
-  window.Shop = { pick: pick, chosen: function () { return chosen.slice(); } };
+  window.Shop = { state: function () { return copy(); }, use: use, take: take };
 })();
