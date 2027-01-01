@@ -112,11 +112,12 @@ strawberries, a cactus, a fern and a bonsai, many of them in several colours.
 
 Around the house there is room for seven decorations, two of them on the roof, such as a garden gnome, a sleepy cat, a
 windmill or a fairy house. Plants in pots can stand on the grass too. Four trees fit behind and beside the house, such as
-a cherry, a willow, a ginkgo or a palm. They grow with your garden: a tree starts as a
+a cherry, a willow, a ginkgo or a palm. Two of them follow the season: a "season
+surprise" (a snowman in winter) and a four-season tree. They grow with your garden: a tree starts as a
 sapling that just peeks over the roof, and flowers come up around the gnome. There are seven special pots, and the
 glasshouse itself comes in six colours. Everything is there from the start.
 
-"Surprise me" mixes a whole new garden. "Lock" the places that it should leave alone, and press "Save this garden" when you
+"Surprise me" mixes a whole new garden, often with a theme: a Japanese garden, a desert, a kitchen garden, one by moonlight. "Lock" the places that it should leave alone, and press "Save this garden" when you
 like one: up to eight are kept, and a click on its picture brings a garden back.
 
 <p align="center">

@@ -1466,6 +1466,16 @@ describe('the flower shop', () => {
       expect(all).toBe(true); expect(Object.keys(g.decor).slice(0, 5)).toEqual(['0', '1', '2', '3', '4']); expect(new Set(Object.values(g.decor)).size).toBe(Object.keys(g.decor).length); expect(JSON.stringify(g)).not.toContain('empty-'); seen.add(JSON.stringify(g));
     }
     expect(seen.size).toBe(12);
+    const themed = await page.evaluate(() => { // what it says is what it is, and never the same theme twice in a row
+      const b = [...document.querySelectorAll('.tool')].find((e) => e.textContent === 'Surprise me'), names = new Set(), bad = []; let was = '';
+      for (let k = 0; k < 120; k++) {
+        b.click(); const name = document.querySelector('.said').textContent.split('.')[0], q = GH.THEMES.find((x) => x.name === name), g = GH.tidy(Shop.state().spots, Shop.state().pots, Shop.state().decor, Shop.state().paint); names.add(name);
+        if (q && (name === was || !q.paints.includes(g.paint || 'green') || Object.values(g.decor).some((d) => !q.yard.includes(d) && !q.tree.includes(d)) || Object.values(g.spots).some((p) => ![].concat(q.pot, q.hang, q.climb, q.box).includes(p)))) bad.push(name);
+        was = name;
+      }
+      return [names.size, bad];
+    });
+    expect(themed).toEqual([9, []]); seen.add(JSON.stringify(await last()));
     await press('.tool', 'Clear'); const none = await last(); expect(Object.values(none.spots)).toEqual(Array(16).fill('none')); expect(none.decor).toEqual({});
     expect(await page.evaluate(() => [...document.querySelectorAll('.tool')].find((b) => b.textContent === 'Clear').disabled)).toBe(true);
     await press('.tool', 'Undo'); expect(JSON.stringify(await last())).toBe([...seen].pop());
@@ -1488,7 +1498,7 @@ describe('decorations, trees and special pots', () => {
   const art = (week, decor, pots) => page.evaluate(([w, d, p]) => { GH.choose({}, p || {}, false, d); const g = new PX.Surface(GH.strip.w, GH.strip.h); GH.strip.draw(g, 700, { week: w, watered: 0.99, hour: 12, still: true }); let h = 0; for (const v of g.d) h = (Math.imul(h, 31) + v) | 0; GH.choose({}, {}); return h; }, [week, decor, pots]);
   test('each grows with the garden, and none is the usual picture', async () => {
     await visit({ state: S({ animate: false }) });
-    const list = await page.evaluate(() => GH.ITEMS); expect(list.length).toBe(27);
+    const list = await page.evaluate(() => GH.ITEMS); expect(list.length).toBe(29);
     for (const it of list) {
       if (it.kind === 'pot') { expect(await art(16, {}, { 0: it.id })).not.toBe(await art(16, {})); continue; }
       const n = it.kind === 'tree' ? 3 : 0, seen = new Set();
@@ -1496,6 +1506,12 @@ describe('decorations, trees and special pots', () => {
       stages.forEach((s) => seen.add(s)); expect([it.id, seen.size]).toEqual([it.id, it.kind === 'tree' ? 4 : 3]);
       expect(await art(16, { [n]: it.id })).not.toBe(await art(16, {}));
     }
+  });
+  test('two things change with the season, and the others do not', async () => {
+    await visit({ state: S({ animate: false }) });
+    const looks = await page.evaluate(() => GH.ITEMS.filter((i) => i.kind !== 'pot').map((i) => [i.id, [1, 16].map((w) => new Set(['spring', 'summer', 'autumn', 'winter'].map((s) => GH.itemArt(i.id, w, s).map((q) => q[0].data.join()).join(';'))).size)]));
+    for (const [id, n] of looks) expect([id, n[1]]).toEqual([id, id === 'seasonal' || id === 'fourseasons' ? 4 : 1]);
+    expect(await page.evaluate(() => GH.itemArt('seasonal', 16, null).length === GH.itemArt('seasonal', 16, 'spring').length)).toBe(true); // no season: as in spring
   });
   test('the house can be painted, and green is as it was', async () => {
     await visit({ state: S({ animate: false }) }); const shot = (paint, hour) => page.evaluate(([p, h]) => { Garden.setState({ ...Garden.items[0].state, paint: p, hour: h, seen: null }); return document.querySelector('canvas').toDataURL(); }, [paint, hour]);

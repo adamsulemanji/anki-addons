@@ -26,8 +26,8 @@
     c.setAttribute('aria-hidden', 'true'); draw(g); c.getContext('2d').putImageData(g.img, 0, 0); return c;
   }
   function portrait(p) {
-    if (p.kind === 'tree') return canvas(68, 88, 1, function (g) { GH.itemArt(p.id, 16).forEach(function (q) { g.spr(q[0], 34, 82, { anchor: 'bc' }); }); });
-    if (p.kind === 'yard') return canvas(34, 44, 2, function (g) { GH.itemArt(p.id, 16).forEach(function (q) { g.spr(q[0], 17 + q[1], 38 + q[2], { anchor: 'bc' }); }); });
+    if (p.kind === 'tree') return canvas(68, 88, 1, function (g) { GH.itemArt(p.id, 16, start.season).forEach(function (q) { g.spr(q[0], 34, 82, { anchor: 'bc' }); }); });
+    if (p.kind === 'yard') return canvas(34, 44, 2, function (g) { GH.itemArt(p.id, 16, start.season).forEach(function (q) { g.spr(q[0], 17 + q[1], 38 + q[2], { anchor: 'bc' }); }); });
     if (p.kind === 'pot') return canvas(34, 44, 2, function (g) { GH.potted(g, 17, 42, GH.SET[GH.setName(p, 'small')][4], 'rest', { small: 1, noShadow: 1 }); });
     if (p.id === 'empty-basket') return canvas(34, 44, 2, function (g) { GH.hung(g, 17, 18, 'wicker', null, 'rest', [0, 0, 0], { top: 2, soil: 'moist' }); });
     if (p.kind === 'hang') return canvas(34, 44, 2, function (g) { // the basket is in the picture, so it is hung by two cords
@@ -104,15 +104,20 @@
       function () { const c = copy(); c.paint = name; change(c, 'The glasshouse is ' + name + '.'); });
   });
   const undo = button('tool', 'Undo', function () { t = past.pop(); said.textContent = 'Undone.'; tell(); show(); });
+  let theme = null;
   const mix = button('tool', 'Surprise me', function () { // as shell.surprise: a few kinds that come back, and no decoration or tree twice
-    const c = { spots: {}, pots: {}, decor: {}, paint: any(Object.keys(GH.PAINTS)) }, kinds = function (k) { return shuffled(THINGS.filter(function (p) { return p.kind === k && !/^empty-/.test(p.id); })); };
-    const few = kinds('pot').slice(0, 6), pots = shuffled(GH.GLAZES).slice(0, 3); let order = []; while (order.length < HOUSE) order = order.concat(few);
+    // one time in a few everything, and else a theme, but not the same one twice
+    const themes = GH.THEMES.concat([null, null]).filter(function (q) { return !q || q !== theme; }); theme = any(themes);
+    const c = { spots: {}, pots: {}, decor: {}, paint: any(theme ? theme.paints : Object.keys(GH.PAINTS)) };
+    const kinds = function (k) { return shuffled(theme ? theme[k] : THINGS.filter(function (p) { return p.kind === k && !/^empty-/.test(p.id); }).map(function (p) { return p.id; })); };
+    const few = kinds('pot').slice(0, 6), pots = shuffled(theme ? theme.glazes : GH.GLAZES).slice(0, 3); let order = []; while (order.length < HOUSE) order = order.concat(few);
     order = shuffled(order.slice(0, GH.PLACES.filter(function (q) { return q.kind === 'pot'; }).length));
-    GH.PLACES.forEach(function (q, n) { c.spots[n] = (q.kind === 'pot' ? order.pop() : any(kinds(q.kind))).id; if (q.pot) c.pots[n] = any(pots); });
-    const held = GH.YARD.map(function (q, n) { return locked.has(HOUSE + n) ? t.decor[n] : null; }), free = function (k) { return kinds(k).filter(function (p) { return held.indexOf(p.id) < 0; }); };
-    const stand = { yard: free('yard'), tree: free('tree') }; GH.YARD.forEach(function (q, n) { if (n < 5 || Math.random() < 0.35) c.decor[n] = stand[q.kind].pop().id; }); // the places that were added later only now and then
+    GH.PLACES.forEach(function (q, n) { c.spots[n] = q.kind === 'pot' ? order.pop() : any(kinds(q.kind)); if (q.pot) c.pots[n] = any(pots); });
+    const held = []; locked.forEach(function (n) { if (n >= HOUSE && t.decor[n - HOUSE]) held.push(t.decor[n - HOUSE]); });
+    const free = function (k) { return kinds(k).filter(function (id) { return held.indexOf(id) < 0; }); }, stand = { yard: free('yard'), tree: free('tree') };
+    GH.YARD.forEach(function (q, n) { if (!locked.has(HOUSE + n) && stand[q.kind].length && (n < 5 || Math.random() < 0.35)) c.decor[n] = stand[q.kind].pop(); }); // the places that were added later only now and then
     locked.forEach(function (n) { put(c, n, all()[n]); if (potIn(n)) c.pots[n] = potIn(n); });
-    change(c, 'A new garden. Click again for another.');
+    change(c, (theme ? theme.name : 'A bit of everything') + '. Click again for another.');
   });
   const clear = button('tool', 'Clear', function () { const c = copy(); c.decor = {}; GH.PLACES.forEach(function (q, n) { c.spots[n] = NONE; }); change(c, 'All empty. Choose something, then click where it should go.'); });
   const lock = button('tool', 'Lock', function () { take({ lock: true }); });

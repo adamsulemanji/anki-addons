@@ -81,6 +81,7 @@ ITEMS = (
     ("pine", "tree"), ("gilded", "pot"), ("cat", "yard"), ("windmill", "yard"),
     ("mailbox", "yard"), ("barrow", "yard"), ("scarecrow", "yard"), ("fairyhouse", "yard"),
     ("lemon", "tree"), ("ginkgo", "tree"), ("willow", "tree"), ("palm", "tree"),
+    ("seasonal", "yard"), ("fourseasons", "tree"),
     ("checked", "pot"), ("starry", "pot"), ("mossy", "pot"),
 )
 YARD = ("yard",) * 3 + ("tree",) * 2 + ("yard",) * 4 + ("tree",) * 2
@@ -97,6 +98,82 @@ OF_KIND = {
 }
 OF_KIND["pot"] = tuple(p for p in PLANTS if not any(p in some for some in OF_KIND.values())
                        and not p.startswith("empty-"))
+# What goes together, for a random garden: GH.THEMES in gh-items.js.
+THEMES = (
+    {"name": "A pink garden",
+     "pot": ("peony", "pink-poppy", "pink-daisy", "pink-lavender", "pink-viola", "pink-rose",
+              "pink-hydrangea", "tulip", "orchid"),
+     "hang": ("fuchsia", "pink-glory"),
+     "climb": ("pink-climbing-glory",),
+     "box": ("pink-viola-box",),
+     "glazes": ("cream", "lilac", "striped", "teacup"),
+     "yard": ("bench", "birdbath", "mailbox", "cat", "seasonal"),
+     "tree": ("cherry", "apple"),
+     "paints": ("rose", "white")},
+    {"name": "A cottage garden",
+     "pot": ("daisy", "poppy", "lavender", "rose", "viola", "hydrangea", "peony"),
+     "hang": ("fuchsia", "morning-glory"),
+     "climb": ("climbing-glory",),
+     "box": ("viola-box",),
+     "glazes": ("clay", "cream", "dotted"),
+     "yard": ("bench", "birdbath", "mailbox", "barrow", "gnome", "seasonal"),
+     "tree": ("apple", "fourseasons", "cherry"),
+     "paints": ("green", "white")},
+    {"name": "A desert garden",
+     "pot": ("cactus", "black-eyed-susan", "yellow-poppy", "sunflower"),
+     "hang": ("golden-glory",),
+     "climb": ("golden-climbing-glory",),
+     "box": ("golden-viola-box",),
+     "glazes": ("clay", "cream", "gilded"),
+     "yard": ("windmill", "lantern", "cat", "barrow"),
+     "tree": ("palm", "lemon"),
+     "paints": ("wood", "white")},
+    {"name": "A Japanese garden",
+     "pot": ("bonsai", "orchid", "white-orchid", "fern", "peony", "white-peony"),
+     "hang": ("morning-glory", "white-fuchsia"),
+     "climb": ("climbing-glory",),
+     "box": ("viola-box",),
+     "glazes": ("teal", "starry", "clay"),
+     "yard": ("pond", "lantern", "bench", "birdbath"),
+     "tree": ("cherry", "maple", "ginkgo"),
+     "paints": ("wood", "plum")},
+    {"name": "A fairy garden",
+     "pot": ("fern", "viola", "purple-tulip", "hydrangea", "strawberry", "lavender"),
+     "hang": ("morning-glory", "fuchsia"),
+     "climb": ("climbing-glory",),
+     "box": ("viola-box",),
+     "glazes": ("mossy", "starry", "teal"),
+     "yard": ("fairyhouse", "gnome", "lantern", "cat", "pond"),
+     "tree": ("pine", "willow", "maple"),
+     "paints": ("plum", "green", "lilac")},
+    {"name": "A sunny garden",
+     "pot": ("sunflower", "yellow-tulip", "yellow-poppy", "black-eyed-susan", "daisy"),
+     "hang": ("golden-glory",),
+     "climb": ("golden-climbing-glory",),
+     "box": ("golden-viola-box",),
+     "glazes": ("cream", "gilded", "clay"),
+     "yard": ("beehive", "windmill", "scarecrow", "cat", "seasonal"),
+     "tree": ("lemon", "ginkgo", "fourseasons"),
+     "paints": ("white", "green")},
+    {"name": "A moonlight garden",
+     "pot": ("white-peony", "white-rose", "white-orchid", "daisy", "lavender", "purple-tulip"),
+     "hang": ("white-fuchsia",),
+     "climb": ("climbing-glory",),
+     "box": ("viola-box",),
+     "glazes": ("lilac", "starry", "teacup", "cream"),
+     "yard": ("lantern", "birdbath", "pond", "cat"),
+     "tree": ("willow", "pine"),
+     "paints": ("lilac", "white", "plum")},
+    {"name": "A kitchen garden",
+     "pot": ("strawberry", "sunflower", "lavender", "daisy", "poppy"),
+     "hang": ("fuchsia", "golden-glory"),
+     "climb": ("golden-climbing-glory",),
+     "box": ("golden-viola-box",),
+     "glazes": ("clay", "checked", "dotted"),
+     "yard": ("scarecrow", "barrow", "beehive", "windmill", "mailbox"),
+     "tree": ("apple", "lemon"),
+     "paints": ("wood", "green")},
+)
 EMPTY = "none"  # a place where nothing grows
 PLACES = 16
 # Early morning, for the picture in the settings.
@@ -321,21 +398,24 @@ def changed_dates(
 
 def surprise(seed: int) -> dict:
     """A garden for one study session, as ``flowers`` has it: the same for the same
-    seed. A few kinds of plants and pots that come back look planted, and one of
-    everything looks like a jumble."""
+    seed. It has a theme, or now and then a bit of everything. A few kinds of plants
+    and pots that come back look planted, and one of each looks like a jumble."""
     pick = random.Random(seed)
-    some = pick.sample(OF_KIND["pot"], 6)
-    glazes = pick.sample(GLAZES, 3)
+    theme = pick.choice((*THEMES, None, None)) or {
+        **OF_KIND, "glazes": GLAZES, "paints": PAINTS,
+        **{kind: tuple(name for name, k in ITEMS if k == kind) for kind in ("yard", "tree")}}
+    some = pick.sample(theme["pot"], min(6, len(theme["pot"])))
+    glazes = pick.sample(theme["glazes"], 3)
     pots = [n for n, kind in enumerate(KINDS) if kind == "pot"]
     order = [some[i % len(some)] for i in range(len(pots))]
     pick.shuffle(order)
-    spots = {n: pick.choice(OF_KIND[kind]) for n, kind in enumerate(KINDS) if kind != "pot"}
+    spots = {n: pick.choice(theme[kind]) for n, kind in enumerate(KINDS) if kind != "pot"}
     spots.update(zip(pots, order))
     decor = {}
     for kind in ("yard", "tree"):
         places = [n for n, k in enumerate(YARD) if k == kind and (n < 5 or pick.random() < 0.35)]
-        decor.update(zip(places, pick.sample([name for name, k in ITEMS if k == kind], len(places))))
-    paint = pick.choice(PAINTS)
+        decor.update(zip(places, pick.sample(theme[kind], len(theme[kind]))))
+    paint = pick.choice(theme["paints"])
     return {
         "spots": {str(n): spots[n] for n in sorted(spots)},
         "pots": {str(n): pick.choice(glazes) for n in pots},

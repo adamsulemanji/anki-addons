@@ -562,7 +562,7 @@
     if (now.can && now.can.lay === 'r') drawWater(room, now.can, now.t);
     room.pop();
     if (now.cue) GH.life.applyNudges(room, now.cue.nudges.filter(function (n) { return indoors(n.plant); }));
-    if (GH.yard) { g.push(cx, 0); GH.yard(g, 'tree', st.week, false, now.all); g.pop(); } // behind the house: only what rises above its roof is left
+    if (GH.yard) { g.push(cx, 0); GH.yard(g, 'tree', st.week, false, now.all, st.season); g.pop(); } // behind the house: only what rises above its roof is left
     // panes first, then brick and iron over them
     for (let y = 0; y < SILL; y++) for (let x = 0; x < W; x++) { const X = x0 + x; if (X >= 0 && X < g.w && inWing(x - M, y)) g.d[y * g.w + X] = room.d[y * W + x]; }
     over(g, late ? housePart('shell late', shell) : baked('shell', shell), x0);
@@ -584,9 +584,10 @@
       if (now.t > 1 && now.t < now.trip.T.length) for (let y = 30; y < SILL; y++) for (let x = 0; x < W; x++) { const X = x0 + x, i = y * g.w + X; if (X >= 0 && X < g.w && g.d[i] !== was[i] && PETAL.has(was[i]) && was[i] === room.d[y * W + x]) g.d[i] = was[i]; }
     }
     layer(g, 'h'); layer(g, 'b'); layer(g, 'd');
-    const grass = function (p) { g.spr(tuft(st.season, now.light === 6 || now.light === 7)[p[2]], p[0], p[1], { anchor: 'bc' }); };
+    const taken = function (x) { return (GH.YARD || []).some(function (q, n) { return n > 4 && q.kind === 'yard' && !q.roof && GH.upTo(n, st.week) >= 0 && Math.abs(q.x - x) < 16; }); };
+    const grass = function (p) { if (!taken(p[0])) g.spr(tuft(st.season, now.light === 6 || now.light === 7)[p[2]], p[0], p[1], { anchor: 'bc' }); };
     grass(TUFTS[4]); grass(TUFTS[1]);
-    if (GH.yard) GH.yard(g, 'yard', st.week, late, now.all);
+    if (GH.yard) GH.yard(g, 'yard', st.week, late, now.all, st.season);
     layer(g, 'o');
     if (!now.can) GH.canAt(g, CAN[0], CAN[1] - now.hop, 0);
     TUFTS.forEach(function (p, k) { if (k !== 4 && k !== 1) grass(p); });

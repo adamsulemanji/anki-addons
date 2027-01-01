@@ -19,7 +19,10 @@ What a user would notice, newest first. Versions match `human_version` in the ad
 - Each session grows your own garden or a random one: two buttons in the settings.
 - Saved gardens: up to eight, as small pictures on the page "Arrange flowers". A random garden that you like can be kept.
 - The glasshouse comes in six colours, and "Lock" keeps a place as it is when "Surprise me" mixes the rest.
-- Twelve decorations for the yard and the roof, eight trees to stand behind and beside the glasshouse, and seven special
+- "Surprise me" and the random garden of a session have themes, such as a cottage, a Japanese or a moonlight garden.
+- A decoration and a tree that change with the season: an egg basket, a picnic, pumpkins or a snowman, and blossom, fruit,
+  red leaves or snow.
+- Thirteen decorations for the yard and the roof, nine trees to stand behind and beside the glasshouse, and seven special
   pots, one of them a teacup. Plants in pots can stand on the grass too. Trees and decorations grow in stages with the garden.
 - "Arrange flowers", the second page of Garden settings, to arrange the glasshouse. Choose a plant and click
   the places for it, as many as you like, or leave places empty, with or without a pot. Pots come in four colours. There are
