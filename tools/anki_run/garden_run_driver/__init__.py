@@ -2046,8 +2046,8 @@ if OURS and NAME != "play":
     watch_refreshes()
     addon().link._app_active = lambda: FRONT[0]
     mw.app.applicationStateChanged.connect(on_state)
-    garden, send_again = addon(), addon().link._send_again
-    garden._send_again = lambda *args: (AGAIN.append(args[0]), send_again(*args))
+    link, send_again = addon().link, addon().link._send_again
+    link._send_again = lambda *args: (AGAIN.append(args[0]), send_again(*args))
     gui_hooks.webview_will_set_content.append(on_content)
     gui_hooks.webview_did_receive_js_message.append(on_message)
     gui_hooks.deck_browser_did_render.append(begin)
