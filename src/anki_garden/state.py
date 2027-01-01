@@ -11,6 +11,7 @@ Judgment calls where the spec is silent are marked ``# JUDGMENT:``.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, replace
 from datetime import date as _date, timedelta
 from statistics import median
@@ -46,6 +47,9 @@ THIRST_QUENCH = 3.0  # a full day of study makes up for this many missed ones
 LOST_A_DAY = 1.0  # garden weeks that a missed day costs once everything has withered
 # An earned garden is full on its end date after this share of full days: six in seven.
 FULL_SHARE = 0.85
+
+FIRST_FLOWER_DAYS = 4  # full days of study until the first flower of a new garden
+FIRST_FLOWER_WEEK = 2.0 + 1e-6  # the garden week in which it opens (web/gh-art.js, STAGE_AGES)
 
 RETURNING_CREDIT = 0.5  # an answered card that Anki is still asking for
 
@@ -119,6 +123,22 @@ def day_earns(term: Term, epoch: _date) -> float:
     """Garden weeks for a full day of study, so that the end date can be met."""
     days = max(MIN_DAYS_APART, (term.end - max(term.start, epoch)).days)
     return GARDEN_WEEKS / (days * FULL_SHARE)
+
+
+def quickened(grown: float, step: float) -> float:
+    """The garden week that is shown, from the one that study has earned.
+
+    A new garden starts fast and then slows down: the first flower opens after
+    ``FIRST_FLOWER_DAYS`` full days, however long the term, and the garden is
+    full when it always was. ``step``: what a full day earns.
+    """
+    if grown <= 0 or step <= 0:
+        return max(0.0, grown)
+    start = min(1.0, FIRST_FLOWER_DAYS * step / GARDEN_WEEKS)
+    bend = 1.0
+    if start < FIRST_FLOWER_WEEK / GARDEN_WEEKS:
+        bend = math.log(FIRST_FLOWER_WEEK / GARDEN_WEEKS) / math.log(start)
+    return min(float(GARDEN_WEEKS), GARDEN_WEEKS * (grown / GARDEN_WEEKS) ** bend)
 
 
 def next_thirst(thirst: float, care: float, had_work: bool) -> float:

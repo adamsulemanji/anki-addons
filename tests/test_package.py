@@ -71,6 +71,7 @@ def test_holds_exactly_what_ships(addon):
         "web/gh-plants.js",
         "web/gh-sill.js",
         "web/px.js",
+        "web/next.js",
         "web/shop.js",
     }
     assert all(addon.values())
@@ -83,9 +84,13 @@ def test_the_licence_ships(addon):
 
 
 def test_every_script_the_pages_load_is_there_and_may_be_served(addon):
-    for html in (shell.strip_head("pkg", {}), shell.window_html("pkg")):
+    pages = (
+        (shell.strip_head("pkg", {}), shell.STRIP_SCRIPTS), (shell.window_html("pkg"), shell.SCRIPTS),
+        (shell.sill_html("pkg"), shell.SILL_SCRIPTS), (shell.shop_html("pkg"), shell.SHOP_SCRIPTS),
+    )
+    for html, scripts in pages:
         sources = re.findall(r'<script src="([^"]+)"', html)
-        assert len(sources) == len(shell.SCRIPTS)
+        assert len(sources) == len(scripts)
         for source in sources:
             assert source.startswith("/_addons/pkg/")
             name = source[len("/_addons/pkg/") :]

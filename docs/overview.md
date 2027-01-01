@@ -73,6 +73,11 @@ in garden weeks: sprout from 0.3, bud from 1, bloom from 2; the week it flourish
 authored per pot, as is the most grown it ever gets (design guide, "Growth over the term"). Species
 are authored per pot. Python never knows about pots.
 
+**The start is fast** (`state.quickened`). What study earns is counted evenly, in `grown`; what is shown is bent so that
+the first flower (week 2) opens after four full days of study whatever the term, and week 16 comes when it always did.
+`ahead` in the state is the shown week after today's work and after each of the next study days. From it `web/next.js`
+writes the line under the strip. A bare garden has a row of five first plants there, `garden:first:<plant>`, for place 28.
+
 **The flower shop** (the settings' second page; `web/shop.js`) changes what grows in a place, and its glaze, or leaves
 it empty. `web/gh-plants.js` has the catalogue; a place keeps its week and its turn with the can. Nothing chosen is the
 authored garden, pixel for pixel. New colours are dyed from the finished sprites. Every pot of the strip and the sill
