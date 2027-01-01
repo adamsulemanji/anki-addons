@@ -117,7 +117,7 @@ class SettingsDialog(QDialog):
     """In place of settings.py, which is only widgets: what ui.py uses of it."""
 
     def __init__(self, parent, settings, dates, saved, new_garden, bring_back,
-                 can_bring_back, package, log):
+                 can_bring_back, package, log, grown=None):
         super().__init__()
         self.dates, self.ok = dates, lambda: saved(self)
         self.new_garden = lambda: new_garden(self)
@@ -890,7 +890,7 @@ class TestSettingsDialog:
         dialog.ok()
         assert dialog.accepted == 1 and not desk.asked
         assert desk.config == {
-            "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "hour": None,
+            "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "earn": True, "bloom": False, "hour": None,
             "start": None, "end": None, "other": 1,
         }
         assert not (desk.folder / "garden" / "state.json").exists()  # no dates were chosen
@@ -899,6 +899,8 @@ class TestSettingsDialog:
 
     @pytest.mark.parametrize("days", [-40, 8])
     def test_other_dates_apply_without_a_question(self, desk, days):
+        desk.config["earn"] = False  # where the dates alone set the week
+        desk.ui._read_settings()
         desk.ui.current().service.new_garden()
         before = len(self.archives(desk))
         dialog = self.open(desk)

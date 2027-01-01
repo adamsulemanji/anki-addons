@@ -93,6 +93,7 @@ printed with each scenario.
 `ankiweb` installs the file into a folder named by a number, as AnkiWeb does.
 `two-copies` has both, and only one may run. `doze` waits until the garden stands
 still because nobody touches it; everywhere else the driver turns that off.
+`bare` starts with nothing and earns the first plants; `lost` comes back after eighteen missed days.
 `wilt` opens a garden after nine missed days in winter, and studies.
 `sill` answers cards above the windowsill, and `sill-gold` finishes the day there.
 `study-beside` answers cards with the garden window open next to them.

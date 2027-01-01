@@ -17,8 +17,8 @@ each day at 0.
    rebuilt in the middle can resume it, until a new rise replaces it or the day
    changes.
 
-THE TERM. The garden week comes from the calendar and the garden's two dates, and
-from nothing else. The dates are resolved when a garden is made and kept in its
+THE TERM. The garden week comes from the calendar and the garden's two dates, or,
+if ``grow_by`` says so, from study, and then the dates set the pace. The dates are resolved when a garden is made and kept in its
 file. So is what somebody chose for it (``choose``): every profile has its own
 garden, and Anki's add-on settings are shared by all of them. ``configure`` says
 what those shared settings hold, which counts until dates were chosen for this
@@ -44,12 +44,13 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 from .collect import DAY_SECS, build_snapshot, day_date
 from .state import (
-    DayState, Snapshot, compute, is_overcast, is_raining, thirst_before,
+    DayState, Snapshot, compute, day_earns, is_overcast, is_raining, so_far,
 )
 from .store import GardenFile, GardenStore, iso_date, number
-from .term import Term, follow, resolve, standard, usable_end
+from .term import GARDEN_WEEKS, Term, follow, resolve, standard, usable_end
 
 CONTRACT_VERSION = 1
+BARE = -1.0  # the week of a garden in which nothing was earned yet: no plants at all
 _EPS = 1e-6  # levels closer than this are the same level
 
 
@@ -65,6 +66,7 @@ class GardenService:
         # ``refresh``: one that was waiting while a new garden was started would
         # bring the old start date back.
         self._asked: Tuple[Optional[_date], Optional[_date]] = (None, None)
+        self._earned, self._wilts = False, True
         self._lock = threading.RLock()  # guards the garden file; held briefly
         self._refreshing = threading.Lock()  # one refresh at a time
         self._garden_id = 0  # goes up with every new garden
@@ -153,8 +155,11 @@ class GardenService:
             if level is not None:
                 garden.seen_watered = max(garden.seen_watered, level)
             today = self._today(garden)
-            shown_week = min(number(week), self._term(garden, today).week(today))
-            garden.seen_week = max(garden.seen_week, shown_week)
+            shown_week = min(number(week), self._week(garden, record, today))
+            # An earned garden can shrink, and what comes back is new again.
+            garden.seen_week = (
+                shown_week if self._earned else max(garden.seen_week, shown_week)
+            )
             if garden.epoch is not None:
                 self._save(garden)
 
@@ -225,6 +230,21 @@ class GardenService:
         """The dates in Anki's shared settings, None for "choose for me"."""
         with self._lock:
             self._asked = (start, end)
+
+    def grow_by(self, earned: bool, wilts: bool) -> None:
+        """``earned``: the week comes from study, and not from the calendar.
+        ``wilts``: a garden that is left alone wilts, and in the end loses plants.
+        The next refresh has the last word on both."""
+        with self._lock:
+            self._earned, self._wilts = earned, wilts
+
+    def grown(self) -> float:
+        """The garden week if study is what earns it, 0..16."""
+        with self._lock:
+            garden = self._load(keep_bad=False)
+            return self._condition(
+                garden, self._last_record(garden.day) or {}, self._today(garden)
+            )[1]
 
     def choose(self, start: Optional[_date], end: Optional[_date]) -> None:
         """Dates for this garden and no other, None for "choose for me"."""
@@ -348,15 +368,20 @@ class GardenService:
         record["waited"] = max(
             snapshot.days[-1].waiting_days, int(number(old.get("waited")))
         )
-        record["thirst"] = thirst_before(
+        epoch_now = iso_date(garden.epoch) or snapshot.epoch
+        step = day_earns(term, epoch_now)
+        record["thirst"], grown = so_far(
             {
                 **_thirst_lines([*journal, *corrected, record]),
                 # Days that only the phone saw have no line, but have answers.
                 **{s.date: (s.due, s.care, 0) for s in states[:-1] if s.done > 0},
             },
             snapshot.today,
-            iso_date(garden.epoch) or snapshot.epoch,
+            epoch_now,
+            step=step,
+            wilts=self._wilts,
         )
+        record["grown"] = min(float(GARDEN_WEEKS), grown + step * state.care)
 
         if state.watered > garden.shown + _EPS:
             garden.event = {
@@ -413,38 +438,54 @@ class GardenService:
         watered = _care(record) if measured else 0.0
         if measured:
             rain, overcast = bool(record.get("rain")), bool(record.get("overcast"))
-            thirst = number(record.get("thirst"))
         else:
             rain, overcast = self._weather_ahead(record, today)
-            thirst = self._thirst_ahead(garden, record, today)
+        week, seen_week = self._week(garden, record, today), garden.seen_week
+        if self._earned and not seen_week:
+            seen_week = BARE  # never looked at: the first plants are news too
         return {
             "v": CONTRACT_VERSION,
             "day": today.isoformat(),
-            "week": self._term(garden, today).week(today),
+            "week": week,
             "watered": watered,
             "rain": rain,
             "overcast": overcast,
-            "thirst": thirst,
+            "thirst": self._condition(garden, record, today)[0],
             "event": garden.event if same_day else None,
             "seen": {
                 "watered": garden.seen_watered if same_day else 0.0,
-                "week": garden.seen_week,
+                "week": seen_week,
             },
             "animate": bool(animate),
             "hour": hour,
         }
 
-    def _thirst_ahead(self, garden: GardenFile, record: dict, today: _date) -> float:
-        """The same for thirst."""
+    def _week(self, garden: GardenFile, record: dict, today: _date) -> float:
+        if not self._earned:
+            return self._term(garden, today).week(today)
+        return self._condition(garden, record, today)[1] or BARE
+
+    def _condition(
+        self, garden: GardenFile, record: dict, today: _date
+    ) -> Tuple[float, float]:
+        """Thirst, and the week that study has earned: what a refresh wrote down
+        today, or before there was one, what the lines of other days come to."""
+        measured = record.get("date") == today.isoformat()
+        if measured and "grown" in record:
+            return number(record.get("thirst")), number(record.get("grown"))
         epoch, day = iso_date(garden.epoch), iso_date(record.get("date"))
-        if epoch is None or day is None or day >= today:
-            return 0.0
+        if epoch is None or day is None or day > today:
+            return 0.0, 0.0
         try:
             lines = _thirst_lines(self._read_journal())
         except OSError:
-            return 0.0
+            return 0.0, 0.0
         left_some = number(record.get("K")) > 0 or _left(record) > 0
-        return thirst_before(lines, today, epoch, left_some)
+        step = day_earns(self._term(garden, today), epoch)
+        thirst, grown = so_far(lines, today, epoch, left_some, step, self._wilts)
+        if measured:
+            grown = min(float(GARDEN_WEEKS), grown + step * _care(record))
+        return thirst, grown
 
     def _weather_ahead(self, record: dict, today: _date) -> Tuple[bool, bool]:
         """Rain and overcast on a new day nobody has measured yet, from the last

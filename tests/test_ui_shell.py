@@ -96,7 +96,7 @@ def test_anything_else_is_ignored(text):
     ],
 )
 def test_settings_survive_whatever_was_typed(config, expected):
-    assert tuple(shell.read_settings(config)[0]) == (*expected, None, None, True, True, "auto")
+    assert tuple(shell.read_settings(config)[0]) == (*expected, None, None, True, True, "auto", True, False)
 
 
 JUNK = [
@@ -112,7 +112,8 @@ def test_a_bad_setting_spoils_only_itself_and_is_named(key, junk):
     settings, bad = shell.read_settings({**typed, key: junk})
     fine = {
         "animate": isinstance(junk, bool), "show_strip": isinstance(junk, bool),
-        "show_sill": isinstance(junk, bool), "wilt": isinstance(junk, bool),
+        "show_sill": isinstance(junk, bool), "wilt": isinstance(junk, bool), "earn": isinstance(junk, bool),
+        "bloom": isinstance(junk, bool),
         "season": False, "hour": junk is None or junk is JUNK[3],
     }.get(key, junk is None)
     assert bad == ([] if fine else [key])
@@ -136,7 +137,7 @@ def test_a_config_is_written_as_it_is_read():
     config = shell.new_config({"hour": 3, "other": 1}, settings)
     assert config == {"animate": False, "show_strip": True, "hour": 6.5,
                       "start": "2026-08-17", "end": None, "show_sill": True, "wilt": True,
-                      "season": "auto", "other": 1}
+                      "season": "auto", "earn": True, "bloom": False, "other": 1}
     assert shell.read_settings(json.loads(json.dumps(config))) == (settings, [])
     assert shell.new_config(None, shell.Settings())["start"] is None
 
@@ -523,3 +524,13 @@ def test_every_hour_has_one_light_and_the_picture_is_early(season):
     for half in range(49):
         shell.light_name(half / 2, season)
     assert shell.light_name(shell.preview_state(True, None, season)["hour"], season) == "early morning"
+
+
+def test_always_in_full_bloom_changes_only_what_is_shown():
+    state = {"day": "2026-12-31", "week": -1.0, "watered": 0.4, "thirst": 9.0,
+             "seen": {"watered": 0.1, "week": -1.0}}
+    before = json.dumps(state)
+    shown = shell.dressed(state, shell.Settings(bloom=True))
+    assert (shown["week"], shown["thirst"], shown["watered"]) == (16.0, 0.0, 0.4)
+    assert shown["seen"] == {"watered": 0.1, "week": 16.0}
+    assert json.dumps(state) == before

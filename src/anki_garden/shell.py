@@ -79,6 +79,8 @@ class Settings(NamedTuple):
     show_sill: bool = True
     wilt: bool = True
     season: str = "auto"
+    earn: bool = True
+    bloom: bool = False
 
 
 def read_settings(config: Any) -> Tuple[Settings, List[str]]:
@@ -130,7 +132,9 @@ class TermForm:
         today: _date,
         start: Optional[_date] = None,  # what the settings hold
         end: Optional[_date] = None,
+        grown: Optional[float] = None,
     ) -> None:
+        self.grown = grown  # the step that study has earned; None: the calendar decides
         self.garden, self.today = garden, today
         self.start, self.end = garden
         # JUDGMENT: a setting the garden could not follow (an end too soon)
@@ -172,6 +176,10 @@ class TermForm:
     def pick_end(self, day: _date) -> None:
         self.end = self.chosen_end = min(max(day, self.earliest_end), self.latest_end)
 
+    @property
+    def week(self) -> float:
+        return self.term.week(self.today) if self.grown is None else self.grown
+
     def status(self) -> str:
         """The line under the dates."""
         term, wait = self.term, (self.start - self.today).days
@@ -183,11 +191,13 @@ class TermForm:
         else:
             when = f"Day {1 - wait} of {term.days}"
         # Down, not to the nearest: "16 of 16" is a full glasshouse.
-        week = math.floor(term.week(self.today) * 10 + 1e-6) / 10
+        week = math.floor(self.week * 10 + 1e-6) / 10
         return f"{when} \u00b7 step {week:g} of {GARDEN_WEEKS}"
 
     def pace(self) -> str:
         """How long one of the sixteen steps takes."""
+        if self.grown is not None:
+            return "Full by then if you study six days a week"
         days = max(1, round((self.end - self.start).days / GARDEN_WEEKS))
         return f"{GARDEN_WEEKS} steps, {'one a day' if days == 1 else f'one every {days} days'}"
 
@@ -354,6 +364,10 @@ def season_on(day: _date, choice: str = "auto") -> str:
 def dressed(state: dict, settings: Settings) -> dict:
     """A state as the settings want it shown."""
     day = iso_date(state.get("day")) or _date.today()
+    if settings.bloom:  # only what is shown: the garden's own progress goes on
+        full = float(GARDEN_WEEKS)
+        seen = {**(state.get("seen") or {"watered": 0.0}), "week": full}
+        state = {**state, "week": full, "thirst": 0.0, "seen": seen}
     return {
         **state, "season": season_on(day, settings.season),
         "thirst": state.get("thirst", 0.0) if settings.wilt else 0.0,
@@ -453,7 +467,7 @@ def parse_message(text: Any) -> Optional[Message]:
     if text.startswith("garden:seen:"):
         data = _json_object(text[len("garden:seen:") :])
         watered = _between(data.get("watered"), 0, 1)
-        week = _between(data.get("week"), 0, WEEKS)
+        week = _between(data.get("week"), -1, WEEKS)  # -1: still bare
         if watered is None or week is None:
             return None
         return Message("seen", (watered, week))

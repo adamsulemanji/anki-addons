@@ -16,6 +16,8 @@ from datetime import date as _date, timedelta
 from statistics import median
 from typing import List, Mapping, Optional, Sequence, Tuple
 
+from .term import GARDEN_WEEKS, MIN_DAYS_APART, Term
+
 # ---------------------------------------------------------------------------
 # Constants (tune on tools/simulate.py)
 # ---------------------------------------------------------------------------
@@ -41,7 +43,9 @@ OVERCAST_CLEARS_AT = 0.5  # ...until this much of today is watered
 # Thirst is counted in missed days. Gh-art.js turns it into wilted plants.
 THIRST_MOST = 10.0  # as bad as it gets
 THIRST_QUENCH = 3.0  # a full day of study makes up for this many missed ones
-THIRST_LOOKBACK_DAYS = 60  # older days have no say
+LOST_A_DAY = 1.0  # garden weeks that a missed day costs once everything has withered
+# An earned garden is full on its end date after this share of full days: six in seven.
+FULL_SHARE = 0.85
 
 RETURNING_CREDIT = 0.5  # an answered card that Anki is still asking for
 
@@ -111,6 +115,12 @@ def is_overcast(missed: Optional[float], watered: float, raining: bool) -> bool:
     return missed is not None and missed < OVERCAST_BELOW
 
 
+def day_earns(term: Term, epoch: _date) -> float:
+    """Garden weeks for a full day of study, so that the end date can be met."""
+    days = max(MIN_DAYS_APART, (term.end - max(term.start, epoch)).days)
+    return GARDEN_WEEKS / (days * FULL_SHARE)
+
+
 def next_thirst(thirst: float, care: float, had_work: bool) -> float:
     """Thirst after a day, from what it was before it.
 
@@ -122,23 +132,30 @@ def next_thirst(thirst: float, care: float, had_work: bool) -> float:
     return min(THIRST_MOST, thirst + 1.0 - care) if had_work else thirst
 
 
-def thirst_before(
+def so_far(
     lines: Mapping[_date, Tuple[float, float, int]],
     today: _date,
     epoch: _date,
     left_some: bool = False,
-) -> float:
-    """How thirsty the garden is as ``today`` begins.
+    step: float = 0.0,
+    wilts: bool = True,
+) -> Tuple[float, float]:
+    """How thirsty the garden is as ``today`` begins, and what it has earned.
 
     ``lines``: for each day that was seen, what was due, the care, and how many
     days the oldest card had been waiting. JUDGMENT: a day that was never seen
     was missed if a card was waiting since then when Anki was next opened. For
     days that no later line can speak for, ``left_some`` does.
+
+    ``step``: the garden weeks that a full day of study earns. A garden that has
+    withered altogether loses some again with each further day that is missed.
     """
-    first = max(epoch, today - timedelta(days=THIRST_LOOKBACK_DAYS))
+    known = [d for d in lines if epoch <= d < today]
+    if not known:  # nothing is known from before the first line
+        return 0.0, 0.0
+    first = min(known)
     days = [first + timedelta(days=i) for i in range((today - first).days)]
-    missed, later = {}, lines.get(today)
-    seen = today
+    missed, later, seen = {}, lines.get(today), today
     for day in reversed(days):
         if day in lines:
             seen, later = day, lines[day]
@@ -146,14 +163,23 @@ def thirst_before(
             missed[day] = left_some
         else:
             missed[day] = later[2] >= (seen - day).days
-    thirst = 0.0
+    thirst = grown = 0.0
     for day in days:
-        if day in lines:
-            due, care, _waited = lines[day]
-            thirst = next_thirst(thirst, care, due > 0)
-        elif any(d < day for d in lines):  # nothing is known from before the first
-            thirst = next_thirst(thirst, 0.0, missed[day])
-    return thirst
+        due, care, _waited = lines.get(day, (float(missed.get(day, False)), 0.0, 0))
+        if wilts and thirst >= THIRST_MOST and due > 0 and care < OVERCAST_BELOW:
+            grown -= LOST_A_DAY
+        grown = min(float(GARDEN_WEEKS), max(0.0, grown) + step * care)
+        thirst = next_thirst(thirst, care, due > 0)
+    return thirst, grown
+
+
+def thirst_before(
+    lines: Mapping[_date, Tuple[float, float, int]],
+    today: _date,
+    epoch: _date,
+    left_some: bool = False,
+) -> float:
+    return so_far(lines, today, epoch, left_some)[0]
 
 
 # ---------------------------------------------------------------------------

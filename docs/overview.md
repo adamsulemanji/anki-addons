@@ -326,6 +326,8 @@ way cannot bring back the start date from before a new garden.
 | `animate` | `true` | motion (§6) |
 | `show_strip` | `true` | the glasshouse above the deck list |
 | `show_sill` | `true` | the windowsill under the cards |
+| `bloom` | `false` | every page is given week 16 and no thirst; the garden file goes on as it is |
+| `earn` | `true` | study earns the garden week (`state.so_far`); off: the calendar sets it. A garden that has earned nothing has week -1, and no plants |
 | `wilt` | `true` | plants wilt after missed days; off sends the page a thirst of 0 |
 | `season` | `"auto"` | the calendar's, `"auto-south"`, or one of the four |
 | `hour` | `null` | 0–24 holds the light at that hour (screenshots) |

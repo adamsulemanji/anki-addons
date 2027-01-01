@@ -1304,6 +1304,13 @@ describe('seasons and thirst', () => {
     expect(got.studied).toEqual(Array(10).fill(0));
     expect([got.half, got.few]).toEqual([2.5, 1]);
   });
+  test('a garden that has earned nothing is bare, and draws, waters and plays all the same', async () => {
+    await visit({ state: S({ week: -1, watered: 0, thirst: 10 }), kinds: 'strip,window' });
+    const got = await page.evaluate(() => [GH.strip.plan(-1).length, GH.sceneWet ? GH.sceneWet(-1, 0.5) : 0, GH.strip.wet(-1, 0.5), Garden.debug().items.map((i) => i.drawn > 0)]);
+    expect(got).toEqual([0, 0, 0, [true, true]]);
+    await set(S({ week: 0.1, watered: 0.3, event: { from: 0, to: 0.3, since: null } }));
+    expect((await debug()).items[0].event).toMatchObject({ from: 0, to: 0.3 });
+  });
   test('the page says it in words, and a wrong season is no season', async () => {
     await visit({ state: S() }); const c = page.locator('canvas[data-garden=strip]').first();
     const say = (o) => page.evaluate((s) => Garden.setState({ ...GARDEN_STATE, event: null, watered: 0, rain: true, ...s }), o).then(() => c.getAttribute('aria-label'));

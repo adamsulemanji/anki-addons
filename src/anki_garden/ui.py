@@ -106,6 +106,7 @@ class Session:
         self.folder = folder
         self.service = GardenService(folder)
         self.service.configure(ui.settings.start, ui.settings.end)
+        self.service.grow_by(ui.settings.earn, ui.settings.wilt)
         self.errors = shell.ErrorLog(folder)
         self.answers = self.counted = 0  # cards answered, and how many a refresh has seen
         self.refresher = shell.Coalescer(lambda: ui._start_refresh(self))
@@ -181,6 +182,7 @@ class GardenUI:
             self.log("reading the settings", ValueError(why))
         if self.session is not None:
             self.session.service.configure(self.settings.start, self.settings.end)
+            self.session.service.grow_by(self.settings.earn, self.settings.wilt)
 
     def _add_menu_item(self, label: str, action: Callable[[], Any]) -> None:
         item = QAction(label, self.mw)
@@ -666,6 +668,7 @@ class GardenUI:
                 session.service.can_bring_back,
                 self.package,
                 self.log,
+                session.service.grown,
             )
             self.mw.garbage_collect_on_dialog_finish(dialog)
             qconnect(dialog.finished, self._settings_closed)

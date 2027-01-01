@@ -10,8 +10,13 @@ Anki and the window is back. Changes take effect as soon as you press OK.
   Tools > Garden still opens the garden.
 - **show_sill**: `true` shows a windowsill with some of your plants below the cards while you
   review. The can waters it as you answer, and nothing else on it moves. `false` hides it.
+- **bloom**: `true` shows every flower all the time, and nothing wilts. What you have earned is kept
+  and goes on counting, so `false` brings your own garden back.
+- **earn**: `true` starts with a bare garden and lets your study earn the plants: the more of a
+  day's work you do, the more they grow. `false` lets them come with the calendar.
 - **wilt**: `true` lets plants wilt when you miss days that had reviews, and wither if you stay
-  away. Studying brings them back, and nothing they have grown is lost. `false` keeps them well.
+  away. Studying revives them. Once all have withered, each further missed day takes the newest
+  away (with `earn` on), and you can earn them again. `false` keeps them well.
 - **season**: what it looks like outside. `"auto"` follows the calendar, and `"auto-south"` does
   so for the southern half of the world. `"spring"`, `"summer"`, `"autumn"` or `"winter"` keeps
   it at that. The season also decides when it gets light and dark.
@@ -23,8 +28,9 @@ Anki and the window is back. Changes take effect as soon as you press OK.
 - **end**: the day your glasshouse is full, at least 14 days after the start, or `null` to
   let the garden choose. The settings window offers up to a year.
 
-The garden fills up in sixteen even steps between those two dates, however much you study: a
-step is a week in a season of sixteen weeks, and about 23 days in one of a year. Your
+The garden fills up in sixteen steps. With **earn** on, study earns them, and the garden is full on
+the end date if you do the whole day's work about six days a week. With it off they come evenly
+between the two dates: a step is a week in a season of sixteen weeks. Your
 reviews decide how it is doing: watered, golden, in the rain, or wilting.
 
 When the garden chooses, it starts on the day you install it and is full after sixteen weeks.

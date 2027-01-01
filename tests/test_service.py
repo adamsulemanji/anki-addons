@@ -739,3 +739,58 @@ class TestThirst:
             world.do(0)
         assert world.service.new_garden()["thirst"] == 0.0
         assert world.do(0)["thirst"] == 0.0
+
+
+class TestEarned:
+    @pytest.fixture(autouse=True)
+    def earned(self, world):
+        world.service.grow_by(True, True)
+
+    def test_bare_until_somebody_studies(self, world):
+        assert world.do(0)["week"] == world.service.cached_state()["week"] == -1
+        world.next_day()
+        assert world.do(0)["week"] == -1  # the calendar alone brings nothing
+        half = world.do(10)["week"]
+        assert 0 < half < world.do(20)["week"] == pytest.approx(2 * half)
+
+    def test_six_days_a_week_fill_it_by_the_end(self, world):
+        for n in range(112):
+            last = world.do(0 if n % 7 == 6 else 20)["week"]
+            world.next_day()
+        assert last > 15.5
+
+    def test_missed_days_cost_nothing_until_all_has_withered(self, world):
+        for _ in range(30):
+            world.do(20)
+            world.next_day()
+        weeks = []
+        for _ in range(18):
+            weeks.append(world.do(0)["week"])
+            world.next_day()
+        assert len(set(weeks[:11])) == 1
+        assert weeks[11] == pytest.approx(weeks[10] - 1) and weeks[-1] == -1
+        assert world.do(20)["week"] > 0  # and it can be earned again
+
+    def test_without_wilting_nothing_is_lost(self, world):
+        world.service.grow_by(True, False)
+        for _ in range(10):
+            world.do(20)
+            world.next_day()
+        before = world.do(0)["week"]
+        for _ in range(20):
+            world.next_day()
+            world.do(0)
+        assert world.service.cached_state()["week"] == before
+
+    def test_the_window_sees_the_first_plants_as_new(self, world):
+        s = world.do(20)
+        assert s["seen"]["week"] == -1 < s["week"]
+        world.service.window_seen(1, s["week"])
+        assert world.service.cached_state()["seen"]["week"] == s["week"]
+
+    def test_switching_back_to_the_calendar(self, world):
+        world.do(0)
+        for _ in range(10):
+            world.next_day()
+        world.service.grow_by(False, True)
+        assert world.do(0)["week"] == week(10)

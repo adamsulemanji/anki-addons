@@ -30,11 +30,11 @@ Two views, and a windowsill of the same plants under the cards while you review.
 
 1. Every visual traces to a real number; the review history is the source of truth, so
    phone reviews and missed days count honestly.
-2. The calendar grows the garden; study keeps it. Care counts from install day, and the past is
+2. Study grows the garden and keeps it; the end date sets the pace. Care counts from install day, and the past is
    never replayed.
 3. You cannot cram a garden: care caps daily.
 4. Neglect greys the sky, brings rain and lets plants wilt, then wither. Study brings them all back.
-   It never slows the garden or undoes growth.
+   After that the newest plants go, one missed day at a time, and can be earned again.
 5. No numbers or dashboards in the garden.
 6. The garden survives add-on reinstalls (its file lives in the profile folder).
 7. The add-on never writes to the collection, and uses no network.

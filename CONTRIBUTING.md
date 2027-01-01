@@ -21,7 +21,7 @@ show deck names or your user name.
 2. **It never uses the network.** No analytics, no update checks, no remote images or fonts in
    the add-on.
 3. **Neglect is never final.** Missed days bring grey skies, rain and wilting plants. Study always
-   brings every plant back, faster than it went, and growth is never undone.
+   revives what has withered, faster than it went, and what was lost can be earned again.
 4. **No numbers, streaks or pop-ups in the garden.**
 5. **No dependencies.** What ships is standard-library Python 3.9 and plain JavaScript, with no
    build step for the page.
@@ -41,7 +41,7 @@ bun run test:web                                        # page and art, in headl
 uv run --python 3.12 python tools/build_addon.py        # dist/anki-flower-garden.ankiaddon
 ```
 
-On a Mac with Anki installed, `tools/anki_run/run.sh all` runs the add-on through 36 scenarios
+On a Mac with Anki installed, `tools/anki_run/run.sh all` runs the add-on through 39 scenarios
 in a real Anki, on a throwaway profile. Quit your own Anki first. Its
 [README](tools/anki_run/README.md) explains the safety rules.
 

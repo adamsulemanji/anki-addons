@@ -106,7 +106,7 @@ class GardenFile:
             shown=_within(data.get("shown"), 1.0),
             event=_event(data.get("event")),
             seen_watered=_within(data.get("seen_watered"), 1.0),
-            seen_week=_within(data.get("seen_week"), float(GARDEN_WEEKS)),
+            seen_week=min(float(GARDEN_WEEKS), max(-1.0, number(data.get("seen_week")))),
         )
 
     @property

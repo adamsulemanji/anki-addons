@@ -330,6 +330,7 @@ QComboBox {{ background: {look.field}; color: {look.ink}; border: 1px solid {loo
   border-radius: 4px; padding: 5px 10px; min-height: 20px; }}
 QComboBox:hover {{ border-color: {look.muted}; }}
 QComboBox:focus {{ border-color: {look.accent}; }}
+QComboBox::drop-down {{ border: none; width: 26px; }}
 QComboBox QAbstractItemView {{ background: {look.card}; color: {look.ink};
   selection-background-color: {look.accent}; selection-color: {look.on_accent}; }}
 QCalendarWidget QWidget {{ background: {look.card}; color: {look.ink};

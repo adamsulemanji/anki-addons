@@ -12,7 +12,7 @@ concept in [brief.md](brief.md).
 uv run --python 3.12 --with pytest --with anki pytest     # engine, service, shell
 bun run test:web                                          # runtime and art, headless Chrome
 uv run --python 3.12 python tools/build_addon.py          # dist/anki-flower-garden.ankiaddon
-tools/anki_run/run.sh all                                 # 36 scenarios in a real Anki, throwaway profile
+tools/anki_run/run.sh all                                 # 39 scenarios in a real Anki, throwaway profile
 tools/anki_run/run.sh play                                # a week-9 garden to try by hand, throwaway profile
 ```
 
@@ -112,3 +112,5 @@ fauna · calendar seasons · sound · day-one script · congratulations screen �
 | 2026-12-31 | **Plants wilt** (replaces "neglect never kills"): missed days that had work add up to a thirst of at most 10, a full day of study takes 3 away, from the first answer on. Wilting starts at 2. Plants go in the reverse of the watering order, and one always holds out. Can be switched off |
 | 2026-12-31 | **Seasons**: by the calendar (either half of the world) or chosen. They change what is beyond the glass, the roof, the grass, rain to snow, and the hours of the light. Gold on glass still means caught up and nothing else |
 | 2026-12-31 | The strip holds its old level until every answer is counted, or a refresh in the middle of studying would split its one beat in two |
+| 2026-12-31 | **Study earns the garden** (replaces "the calendar sets the garden week", which is now a setting): a full day earns 16 / (0.85 × the days from start to end) of a week, a part of a day that part. It is worked out from the journal each time, so other dates change the pace of all of it |
+| 2026-12-31 | **Plants can be lost**: at a thirst of 10 each further missed day takes one garden week, newest plants first, down to a bare house |

@@ -721,6 +721,59 @@ def wilt():
     quiet("GardenWindow")
 
 
+def bare():
+    """Nothing is planted until somebody studies."""
+    yield from settled()
+    planted = "GH.strip.plan(GARDEN_STATE.week).length"
+    check("no plants at first", (yield (mw.web, planted)) == 0)
+    shot(mw, "deck")
+    menu("Garden").trigger()
+    yield from until(lambda: said("seen"))
+    yield 1500
+    shot(addon().window, "window")
+    addon().window.reject()
+    seen = len(REFRESHES)
+    yield from study(6)
+    shot(mw, "studying")
+    mw.moveToState("deckBrowser")
+    yield from refreshed(seen)
+    yield BEAT_MS + 1500
+    check("study earned the first", (yield (mw.web, planted)) > 0, journal()[-1])
+    shot(mw, "after-study")
+    yield from page_checks()
+    quiet("GardenWindow")
+
+
+def bloom():
+    """Every flower is shown, whatever was missed, and the garden itself goes on as it was."""
+    yield from settled()
+    line = journal()[-1]
+    check("much was missed and lost", line["thirst"] == 10 and line["grown"] < 10, line)
+    state = yield (mw.web, "JSON.stringify(GARDEN_STATE)")
+    check("and every flower is there", state["week"] == 16 and state["thirst"] == 0, state)
+    shot(mw, "deck")
+    menu("Garden").trigger()
+    yield from until(lambda: said("seen"))
+    yield 1500
+    shot(addon().window, "window")
+    check("the garden file keeps its own", garden_file()["seen_week"] <= line["grown"], garden_file())
+    yield from page_checks()
+    quiet("GardenWindow")
+
+
+def lost():
+    """Eighteen missed days: all withered, and the newest plants are gone."""
+    yield from settled()
+    line = journal()[-1]
+    best = max(r.get("grown", 0) for r in journal())
+    check("plants were lost, but not all", 0 < line["grown"] < best - 5, [best, line])
+    state = yield (mw.web, "JSON.stringify(GARDEN_STATE)")
+    check("the strip shows it", state["week"] == line["grown"] and state["thirst"] == 10, state)
+    shot(mw, "deck")
+    yield from page_checks()
+    quiet()
+
+
 def play_through(win, name: str):
     """Watch the open garden window play what it owes, to the end."""
     first = (yield from debug(win.web))["items"][0]
@@ -1917,7 +1970,7 @@ SCENARIOS = {
     "scale-ui": scaled,
     "background": background,
     "day-one": day_one, "partial": partial, "review-return": review_return,
-    "caught-up": caught_up, "wilt": wilt, "night": night, "evening": evening,
+    "caught-up": caught_up, "wilt": wilt, "bare": bare, "bloom": bloom, "lost": lost, "night": night, "evening": evening,
     "overcast": overcast, "rain": rain,
     "window": window, "window-grow": window_grow, "new-garden": new_garden,
     "sill": sill, "sill-gold": sill, "study-beside": study_beside, "reinstall": reinstall,

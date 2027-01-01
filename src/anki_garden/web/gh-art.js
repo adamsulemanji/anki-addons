@@ -2209,7 +2209,7 @@
   const planted = memo(function (week) { return ORDER.filter(function (i) { return stAt(i, week) >= 0; }); }, 60);
   /** How many pots are watered at a level. Any water at all shows in one pot; the last pot waits for 1. */
   function sceneWet(week, watered) {
-    const n = planted(week).length; return !given(watered) || watered >= 1 ? n : !(watered > 0) ? 0 : Math.min(n - 1, Math.max(1, Math.round(watered * n)));
+    const n = planted(week).length; return n < 1 ? 0 : !given(watered) || watered >= 1 ? n : !(watered > 0) ? 0 : Math.min(n - 1, Math.max(1, Math.round(watered * n)));
   }
 
   /* ================= growth: what changed since the window was last open =================

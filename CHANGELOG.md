@@ -5,7 +5,13 @@ What a user would notice, newest first. Versions match `human_version` in the ad
 ## Unreleased
 
 - Plants wilt when you miss days that had reviews, and wither if you stay away. Studying brings them
-  back, from the first cards on, and no growth is ever lost. A switch in the settings turns it off.
+  back, from the first cards on. Once all have withered, each further missed day takes the newest
+  away, and you can earn them again. A switch in the settings turns it off.
+- "Always in full bloom" in the settings shows every flower all the time. Your own progress goes on
+  underneath, and comes back when you switch it off.
+- The garden starts bare, and studying earns the plants. The end date sets the pace: full by then if
+  you do the day's work about six days a week. With "Earn plants by studying" off, they come with the
+  calendar as before.
 - Seasons: blossom, green trees, autumn leaves, or snow on the roof, by the calendar or as you
   choose. Rain falls as snow in winter, days are short in winter and long in summer.
 - A windowsill below the cards while you review: a low shelf with some of your plants. The can

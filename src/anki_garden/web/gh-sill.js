@@ -35,7 +35,7 @@
     L.slice().sort(function (a, b) { return b.x - a.x; }).forEach(function (q, k) { q.ord = k; }); // the can starts at its own end
     return (plans[week] = L);
   }
-  const wetCount = function (w, n) { return w >= 1 ? n : w <= 0 ? 0 : Math.min(n - 1, Math.max(1, Math.round(w * n))); };
+  const wetCount = function (w, n) { return n < 1 ? 0 : w >= 1 ? n : w <= 0 ? 0 : Math.min(n - 1, Math.max(1, Math.round(w * n))); };
 
   /* ================= the shelf ================= */
   function shelf(g, gold) {

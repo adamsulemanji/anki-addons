@@ -36,7 +36,7 @@ weeks go by, and it's in full bloom when you reach your date.
 
 You look after it by studying. Your reviews water the plants, and when you finish for the day,
 the whole glasshouse turns gold. If you miss a few days, plants begin to wilt, and after a
-long break most have withered. They are not gone, and nothing they have grown is lost. Come back, do some
+long break most have withered. Stay away longer still and the newest disappear. Come back, do some
 reviews, and carry on.
 
 <table>
@@ -116,7 +116,7 @@ garden.
 
 ## Set your dates
 
-A new garden takes sixteen weeks. Working toward an exam or a trip? Give it your own dates:
+A new garden starts bare, and your study earns the plants: about sixteen weeks for all of them. Working toward an exam or a trip? Give it your own dates:
 
 1. In Anki, choose Tools → Garden settings…
 2. Pick 16 weeks, 6 months or 1 year, or set your own start and end dates.

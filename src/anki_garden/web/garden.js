@@ -64,7 +64,7 @@
     const ev = s.event, seen = s.seen;
     return {
       day: s.day || null,
-      week: num(s.week) ? clamp(s.week, 0, 16) : 0,
+      week: num(s.week) ? clamp(s.week, -1, 16) : 0, // below 0: bare, nothing is earned yet
       watered: num(s.watered) ? clamp(s.watered, 0, 1) : 0,
       rain: !!s.rain,
       overcast: !!s.overcast,
@@ -139,7 +139,7 @@
 
   /** The picture in words, for a screen reader: how grown, how watered, and the sky, which a tooltip leaves to the eye. */
   _.label = function (s) {
-    const grown = s.week >= 16 ? 'in full bloom' : s.week >= 5 ? 'filling with flowers' : s.week >= 2 ? 'the first flowers are open' : s.week >= 0.3 ? 'the first plants are coming up' : 'seeds and empty pots';
+    const grown = s.week >= 16 ? 'in full bloom' : s.week >= 5 ? 'filling with flowers' : s.week >= 2 ? 'the first flowers are open' : s.week >= 0.3 ? 'the first plants are coming up' : s.week >= 0 ? 'seeds and empty pots' : 'empty pots, and nothing planted yet';
     const water = s.watered >= 1 ? 'watered, in golden light' : s.watered <= 0 ? 'thirsty' : 'watering';
     const sky = s.watered >= 1 ? '' : s.rain ? (s.season === 'winter' ? ', snow' : ', rain') + ' on the glass' : s.overcast ? ', a grey sky' : '';
     const left = window.GH && s.thirst ? window.GH.thirstLeft(s.thirst, s.watered) : 0, sick = left >= 2 ? window.GH.ailing(30, left) : null; // as poorly as the picture looks
