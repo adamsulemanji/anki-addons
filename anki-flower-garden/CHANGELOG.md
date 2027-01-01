@@ -27,6 +27,7 @@ What a user would notice, newest first. Versions match `human_version` in the ad
   back, from the first cards on. Once all have withered, each further missed day takes the newest
   away, and you can earn them again. A switch in the settings turns it off.
 - Every study session has a garden of its own. A switch keeps the one you arranged instead.
+- "How it works", a short guide in the corner of the settings.
 - "Revive all plants" in the settings: all are well again, and those that were lost come back.
 - "Always in full bloom" in the settings shows every flower all the time. Your own progress goes on
   underneath, and comes back when you switch it off.
