@@ -96,8 +96,9 @@
     const stand = { yard: kinds('yard'), tree: kinds('tree') }; GH.YARD.forEach(function (q, n) { c.decor[n] = stand[q.kind].pop().id; });
     change(c, 'A new garden. Click again for another.');
   });
+  const clear = button('tool', 'Clear', function () { const c = copy(); c.decor = {}; GH.PLACES.forEach(function (q, n) { c.spots[n] = NONE; }); change(c, 'All empty. Choose something, then click where it should go.'); });
   const usual = button('tool usual', 'Reset', function () { change({ spots: {}, pots: {}, decor: {} }, 'The usual flowers are back.'); });
-  [undo, mix, usual].forEach(function (b) { acts.appendChild(b); });
+  [undo, mix, clear, usual].forEach(function (b) { acts.appendChild(b); });
 
   const tiles = {};
   SHELVES.forEach(function (s) {
@@ -119,7 +120,7 @@
       b.setAttribute('aria-label', PLACES[n].where + ': ' + nameIn(n) + (potIn(n) && grows[n] !== NONE ? ', ' + potIn(n) + ' pot' : ''));
     });
     out.setAttribute('aria-pressed', String(!!tool && tool.plant === NONE)); glazes.forEach(function (b, k) { b.setAttribute('aria-pressed', String(!!tool && tool.pot === GH.GLAZES[k])); });
-    undo.disabled = !past.length; usual.disabled = !Object.keys(t.spots).length && !Object.keys(t.pots).length && !Object.keys(t.decor).length;
+    undo.disabled = !past.length; clear.disabled = grows.every(function (id) { return id === NONE; }); usual.disabled = !Object.keys(t.spots).length && !Object.keys(t.pots).length && !Object.keys(t.decor).length;
     if (!said.textContent) said.textContent = 'Choose something, then click where it should go. Or click a place first.';
     GH.choose(t.spots, t.pots, false, t.decor);
     { const v = house;
