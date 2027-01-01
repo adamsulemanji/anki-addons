@@ -143,6 +143,7 @@
     GH.strip.drawCan(g, now.can || REST);
     if (now.can) GH.strip.drawWater(g, now.can, now.t);
     visitor(g, now.L, done);
+    if (done >= 0 && GH.moments) GH.moments.party(g, f, { u: done, dur: FINISH, x0: 8 - M, x1: W - M - 8, h: H, petals: 46, flyers: [[M, 30, 60, -12, -M, 14, 6], [-M, 34, -40, -8, M, 10, 18]] });
     g.pop();
     const map = late[light]; // after dark it goes down its ramps with the rest of the garden
     if (map) for (let i = 0; i < g.d.length; i++) { const c = map.get(g.d[i]); if (c !== undefined) g.d[i] = c; }

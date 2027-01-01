@@ -2,6 +2,17 @@
 
 What a user would notice, newest first. Versions match `human_version` in the add-on's manifest.
 
+## 1.3.0 (2027-01-01)
+
+- When you finish for the day, a light runs over the glass, petals come down and butterflies cross the garden. The line of pots
+  under your cards gets petals and two more butterflies too.
+- After dark there are fireflies, and a moth at the lantern. In winter they stay away.
+- Now and then, something rare: a rainbow, geese, a hummingbird or a cat on the roof by day; an owl, a hedgehog or a
+  shooting star after dark. They come by themselves. There is nothing to collect and nothing to miss.
+- Each season hangs its own garland in the glasshouse: flags in spring, paper lanterns in summer, leaves in autumn and
+  small lights in winter. You see them at night as well.
+- Small peonies, daisies, poppies, lavender and morning glories look different at every step as they grow.
+
 ## 1.2.2 (2027-01-01)
 
 - Over the weeks: days you study only on your phone keep what they earned. Before, they dropped out after about a month.

@@ -84,7 +84,7 @@ Light is chosen by `GH.lightFor(hour, caughtUp)` (overview §4). Seven lights:
 - **Overcast**: the step before rain. By day the glass goes one step down to grey
   and the sun shafts go; nothing falls and nothing is wet. After dark it shows nothing.
   Rain wins over it, and so does gold.
-- After dark there are no bees, butterflies or birds, no dust and no glint. Water drops and
+- After dark there are no bees, butterflies or birds, no dust and no glint; fireflies, a moth, an owl and a hedgehog have the night (`gh-moments.js`). Water drops and
   condensation may still play.
 
 ## 3. Motion grammar
@@ -163,7 +163,7 @@ Every state reads through pose or shape as well as colour (the greyscale test):
 | Caught up | lantern lit, doors warm | gold |
 | Overcast | no sun shafts | cooler glass |
 | Rain | streaks, cloud, drops | glass a step below overcast |
-| Night | lantern, no visitors | dark ramps |
+| Night | lantern, fireflies | dark ramps |
 
 ### Growth over the term
 
@@ -215,6 +215,7 @@ All art is code in `src/anki_garden/web/`:
 | `gh-items.js` | decorations for the yard, trees behind the house, special pots, and their stages |
 | `gh-life.js` | bee, butterfly, ladybird, snail, bird, dust, glint, drops, condensation, petal, unfurl, and the scheduler |
 | `gh-strip.js` | the glasshouse from outside: building, doors, lantern, can, the semester order of pots, return beat, pointer response |
+| `gh-moments.js` | night life, rare moments, the garland of each season, the petals and butterflies of a finished day |
 | `gh-sill.js` | the windowsill: shelf, its order of pots, the can's way |
 | `garden.js` | the page runtime (no art) |
 

@@ -40,6 +40,7 @@ anki-flower-garden/
 │       ├── gh-art.js             # palette, plants, containers, interior, lights
 │       ├── gh-life.js            # creatures and small events
 │       ├── gh-strip.js           # the glasshouse from outside (deck-screen strip)
+│       ├── gh-moments.js         # night life, rare moments, garlands, the finish
 │       ├── gh-sill.js            # the windowsill under the cards
 │       └── garden.js             # page runtime: mount, loop, state, clock
 ├── tools/

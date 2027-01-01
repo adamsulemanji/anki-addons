@@ -756,10 +756,10 @@
     glory3: [[18, 17, 'GF', 13, 13], [16, 31, 'GF', 11, 27]],
     sdaisy3: [[7, 10, 'DH', 2, 5], [17, 6, 'DT', 12, 2]], spoppy3: [[11, 7, 'PH', 3, 0]],
   };
-  HEADS.glory4 = HEADS.glory3; HEADS.sdaisy4 = HEADS.sdaisy3; HEADS.spoppy4 = HEADS.spoppy3;
-  const DIM = { peony3: 'PEONY_BLOOM', peony4: 'PEONY_FLOURISH', speony3: 'PEONY_SMALL', speony4: 'PEONY_SMALL', poppy3: 'POPPY_BLOOM', poppy4: 'POPPY_FLOURISH', daisy3: 'DAISY_BLOOM', daisy4: 'DAISY_FLOURISH', glory3: 'GLORY_BLOOM', glory4: 'GLORY_BLOOM', sdaisy3: 'DAISY_SMALL', sdaisy4: 'DAISY_SMALL', spoppy3: 'POPPY_SMALL', spoppy4: 'POPPY_SMALL' };
+  HEADS.glory4 = [[24, 21, 'GF', 19, 17], [14, 6, 'GF', 9, 2]]; HEADS.sdaisy4 = [[7, 13, 'DH', 2, 8], [15, 5, 'DH', 10, 0]]; HEADS.spoppy4 = [[12, 7, 'PH', 4, 0]];
+  const DIM = { peony3: 'PEONY_BLOOM', peony4: 'PEONY_FLOURISH', speony3: 'PEONY_SMALL', speony4: 'PEONY_SBEST', poppy3: 'POPPY_BLOOM', poppy4: 'POPPY_FLOURISH', daisy3: 'DAISY_BLOOM', daisy4: 'DAISY_FLOURISH', glory3: 'GLORY_BLOOM', glory4: 'GLORY_BEST', sdaisy3: 'DAISY_SMALL', sdaisy4: 'DAISY_SBEST', spoppy3: 'POPPY_SMALL', spoppy4: 'POPPY_SBEST' };
   const STEMS = { poppy3: [[17, 44], [16, 28], [13, 14]], poppy4: [[21, 54], [19, 32], [15, 14]], daisy3: [[16, 36], [17, 22], [19, 11]], daisy4: [[20, 44], [21, 22], [21, 11]], spoppy3: [[13, 28], [12, 14]], sdaisy3: [[13, 24], [16, 11]] };
-  STEMS.spoppy4 = STEMS.spoppy3; STEMS.sdaisy4 = STEMS.sdaisy3;
+  STEMS.spoppy4 = [[15, 32], [12, 14]]; STEMS.sdaisy4 = [[15, 28], [15, 11]];
   const TIPS = { peony3: [[2, 35, 'PNL', 2, 29]], peony4: [[5, 46, 'PNL', 5, 40], [37, 46, 'PNL', 23, 40, 1]] }; // leaf tips a drop hangs from
   /** [height of the container, rows from its top to the soil line] for a pot glaze or a GH.CONT name. */
   function potOf(name, small) { const k = GH.CONT && GH.CONT[name]; return k && k.spr ? [k.spr.moist.h, k.seat === undefined ? 3 : k.seat, k.spr.moist.w] : [small ? 12 : 16, 3, small ? 13 : 19]; }

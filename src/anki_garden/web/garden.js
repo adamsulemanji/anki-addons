@@ -453,6 +453,7 @@
     const ms = _.dozeAfter(items.map(function (it) { return it.kind; }), window.GARDEN_DOZE_MS), late = performance.now() - touched - ms;
     if (!ms || late < 0 || items.some(function (it) { return acting(it, f); })) return false;
     return late >= DOZE_LATE || items.every(function (it) {
+      if (it.kind === 'strip' && artOf(it).passing && artOf(it).passing(f, optsFor(it))) return false;
       const from = it.kind === 'strip' && it.after ? it.after.since + artOf(it).EVENT : 0, min = window.GH.life ? window.GH.life.MIN : EMPTY;
       return (((f - from) % min) + min) % min < EMPTY;
     });

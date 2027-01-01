@@ -421,6 +421,8 @@
       const b = wetCount(st.watered, n); now.wetAt = function (q) { return q.ord < b ? 999 : -1; }; now.light = auto(st.watered); now.watered = st.watered;
     }
     now.rain = wet;
+    now.around = { light: now.light, season: st.season, rain: now.rain, still: now.still || !st.life, roof: !!(GH.decor && GH.decor[8]) }; // for gh-moments.js
+    now.party = GH.moments && st.life && ev && ev.wateredTo >= 1 && t >= EVENT && t < EVENT + GH.moments.DONE ? t - EVENT : -1; // the day is done: petals once the can is home
     now.grew = function (q) { return now.on || now.wetAt(q) < 0 || now.bad(q) ? -1 : grewAt(q, f, st); };
     const left = GH.thirstLeft(st.thirst, now.watered), sick = GH.ailing(n, left);
     now.bad = function (q) { return q.st < 1 ? 0 : GH.healthOf(q.ord, n, left); };
@@ -430,7 +432,7 @@
     now.open = h < 0 ? 0 : l >= 0 ? (l < 2 ? 1 : 0) : h < 3 ? 1 : 2; now.hop = h >= 1 && h < 5 && l < 0 ? 1 : 0;
     now.cue = null;
     if (GH.life && st.life && !on && !now.rain && !st.still) {
-      now.cue = ambient(ev ? f - ev.sinceTick - EVENT : f, sick.ill ? wellOnly(anchors(st), L, now) : anchors(st), now.light);
+      now.cue = ambient(ev ? f - ev.sinceTick - EVENT : f, sick.ill ? wellOnly(anchors(st), L, now) : anchors(st), now.light, !!GH.moments && GH.moments.onRoof(f, now.around));
       now.hold = now.cue.hold;
     }
     return now;
@@ -441,9 +443,9 @@
     return Object.assign({}, A, { flowers: A.flowers.filter(ok), rims: A.rims.filter(ok), drips: A.drips.filter(ok) });
   }
   /** The life layer's own cast, except that once in three minutes a bird on the ridge takes the place of the second glint. */
-  function ambient(f, A, light) {
+  function ambient(f, A, light, taken) {
     const loop = GH.life.MIN * 3, u = ((f % loop) + loop) % loop - GH.life.MIN - BIRD_AT;
-    if (light > 4 || u < 0 || u >= GH.life.MIN - BIRD_AT) return GH.life.ambient(f, A, { mode: 'strip', light: light });
+    if (taken || light > 4 || u < 0 || u >= GH.life.MIN - BIRD_AT) return GH.life.ambient(f, A, { mode: 'strip', light: light });
     const q = GH.life.bird(u, A.perches[0], A.bounds, {}); if (q.done) { q.behind = []; q.names = []; }
     q.bird = q.behind[0] || null; q.behind = []; return q;
   }
@@ -554,6 +556,7 @@
     room.rect(-OUT, SILL - 1, OUT - HX + 4, 1, C.wood3); room.rect(HX - 4, SILL - 1, OUT - HX + 4, 1, C.wood3);
     const layer = function (g, k) { L.forEach(function (q) { if (k.indexOf(q.layer) >= 0) stand(g, q, f, now); }); };
     const indoors = function (id) { return L.some(function (q) { return q.i === id && 'wa'.indexOf(q.layer) >= 0; }); };
+    if (GH.moments) GH.moments.inside(room, f, now.around);
     if (now.cue) { room.pop(); GH.life.paint(room, now.cue, 'behind'); room.push(M, 0); } // beads run on the glass, behind the plants
     props(room, 'w', st.week, L);
     layer(room, 'w');
@@ -562,6 +565,7 @@
     if (now.can && now.can.lay === 'r') drawWater(room, now.can, now.t);
     room.pop();
     if (now.cue) GH.life.applyNudges(room, now.cue.nudges.filter(function (n) { return indoors(n.plant); }));
+    if (GH.moments && !on(now)) { g.push(cx, 0); GH.moments.behind(g, f, now.around); g.pop(); }
     if (GH.yard) { g.push(cx, 0); GH.yard(g, 'tree', st.week, false, now.all, st.season); g.pop(); } // behind the house: only what rises above its roof is left
     // panes first, then brick and iron over them
     for (let y = 0; y < SILL; y++) for (let x = 0; x < W; x++) { const X = x0 + x; if (X >= 0 && X < g.w && inWing(x - M, y)) g.d[y * g.w + X] = room.d[y * W + x]; }
@@ -599,7 +603,9 @@
     if (now.rain && !late) fall(g, now.still ? 0 : f, x0);
     if (now.cue) { g.push(x0, 0); GH.life.applyNudges(g, now.cue.nudges.filter(function (n) { return !indoors(n.plant); })); GH.life.paint(g, now.cue, 'front'); if (now.cue.bird) birdOut(g, now.cue.bird); g.pop(); }
     if (late) { settleDark(g, x0, now.light); if (now.rain) fall(g, now.still ? 0 : f, x0, now.light === 6 ? [C.lav2, C.lav3, C.lav1] : [C.glass4, P, C.lav3]); }
+    if (GH.moments && !on(now)) { g.push(cx, 0); GH.moments.front(g, f, now.around, now.party); g.pop(); }
   }
+  const on = function (now) { return now.on; }; // the can is out: nobody else is
   /** The pointer at night: the doorway glass comes up to amber in two swaps. Never gold or cream: those mean caught up.
    *  By day and in the evening the pointer changes no light at all; the doors, the can and (by day) the lantern answer it. */
   const GLOW = [null, ['terra4', 'wood3', 'wood2'], ['terra4', 'terra4', 'wood3']];
@@ -653,6 +659,7 @@
   function busy(f, st) {
     st = state(st); const a = resolve(f, st), b = resolve(f + 1, st);
     if (a.on || b.on) return true;
+    if (GH.moments && GH.moments.busy(f, a.around, a.party, b.around)) return true;
     if (st.still) return a.open !== b.open || a.hop !== b.hop;
     if (a.rain || a.light !== b.light || a.open !== b.open || a.hop !== b.hop) return true;
     if (a.cue && (a.cue.names.length || b.cue.names.length || a.cue.bird || b.cue.bird)) return true;
@@ -666,7 +673,9 @@
     });
   }
   GH.grewAt = grewAt; GH.sparks = sparks;
-  GH.strip = { ambient: ambient, w: W, h: H, height: H, draw: draw, drawCan: drawCan, drawWater: drawWater, state: state, anchors: anchors, plan: plan, EVENT: EVENT, HOVER: HOVER, SLOTS: SLOTS,
+  /** Is somebody crossing the picture? */
+  const passing = function (f, st) { const now = resolve(f, st); return !!GH.moments && !now.on && GH.moments.passing(f, now.around, now.party); };
+  GH.strip = { passing: passing, isGlass: function (x, y) { return inWing(x, y) || inArch(x, y, 3) && y < 62; }, ambient: ambient, w: W, h: H, height: H, draw: draw, drawCan: drawCan, drawWater: drawWater, state: state, anchors: anchors, plan: plan, EVENT: EVENT, HOVER: HOVER, SLOTS: SLOTS,
     busy: busy, wet: function (week, watered) { return wetCount(watered, plan(week).length); } };
 
   /* ================= the dev board ================= */

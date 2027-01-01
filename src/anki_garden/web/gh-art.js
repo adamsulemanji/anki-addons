@@ -249,6 +249,14 @@
   const PEONY_SMALL = compose(25, 32, [
     ['stem', [[12, 28], [9, 12]], 1], ['stem', [[13, 28], [17, 9]], 1, 'c'], [PNC, 14, 3], [PNB, 3, 5], [PNL, 0, 18], [PNL, 10, 18, 'fk'], [PNL, 5, 19],
   ]);
+  /* the small one, before and after: buds alone, then a second flower and one more to come */
+  const PEONY_SBUD = compose(25, 28, [
+    ['stem', [[12, 24], [8, 11]], 1], ['stem', [[13, 24], [17, 14]], 1, 'c'], [PNC, 5, 6], [PNC, 14, 9, 'k'], [PNL, 0, 14], [PNL, 10, 14, 'fk'], [PNL, 5, 15],
+  ]);
+  const PEONY_SBEST = compose(29, 36, [
+    ['stem', [[14, 32], [8, 16]], 1], ['stem', [[15, 32], [21, 14]], 1, 'c'], ['stem', [[14, 32], [14, 6]], 1], [PNM, 1, 18], [PNM, 19, 18, 'fk'],
+    [PNC, 11, 0], [PNB, 16, 8, 'k'], [PNB, 2, 9], [PNL, 1, 22], [PNL, 13, 22, 'fk'], [PNL, 7, 23],
+  ]);
   const SPROUT = grid(`
     ..ee.......cc..
     .eddd....ccdcc.
@@ -343,6 +351,10 @@
   const DAISY_SMALL = compose(25, 28, [
     ['stem', [[12, 24], [8, 12]], 1], ['stem', [[13, 24], [17, 9]], 1, 'c'], [DLEAF, 4, 18], [DH, 2, 5], [DT, 12, 2], [DB, 17, 12],
   ]);
+  const DAISY_SBEST = compose(31, 32, [
+    ['stem', [[14, 28], [8, 14]], 1], ['stem', [[15, 28], [15, 6]], 1], ['stem', [[16, 28], [22, 14]], 1, 'c'], ['stem', [[14, 28], [5, 22]], 1, 'c'],
+    [DLEAF, 3, 22], [DLEAF, 11, 22, 'fk'], [DB, 3, 18], [DT, 19, 9, 'f'], [DH, 2, 8], [DH, 10, 0],
+  ]);
   const DAISY_BUD = compose(25, 24, [
     ['stem', [[11, 20], [8, 9]], 1], ['stem', [[12, 20], [14, 5]], 1], ['stem', [[13, 20], [18, 12]], 1, 'c'],
     [DLEAF, 4, 15], [DB, 6, 5], [DB, 12, 1], [grid(`.dc.\nedcb\n.cb.`), 17, 9],
@@ -413,6 +425,10 @@
   ]);
   const POPPY_SMALL = compose(27, 32, [
     ['stem', [[13, 28], [12, 12]], 1], ['stem', [[14, 28], [20, 16]], 1, 'c'], [PLEAF, 4, 20], [PH, 3, 0], [PB, 16, 13],
+  ]);
+
+  const POPPY_SBEST = compose(35, 36, [
+    ['stem', [[15, 32], [12, 13]], 1], ['stem', [[16, 32], [25, 19]], 1, 'c'], ['stem', [[15, 32], [6, 24]], 1, 'c'], [PLEAF, 2, 24], [PLEAF, 12, 24, 'k'], [PB, 1, 19], [PC, 18, 10], [PH, 4, 0],
   ]);
 
   /* ================= lavender ================= */
@@ -488,6 +504,11 @@
     [LS3, 3, 6], [LS2, 7, 1], [LS2, 14, 0], [LS3, 20, 4], [LMOUND, 3, 18],
   ]);
 
+  const LAV_SBEST = compose(33, 34, [
+    ['stem', [[16, 28], [3, 13]], 1, 'c'], ['stem', [[16, 28], [8, 10]], 1], ['stem', [[16, 28], [13, 8]], 1], ['stem', [[16, 28], [18, 8]], 1], ['stem', [[17, 28], [23, 9]], 1, 'c'], ['stem', [[17, 28], [28, 13]], 1, 'c'],
+    [LS3, 2, 9], [LS2, 6, 3], [LS1, 11, 0], [LS1, 17, 1], [LS2, 22, 4], [LS3, 27, 9], [LMOUND, 1, 22], [LMOUND, 11, 22, 'k'],
+  ]);
+
   /* ================= morning glory: the climber and trailer ================= */
   const GF = grid(`
     ...wvvvv...
@@ -542,6 +563,7 @@
     [GF, 11, 27], [GF, 13, 13], [GS, 4, 31], [GS, 21, 18], [GB, 13, 3], [GB, 24, 33],
   ]);
 
+  const GLORY_BEST = compose(33, 50, GLORY_BLOOM.src.items.slice(0, -3).concat([[GF, 2, 30], [GF, 19, 17], [GF, 9, 2], [GS, 22, 32], [GB, 25, 8]]));
   const GLORY_BUD = compose(33, 44, [
     ['stem', [[16, 1], [8, 40]], 1, 'g'], ['stem', [[17, 1], [24, 40]], 1, 'f'], ['stem', [[16, 0], [16, 40]], 1, 'h'],
     ['stem', [[12, 20], [21, 18]], 1, 'g'], ['stem', [[14, 40], [10, 32], [18, 28], [21, 24], [17, 20]], 1, 'b'],
@@ -821,12 +843,12 @@
     poppy: [PLANTED, SP2, frames(POPPY_BUD), frames(POPPY_BLOOM), frames(POPPY_FLOURISH)],
     daisy: [PLANTED, SP1, frames(DAISY_BUD), frames(DAISY_BLOOM), frames(DAISY_FLOURISH)],
     lav: [PLANTED, SP2, frames(LAV_BUD), frames(LAV_BLOOM), frames(LAV_FLOURISH)],
-    glory: [PLANTED, SP1, frames(GLORY_BUD), frames(GLORY_BLOOM), frames(GLORY_BLOOM)],
-    sdaisy: [SEED_S, SP1, frames(DAISY_BUD), frames(DAISY_SMALL), frames(DAISY_SMALL)],
-    spoppy: [SEED_S, SP2, frames(POPPY_BUD), frames(POPPY_SMALL), frames(POPPY_SMALL)],
-    slav: [SEED_S, SP2, frames(LAV_BUD), frames(LAV_SMALL), frames(LAV_SMALL)],
+    glory: [PLANTED, SP1, frames(GLORY_BUD), frames(GLORY_BLOOM), frames(GLORY_BEST)],
+    sdaisy: [SEED_S, SP1, frames(DAISY_BUD), frames(DAISY_SMALL), frames(DAISY_SBEST)],
+    spoppy: [SEED_S, SP2, frames(POPPY_BUD), frames(POPPY_SMALL), frames(POPPY_SBEST)],
+    slav: [SEED_S, SP2, frames(LAV_BUD), frames(LAV_SMALL), frames(LAV_SBEST)],
   };
-  SET.speony = [SEED_S, SP1, frames(PEONY_SMALL), frames(PEONY_SMALL), frames(PEONY_SMALL)];
+  SET.speony = [SEED_S, SP1, frames(PEONY_SBUD), frames(PEONY_SMALL), frames(PEONY_SBEST)];
   const FADE = { e: C.glass2, d: C.glass1, t: C.lav3, s: C.lav2, r: C.rose2, y: C.ochre };
   const wiltSpr = function (g) { return spr(g, FADE); };
   /* ================= a plant that has gone without =================
@@ -922,7 +944,7 @@
   }
   thirsty(SET.daisy[1], SPROUT, SPROUT_S);
   thirsty(SET.daisy[3], DAISY_BLOOM, DAISY_S); thirsty(SET.lav[3], LAV_BLOOM, LAV_S); thirsty(SET.poppy[4], POPPY_FLOURISH, POPPY_S);
-  const PEONIES = [[SET.peony[2], PEONY_BUD], [SET.peony[3], PEONY_BLOOM], [SET.speony[2], PEONY_SMALL], [SET.speony[3], PEONY_SMALL], [SET.speony[4], PEONY_SMALL]].concat(HEROF.map(function (set, n) { return [set, peonyHero(n)]; }));
+  const PEONIES = [[SET.peony[2], PEONY_BUD], [SET.peony[3], PEONY_BLOOM], [SET.speony[2], PEONY_SBUD], [SET.speony[3], PEONY_SMALL], [SET.speony[4], PEONY_SBEST]].concat(HEROF.map(function (set, n) { return [set, peonyHero(n)]; }));
   PEONIES.forEach(function (q) { thirsty(q[0], q[1], limp(q[1], [[PNL, PNL_S, 1], [PNM, PNM_S, 1]], 2)); });
   const TRAILS = [null, frames(TRAIL1), frames(TRAIL2), frames(TRAIL3)];
   const GLAZE = {
@@ -1540,17 +1562,17 @@
   // peony: the flowers nod one after another, from the top down
   idle(SET.peony[4], PEONY_FLOURISH, chain([9, 12, 13, 11, 14], NOD, 3));
   idle(SET.peony[3], PEONY_BLOOM, chain([5, 7, 6], NOD, 3));
-  idle(SET.speony[3], PEONY_SMALL, chain([2, 3], NOD, 3)); SET.speony[4] = SET.speony[3];
+  idle(SET.speony[3], PEONY_SMALL, chain([2, 3], NOD, 3)); idle(SET.speony[4], PEONY_SBEST, chain([5, 7, 6], NOD, 3));
   // daisies: a head bobs down, the next answers
   idle(SET.daisy[3], DAISY_BLOOM, [[{ 8: [0, 1] }, 3], [{ 6: [0, 1] }, 3], [{ 6: [0, 1], 7: [0, 1] }, 3], [{ 7: [0, 1] }, 3]]);
   idle(SET.daisy[4], DAISY_FLOURISH, [[{ 14: [0, 1] }, 3], [{ 11: [0, 1] }, 3], [{ 11: [0, 1], 12: [0, 1] }, 3], [{ 12: [0, 1], 10: [0, 1] }, 3], [{ 10: [0, 1] }, 3]]);
   idle(SET.sdaisy[3], DAISY_SMALL, [[{ 3: [0, 1] }, 4], [{ 4: [0, 1] }, 4], [{ 5: [0, 1] }, 3]]);
-  SET.sdaisy[4] = SET.sdaisy[3];
+  idle(SET.sdaisy[4], DAISY_SBEST, [[{ 9: [0, 1] }, 4], [{ 8: [0, 1] }, 4], [{ 7: [0, 1] }, 3]]);
   // lavender: spikes flick sideways one at a time, left to right
   const FL = [1, 0];
   idle(SET.lav[3], LAV_BLOOM, chain([7, 9, 10, 11, 8, 6], FL, 2));
   idle(SET.lav[4], LAV_FLOURISH, chain([9, 11, 13, 14, 12, 10, 8], FL, 2));
-  idle(SET.slav[3], LAV_SMALL, chain([4, 5, 6, 7], FL, 2)); SET.slav[4] = SET.slav[3];
+  idle(SET.slav[3], LAV_SMALL, chain([4, 5, 6, 7], FL, 2)); idle(SET.slav[4], LAV_SBEST, chain([6, 7, 8, 9, 10, 11], FL, 2));
   // poppies: the petal rim lifts and drops while the centre stays put
   const PHF = PH.map(function (r, y) { return y < 3 ? r.slice(1) + '.' : y > 11 ? '.' + r.slice(0, -1) : r; });
   const PHG = PH.map(function (r, y) { return y < 4 ? '.' + r.slice(0, -1) : r; });
@@ -1559,9 +1581,10 @@
   const partsOf = function (G, g) { const r = []; G.src.items.forEach(function (it, k) { if (it[0] === g) r.push(k); }); return r; };
   idle(SET.poppy[3], POPPY_BLOOM, flut(partsOf(POPPY_BLOOM, PH)[0], partsOf(POPPY_BLOOM, PC)[0]));
   idle(SET.poppy[4], POPPY_FLOURISH, flut(partsOf(POPPY_FLOURISH, PH)[1], partsOf(POPPY_FLOURISH, PC)[1]).concat(flut(partsOf(POPPY_FLOURISH, PH)[0], partsOf(POPPY_FLOURISH, PC)[0])));
-  idle(SET.spoppy[3], POPPY_SMALL, flut(partsOf(POPPY_SMALL, PH)[0], partsOf(POPPY_SMALL, PB)[0]).slice(0, 2).concat([[{}, 2]], flut(partsOf(POPPY_SMALL, PH)[0], 99).slice(0, 2))); SET.spoppy[4] = SET.spoppy[3];
+  idle(SET.spoppy[3], POPPY_SMALL, flut(partsOf(POPPY_SMALL, PH)[0], partsOf(POPPY_SMALL, PB)[0]).slice(0, 2).concat([[{}, 2]], flut(partsOf(POPPY_SMALL, PH)[0], 99).slice(0, 2)));
+  idle(SET.spoppy[4], POPPY_SBEST, flut(partsOf(POPPY_SBEST, PH)[0], partsOf(POPPY_SBEST, PC)[0]));
   // morning glory on its canes: leaves tremble up the vine
-  idle(SET.glory[3], GLORY_BLOOM, chain([7, 6, 9, 8, 10, 11], [0, 1], 2)); SET.glory[4] = SET.glory[3];
+  idle(SET.glory[3], GLORY_BLOOM, chain([7, 6, 9, 8, 10, 11], [0, 1], 2)); idle(SET.glory[4], GLORY_BEST, chain([7, 6, 9, 8, 10, 11], [0, 1], 2));
 
   const set5 = function (a) { return a.map(function (g) { return frames(g); }); };
   /* fuchsia, and the white one for the wicker basket */
@@ -2062,11 +2085,11 @@
     const gone = droop(compose(spent.w, spent.h, spent.items.map(function (it) { return it[0] === PNA ? [PNW, it[1] + 3, it[2] + 6, it[3]] : it[0] === PNB ? [PNW, it[1] + 1, it[2] + 4, it[3]] : it; })), { k: 0.55, out: 0.2, limp: pn, pad: 6 });
     SET.wilt = { rest: wiltSpr(bend(gone, [])), s1: wiltSpr(bend(gone, [[24, -1]])), s2: wiltSpr(bend(gone, [[24, -1]])) };
     const D = { k: 0.48, out: 0.12, limp: dl, pad: 5 }, P = { k: 0.46, out: 0.12, limp: pl, pad: 5 }, V = { k: 0.42, out: 0.22, limp: ll, pad: 5 };
-    [[SET.daisy[2], DAISY_BUD, D], [SET.daisy[3], DAISY_BLOOM, D], [SET.daisy[4], DAISY_FLOURISH, D], [SET.sdaisy[2], DAISY_BUD, D], [SET.sdaisy[3], DAISY_SMALL, D],
-      [SET.poppy[2], POPPY_BUD, P], [SET.poppy[3], POPPY_BLOOM, P], [SET.poppy[4], POPPY_FLOURISH, P], [SET.spoppy[2], POPPY_BUD, P], [SET.spoppy[3], POPPY_SMALL, P],
-      [SET.lav[2], LAV_BUD, V], [SET.lav[3], LAV_BLOOM, V], [SET.lav[4], LAV_FLOURISH, V], [SET.slav[2], LAV_BUD, V], [SET.slav[3], LAV_SMALL, V]].forEach(function (q) { arch2(q[0], q[1], q[2]); });
+    [[SET.daisy[2], DAISY_BUD, D], [SET.daisy[3], DAISY_BLOOM, D], [SET.daisy[4], DAISY_FLOURISH, D], [SET.sdaisy[2], DAISY_BUD, D], [SET.sdaisy[3], DAISY_SMALL, D], [SET.sdaisy[4], DAISY_SBEST, D],
+      [SET.poppy[2], POPPY_BUD, P], [SET.poppy[3], POPPY_BLOOM, P], [SET.poppy[4], POPPY_FLOURISH, P], [SET.spoppy[2], POPPY_BUD, P], [SET.spoppy[3], POPPY_SMALL, P], [SET.spoppy[4], POPPY_SBEST, P],
+      [SET.lav[2], LAV_BUD, V], [SET.lav[3], LAV_BLOOM, V], [SET.lav[4], LAV_FLOURISH, V], [SET.slav[2], LAV_BUD, V], [SET.slav[3], LAV_SMALL, V], [SET.slav[4], LAV_SBEST, V]].forEach(function (q) { arch2(q[0], q[1], q[2]); });
     // tied to canes and strings these cannot fall: leaves hang, flowers furl or drop
-    [[SET.glory[2], GLORY_BUD], [SET.glory[3], GLORY_BLOOM]].forEach(function (q) { const G = q[1], s = G.src; dryAs(q[0], compose(s.w, s.h, s.items.map(function (it) { return it[0] === 'stem' ? it : it[0] === GF ? [GH1, it[1] + 3, it[2] + 5, it[3]] : it[0] === GS ? [GB, it[1] + 3, it[2] + 5, it[3]] : it[0] === HL ? [HLIMP, it[1], it[2] + 2, it[3]] : it[0] === HM ? [HMLIMP, it[1], it[2] + 2, it[3]] : [it[0], it[1], it[2] + 2, it[3]]; }))); });
+    [[SET.glory[2], GLORY_BUD], [SET.glory[3], GLORY_BLOOM], [SET.glory[4], GLORY_BEST]].forEach(function (q) { const G = q[1], s = G.src; dryAs(q[0], compose(s.w, s.h, s.items.map(function (it) { return it[0] === 'stem' ? it : it[0] === GF ? [GH1, it[1] + 3, it[2] + 5, it[3]] : it[0] === GS ? [GB, it[1] + 3, it[2] + 5, it[3]] : it[0] === HL ? [HLIMP, it[1], it[2] + 2, it[3]] : it[0] === HM ? [HMLIMP, it[1], it[2] + 2, it[3]] : [it[0], it[1], it[2] + 2, it[3]]; }))); });
     [1, 2, 3, 4].forEach(function (n) {
       dryAs(SET.pea[n], limp(PEAS[n], [[PLA, PLIMP, 3], [PLB, PLIMP, 3], [CURL, CURL, 6]], 5));
       dryAs(SET.lemon[n], limp(LEMS[n], [[LEA, LELIMP, 3], [LED, LELIMP, 4], [LEB, LELIMP, 2], [PLB, PLIMP, 2], [LCORE, LCORE, 3]], 6));
@@ -2775,7 +2798,7 @@
   };
   const SIZE = { w: W, h: H };
   /* Everything above, exported for the strip, the life layer and the mockup page. Add names; never rename or remove one. */
-  window.GH = { SUN: SUN, SEASONS: Object.keys(SEASONS), flakes: flakes, thirstLeft: thirstLeft, ailing: ailing, healthOf: healthOf, ail: ail, AILS: AILS, C: C, L: L, DRY: DRY, WET: WET, grid: grid, DARKER: DARKER, compose: compose, spr: spr, bend: bend, POT: POT, LFB: LFB, PNA: PNA, PNB: PNB, PNC: PNC, PNO1: PNO1, PNO2: PNO2, PNW: PNW, PNL: PNL, PNM: PNM, PNL_S: PNL_S, PNM_S: PNM_S, PEONY_BLOOM: PEONY_BLOOM, PEONY_FLOURISH: PEONY_FLOURISH, PEONY_BUD: PEONY_BUD, SPROUT: SPROUT, SPROUT2: SPROUT2, MOUND: MOUND, MARKER: MARKER, DH: DH, DT: DT, DB: DB, DLEAF: DLEAF, DAISY_BLOOM: DAISY_BLOOM, DAISY_FLOURISH: DAISY_FLOURISH, DAISY_SMALL: DAISY_SMALL, DAISY_BUD: DAISY_BUD, PH: PH, PC: PC, PB: PB, PLEAF: PLEAF, POPPY_BLOOM: POPPY_BLOOM, POPPY_FLOURISH: POPPY_FLOURISH, POPPY_BUD: POPPY_BUD, POPPY_SMALL: POPPY_SMALL, LS1: LS1, LS2: LS2, LS3: LS3, LMOUND: LMOUND, LAV_BLOOM: LAV_BLOOM, LAV_FLOURISH: LAV_FLOURISH, LAV_BUD: LAV_BUD, LAV_SMALL: LAV_SMALL, GF: GF, GS: GS, GB: GB, HL: HL, HM: HM, GLORY_BLOOM: GLORY_BLOOM, GLORY_BUD: GLORY_BUD, BASKET: BASKET, TRAIL1: TRAIL1, TRAIL2: TRAIL2, TRAIL3: TRAIL3, POTS: POTS, EMPTY: EMPTY, TRAY: TRAY, PACKET: PACKET, SACK: SACK, CRATE: CRATE, BULBS: BULBS, TROWEL: TROWEL, TAG0: TAG0, TAG1: TAG1, CAN: CAN, CAN1: CAN1, CAN2: CAN2, CANS: CANS, WEED: WEED, TUFT: TUFT, LITTER: LITTER, FLY: FLY, cut: cut, frames: frames, peonyHero: peonyHero, HEROF: HEROF, PLANTED: PLANTED, SP1: SP1, SEED_S: SEED_S, SET: SET, PEONY_SMALL: PEONY_SMALL, FADE: FADE, wiltSpr: wiltSpr, SPARK: SPARK, DLEAF_S: DLEAF_S, PLEAF_S: PLEAF_S, LMOUND_S: LMOUND_S, SPROUT_S: SPROUT_S, DAISY_S: DAISY_S, LAV_S: LAV_S, POPPY_S: POPPY_S, thirsty: thirsty, TRAILS: TRAILS, GLAZE: GLAZE, potSet: potSet, POTB: POTB, S: S, W: W, GOLDEN: GOLDEN, ROSY: ROSY, MIDLIGHT: MIDLIGHT, RAIN: RAIN, garden: garden, shaft: shaft, arch: arch, bar: bar, plank: plank, bracket: bracket, bake: bake, BG: BG, SLOTS: SLOTS, HERO: HERO, stageOf: stageOf, stageAt: stageAt, LOOP: LOOP, swayFrame: swayFrame, potted: potted, dropOnGlass: dropOnGlass, butterfly: butterfly, rain: rain, cloud: cloud, RAINING: RAINING, canAt: canAt, scene: scene, FLYPATH: FLYPATH, hero: hero, TL: TL, RIDE: RIDE, ROUND: ROUND, tipOf: tipOf, TIP2: TIP2, RIM: RIM, CANT: CANT, WT: WT, HEROW: HEROW, lightAt: lightAt, watering: watering, studies: studies, study: study, label: label, growth: growth, species: species, states: states, sill: sill, rainDay: rainDay, ROLES: ROLES, SIZE: SIZE, SP2: SP2, POTSM: POTSM, recol: recol, tweak: tweak, FUA: FUA, FUB: FUB, FUS: FUS, FUD: FUD, FLA: FLA, FLB: FLB, FLC: FLC, FLIMP: FLIMP, FUCH_SPROUT: FUCH_SPROUT, FUCH_BUD: FUCH_BUD, FUCH_BLOOM: FUCH_BLOOM, FUCH_FLOURISH: FUCH_FLOURISH, VF: VF, VT: VT, VB: VB, VPALE: VPALE, VF2: VF2, VT2: VT2, VB2: VB2, VLA: VLA, VLB: VLB, VLIMP: VLIMP, VIO_SPROUT: VIO_SPROUT, VIO_BUD: VIO_BUD, VIO_BLOOM: VIO_BLOOM, VIO_FLOURISH: VIO_FLOURISH, PEA: PEA, PEB: PEB, PEC: PEC, PEALILAC: PEALILAC, PEAWHITE: PEAWHITE, PEA2: PEA2, PEB2: PEB2, PEA3: PEA3, PEB3: PEB3, PEC2: PEC2, PLA: PLA, PLB: PLB, CURL: CURL, PLIMP: PLIMP, PEA_SPROUT: PEA_SPROUT, PEA_BUD: PEA_BUD, PEA_BLOOM: PEA_BLOOM, PEA_FLOURISH: PEA_FLOURISH, LEA: LEA, LEB: LEB, LED: LED, LEMON: LEMON, LEMON2: LEMON2, LGREEN: LGREEN, LBL: LBL, LBB: LBB, LELIMP: LELIMP, TRUNK: TRUNK, LCORE: LCORE, LEM_SPROUT: LEM_SPROUT, LEM_BUD: LEM_BUD, LEM_BLOOM: LEM_BLOOM, LEM_FLOURISH: LEM_FLOURISH, MOSSB: MOSSB, MOSS: MOSS, ROPES: ROPES, RINGARM: RINGARM, CUP: CUP, JUG: JUG, DOME: DOME, ZINC: ZINC, TUB: TUB, soils: soils, ROPEPOT: ROPEPOT, CONT: CONT, TRO_SPROUT: TRO_SPROUT, TRO_BUD: TRO_BUD, TRO_BLOOM: TRO_BLOOM, TRO_FLOURISH: TRO_FLOURISH, limp: limp, idle: idle, chain: chain, low: low, P1: P1, NOD: NOD, FL: FL, PHF: PHF, PHG: PHG, PCF: PCF, flut: flut, partsOf: partsOf, set5: set5, FWHITE: FWHITE, tint: tint, FPARTS: FPARTS, FUCHS: FUCHS, bells: bells, VLS: VLS, faces: faces, VIOS: VIOS, TROS: TROS, PEAS: PEAS, LEMS: LEMS, at: at, mv: mv, PEND: PEND, MOSS_S: MOSS_S, WICK_S: WICK_S, FUCH_MINI: FUCH_MINI, TRAIL_MINI: TRAIL_MINI, MINI: MINI, H: H, OY: OY, BENCH: BENCH, STEP: STEP, SH1: SH1, SH2: SH2, FLOOR: FLOOR, RAIL_Y: RAIL_Y, RAIL: RAIL, TRAILBUD: TRAILBUD, GH1: GH1, redraw: redraw, IDLE: IDLE, phase: phase, idleFrame: idleFrame, banded: banded, STILL: STILL, swingAt: swingAt, hung: hung, VISIT: VISIT, anchorCache: anchorCache, anchors: anchors, GAP: GAP, UPS: UPS, PARK: PARK, GOLD: GOLD, MORNING: MORNING, NEXT: NEXT, DAWN: DAWN, arcOf: arcOf, pour: pour, SPLASH: SPLASH, DRIPS: DRIPS, drips: drips, PUSH: PUSH, nightMap: nightMap, DUSK: DUSK, NIGHT: NIGHT, GROW: GROW, growOff: growOff, growthMoment: growthMoment, wallStudy: wallStudy, TIDY: TIDY, contSheet: contSheet, STG: STG, stageSheet: stageSheet };
+  window.GH = { SUN: SUN, SEASONS: Object.keys(SEASONS), flakes: flakes, thirstLeft: thirstLeft, ailing: ailing, healthOf: healthOf, ail: ail, AILS: AILS, C: C, L: L, DRY: DRY, WET: WET, grid: grid, DARKER: DARKER, compose: compose, spr: spr, bend: bend, POT: POT, LFB: LFB, PNA: PNA, PNB: PNB, PNC: PNC, PNO1: PNO1, PNO2: PNO2, PNW: PNW, PNL: PNL, PNM: PNM, PNL_S: PNL_S, PNM_S: PNM_S, PEONY_BLOOM: PEONY_BLOOM, PEONY_FLOURISH: PEONY_FLOURISH, PEONY_BUD: PEONY_BUD, PEONY_SMALL: PEONY_SMALL, PEONY_SBUD: PEONY_SBUD, PEONY_SBEST: PEONY_SBEST, DAISY_SBEST: DAISY_SBEST, POPPY_SBEST: POPPY_SBEST, LAV_SBEST: LAV_SBEST, GLORY_BEST: GLORY_BEST, SPROUT: SPROUT, SPROUT2: SPROUT2, MOUND: MOUND, MARKER: MARKER, DH: DH, DT: DT, DB: DB, DLEAF: DLEAF, DAISY_BLOOM: DAISY_BLOOM, DAISY_FLOURISH: DAISY_FLOURISH, DAISY_SMALL: DAISY_SMALL, DAISY_BUD: DAISY_BUD, PH: PH, PC: PC, PB: PB, PLEAF: PLEAF, POPPY_BLOOM: POPPY_BLOOM, POPPY_FLOURISH: POPPY_FLOURISH, POPPY_BUD: POPPY_BUD, POPPY_SMALL: POPPY_SMALL, LS1: LS1, LS2: LS2, LS3: LS3, LMOUND: LMOUND, LAV_BLOOM: LAV_BLOOM, LAV_FLOURISH: LAV_FLOURISH, LAV_BUD: LAV_BUD, LAV_SMALL: LAV_SMALL, GF: GF, GS: GS, GB: GB, HL: HL, HM: HM, GLORY_BLOOM: GLORY_BLOOM, GLORY_BUD: GLORY_BUD, BASKET: BASKET, TRAIL1: TRAIL1, TRAIL2: TRAIL2, TRAIL3: TRAIL3, POTS: POTS, EMPTY: EMPTY, TRAY: TRAY, PACKET: PACKET, SACK: SACK, CRATE: CRATE, BULBS: BULBS, TROWEL: TROWEL, TAG0: TAG0, TAG1: TAG1, CAN: CAN, CAN1: CAN1, CAN2: CAN2, CANS: CANS, WEED: WEED, TUFT: TUFT, LITTER: LITTER, FLY: FLY, cut: cut, frames: frames, peonyHero: peonyHero, HEROF: HEROF, PLANTED: PLANTED, SP1: SP1, SEED_S: SEED_S, SET: SET, PEONY_SMALL: PEONY_SMALL, FADE: FADE, wiltSpr: wiltSpr, SPARK: SPARK, DLEAF_S: DLEAF_S, PLEAF_S: PLEAF_S, LMOUND_S: LMOUND_S, SPROUT_S: SPROUT_S, DAISY_S: DAISY_S, LAV_S: LAV_S, POPPY_S: POPPY_S, thirsty: thirsty, TRAILS: TRAILS, GLAZE: GLAZE, potSet: potSet, POTB: POTB, S: S, W: W, GOLDEN: GOLDEN, ROSY: ROSY, MIDLIGHT: MIDLIGHT, RAIN: RAIN, garden: garden, shaft: shaft, arch: arch, bar: bar, plank: plank, bracket: bracket, bake: bake, BG: BG, SLOTS: SLOTS, HERO: HERO, stageOf: stageOf, stageAt: stageAt, LOOP: LOOP, swayFrame: swayFrame, potted: potted, dropOnGlass: dropOnGlass, butterfly: butterfly, rain: rain, cloud: cloud, RAINING: RAINING, canAt: canAt, scene: scene, FLYPATH: FLYPATH, hero: hero, TL: TL, RIDE: RIDE, ROUND: ROUND, tipOf: tipOf, TIP2: TIP2, RIM: RIM, CANT: CANT, WT: WT, HEROW: HEROW, lightAt: lightAt, watering: watering, studies: studies, study: study, label: label, growth: growth, species: species, states: states, sill: sill, rainDay: rainDay, ROLES: ROLES, SIZE: SIZE, SP2: SP2, POTSM: POTSM, recol: recol, tweak: tweak, FUA: FUA, FUB: FUB, FUS: FUS, FUD: FUD, FLA: FLA, FLB: FLB, FLC: FLC, FLIMP: FLIMP, FUCH_SPROUT: FUCH_SPROUT, FUCH_BUD: FUCH_BUD, FUCH_BLOOM: FUCH_BLOOM, FUCH_FLOURISH: FUCH_FLOURISH, VF: VF, VT: VT, VB: VB, VPALE: VPALE, VF2: VF2, VT2: VT2, VB2: VB2, VLA: VLA, VLB: VLB, VLIMP: VLIMP, VIO_SPROUT: VIO_SPROUT, VIO_BUD: VIO_BUD, VIO_BLOOM: VIO_BLOOM, VIO_FLOURISH: VIO_FLOURISH, PEA: PEA, PEB: PEB, PEC: PEC, PEALILAC: PEALILAC, PEAWHITE: PEAWHITE, PEA2: PEA2, PEB2: PEB2, PEA3: PEA3, PEB3: PEB3, PEC2: PEC2, PLA: PLA, PLB: PLB, CURL: CURL, PLIMP: PLIMP, PEA_SPROUT: PEA_SPROUT, PEA_BUD: PEA_BUD, PEA_BLOOM: PEA_BLOOM, PEA_FLOURISH: PEA_FLOURISH, LEA: LEA, LEB: LEB, LED: LED, LEMON: LEMON, LEMON2: LEMON2, LGREEN: LGREEN, LBL: LBL, LBB: LBB, LELIMP: LELIMP, TRUNK: TRUNK, LCORE: LCORE, LEM_SPROUT: LEM_SPROUT, LEM_BUD: LEM_BUD, LEM_BLOOM: LEM_BLOOM, LEM_FLOURISH: LEM_FLOURISH, MOSSB: MOSSB, MOSS: MOSS, ROPES: ROPES, RINGARM: RINGARM, CUP: CUP, JUG: JUG, DOME: DOME, ZINC: ZINC, TUB: TUB, soils: soils, ROPEPOT: ROPEPOT, CONT: CONT, TRO_SPROUT: TRO_SPROUT, TRO_BUD: TRO_BUD, TRO_BLOOM: TRO_BLOOM, TRO_FLOURISH: TRO_FLOURISH, limp: limp, idle: idle, chain: chain, low: low, P1: P1, NOD: NOD, FL: FL, PHF: PHF, PHG: PHG, PCF: PCF, flut: flut, partsOf: partsOf, set5: set5, FWHITE: FWHITE, tint: tint, FPARTS: FPARTS, FUCHS: FUCHS, bells: bells, VLS: VLS, faces: faces, VIOS: VIOS, TROS: TROS, PEAS: PEAS, LEMS: LEMS, at: at, mv: mv, PEND: PEND, MOSS_S: MOSS_S, WICK_S: WICK_S, FUCH_MINI: FUCH_MINI, TRAIL_MINI: TRAIL_MINI, MINI: MINI, H: H, OY: OY, BENCH: BENCH, STEP: STEP, SH1: SH1, SH2: SH2, FLOOR: FLOOR, RAIL_Y: RAIL_Y, RAIL: RAIL, TRAILBUD: TRAILBUD, GH1: GH1, redraw: redraw, IDLE: IDLE, phase: phase, idleFrame: idleFrame, banded: banded, STILL: STILL, swingAt: swingAt, hung: hung, VISIT: VISIT, anchorCache: anchorCache, anchors: anchors, GAP: GAP, UPS: UPS, PARK: PARK, GOLD: GOLD, MORNING: MORNING, NEXT: NEXT, DAWN: DAWN, arcOf: arcOf, pour: pour, SPLASH: SPLASH, DRIPS: DRIPS, drips: drips, PUSH: PUSH, nightMap: nightMap, DUSK: DUSK, NIGHT: NIGHT, GROW: GROW, growOff: growOff, growthMoment: growthMoment, wallStudy: wallStudy, TIDY: TIDY, contSheet: contSheet, STG: STG, stageSheet: stageSheet };
   Object.assign(window.GH, { CACHES: [anchorCache], seatOf: seatOf, LIGHT: LIGHT, lightFor: lightFor, TURN: TURN, turnToGold: turnToGold, sceneBusy: sceneBusy, lightOf: lightOf, ramp: ramp, THINGS: THINGS, GLASS: GLASS, STREAK: STREAK, asMap: asMap,
     ORDER: ORDER, sceneWet: sceneWet, sceneEventLength: sceneEventLength, sceneGrowLength: sceneGrowLength, sceneSequence: sceneSequence, SCENE_TAIL: SCENE_TAIL, sceneHit: sceneHit });
 

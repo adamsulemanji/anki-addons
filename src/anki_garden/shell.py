@@ -28,7 +28,7 @@ from .term import (
 )
 
 # Load order matters: garden.js runs the page and needs all the others.
-SCRIPTS = ("px.js", "gh-art.js", "gh-flora.js", "gh-life.js", "gh-items.js", "gh-strip.js", "gh-plants.js", "garden.js")
+SCRIPTS = ("px.js", "gh-art.js", "gh-flora.js", "gh-life.js", "gh-items.js", "gh-strip.js", "gh-moments.js", "gh-plants.js", "garden.js")
 SILL_SCRIPTS = SCRIPTS[:-2] + ("gh-sill.js",) + SCRIPTS[-2:]
 STRIP_SCRIPTS = SCRIPTS + ("next.js",)
 SHOP_SCRIPTS = SCRIPTS[:-1] + ("shop.js",)

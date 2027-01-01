@@ -943,6 +943,7 @@ describe('dozing: nobody has touched the page for a while', () => {
   test('it settles on an empty stage: no visitor is left standing', async () => {
     for (const [kinds, start] of [['strip', 250], ['strip', 565], ['window', 190], ['window', 450]]) {
       await visit({ state: plain(), kinds, doze: 1000 }, { clock: new Date(+NOON + start * 250 / 3) }); // in the middle of a visit
+      await page.evaluate(() => { GH.moments.at = () => null; }); // a cat on the roof may stay: see moments.test.js
       await run(24); expect(await dozing()).toBe(false);
       await run(MIN); expect(await dozing()).toBe(true);
       const { left } = await page.evaluate((kinds) => { // the stopped picture, against the same tick with nobody about. The snail lives there
@@ -1591,7 +1592,7 @@ describe('the line under the glasshouse', () => {
   test('it is there when the script runs in the head, as Anki has it', async () => {
     await visit({ state: S({ animate: false }) });
     const html = await page.evaluate(async (s) => {
-      const names = ['px.js', 'gh-art.js', 'gh-flora.js', 'gh-life.js', 'gh-items.js', 'gh-strip.js', 'gh-plants.js', 'garden.js', 'next.js'], f = document.createElement('iframe');
+      const names = ['px.js', 'gh-art.js', 'gh-flora.js', 'gh-life.js', 'gh-items.js', 'gh-strip.js', 'gh-moments.js', 'gh-plants.js', 'garden.js', 'next.js'], f = document.createElement('iframe');
       f.srcdoc = '<head><script>window.GARDEN_STATE=' + JSON.stringify(s) + '<' + '/script>' + names.map((n) => '<script src="/web/' + n + '"><' + '/script>').join('') + '</head><body><canvas data-garden="strip"></canvas><div id="garden-next"></div></body>';
       await new Promise((done) => { f.onload = done; document.body.append(f); }); return f.contentDocument.getElementById('garden-next').textContent;
     }, S({ week: -1, watered: 0, animate: false }));
