@@ -23,7 +23,7 @@ Click the glasshouse to arrange it. Everything is free and there from the start:
 **Good to know**
 
 - It never changes your cards, your reviews or your schedule. It only reads them.
-- It never goes online. No account, no tracking.
+- It does not go online. No account, no tracking. Anki itself brings you new versions.
 - Anki 23.10 or later on a computer. Add-ons do not run in Anki's phone apps, but reviews from your phone count after a sync.
 - Restart Anki after installing.
 - It cannot run together with Anki Flower Garden. Delete one of them in Tools > Add-ons. Your garden is kept.

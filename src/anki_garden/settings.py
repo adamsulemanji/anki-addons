@@ -16,7 +16,7 @@ There are two pages: the settings, and the flower shop, which is a web page
 from __future__ import annotations
 
 from datetime import date as _date, datetime
-from typing import Any, Callable, Tuple
+from typing import Any, Callable, Optional, Tuple
 
 from aqt import gui_hooks
 from aqt.qt import (
@@ -38,10 +38,10 @@ from aqt.qt import (
     qconnect,
 )
 from aqt.theme import theme_manager
-from aqt.utils import disable_help_button
+from aqt.utils import disable_help_button, openLink
 from aqt.webview import AnkiWebView
 
-from . import shell
+from . import shell, updates
 from .shell import Settings, TermForm
 from .term import Term
 from .widgets import DAY, NIGHT, Choice, DateField, HourSlider, SeasonBar, Switch, sheet, smaller
@@ -96,7 +96,9 @@ class SettingsDialog(QDialog):
     there only while ``can_bring_back`` says that there is one.
     ``log``: is told what went wrong with the picture. ``grown``: asks for the step
     that study has earned. ``revive``: called by "Revive all plants".
-    ``playing``: the random garden of this study session, if there is one."""
+    ``playing``: the random garden of this study session, if there is one.
+    ``ask_version``: looks for a newer version and calls back with it, "" or None when
+    nobody answered. Without it there is no switch for that."""
 
     def __init__(
         self,
@@ -112,6 +114,7 @@ class SettingsDialog(QDialog):
         grown: Callable[[], float],
         revive: Callable[["SettingsDialog"], None],
         playing: Optional[dict] = None,
+        ask_version: Optional[Callable[[Callable[[Optional[str]], None]], None]] = None,
     ) -> None:
         super().__init__(parent)
         self._before = settings
@@ -121,7 +124,7 @@ class SettingsDialog(QDialog):
         self._showing = False  # the fields are being set, not edited
         self._package = package
         self._flowers = {key: getattr(settings, key) for key in (*shell.PLACED, "paint", "saved")}
-        self._playing = playing
+        self._playing, self._ask_version, self._closed = playing, ask_version, False
         self.web: Any = None
         self.shop: Any = None  # the flower shop's page
         disable_help_button(self)
@@ -177,10 +180,13 @@ class SettingsDialog(QDialog):
             "Hold the light at one hour", "", look
         )
         self.hour, self.light = HourSlider(look), QLabel()
+        self.updates, self.version = Switch("Tell me about new versions", "", look), QLabel()
+        self.newer = self._link("", "Opens the download page on GitHub")
+        self.newer.hide()
         self._drawn = (self.end, self.outside, self.season, self.animate, self.show_strip,
-                       self.show_sill, self.wilt, self.hold, self.hour)
+                       self.show_sill, self.wilt, self.hold, self.hour, self.updates)
         self.help = self._link("How it works", "A short guide")
-        self.more = self._link("More options", "The light, and starting again")
+        self.more = self._link("More options", "The light, new versions, and starting again")
         self.revive = self._link(
             "Revive all plants", "Wilted plants are well again, and those that were lost come back"
         )
@@ -210,6 +216,7 @@ class SettingsDialog(QDialog):
         self.hold.setChecked(settings.hour is not None)
         self.hour.setValue(round((_now() if settings.hour is None else settings.hour) * 2))
         self._hour_shown = self.hour.value()
+        self.updates.setChecked(settings.updates)
 
         self._lay_out(reset)
         ok.setFocus()  # not a date, which a stray key would change
@@ -238,6 +245,9 @@ class SettingsDialog(QDialog):
         qconnect(self.more.clicked, lambda *_: self._more_options(not self._more))
         # What somebody has chosen there is not hidden.
         self._more_options(settings.hour is not None)
+        qconnect(self.updates.toggled, lambda *_: self._look_for_version())
+        qconnect(self.newer.clicked, lambda *_: openLink(updates.HOME))
+        self._look_for_version()
         qconnect(reset.clicked, lambda *_: new_garden(self))
         qconnect(self.revive.clicked, lambda *_: revive(self))
         qconnect(self.back.clicked, lambda *_: bring_back(self))
@@ -359,6 +369,7 @@ class SettingsDialog(QDialog):
         more = QHBoxLayout()
         more.addWidget(self.more)
         more.addStretch()
+        more.addWidget(self.newer)
         view.addLayout(more)
         self.extras = QWidget()
         view.addWidget(self.extras)
@@ -369,6 +380,10 @@ class SettingsDialog(QDialog):
         view.addWidget(self.hold)
         view.addWidget(self.hour)
         view.addWidget(self._muted(self.light))
+        if self._ask_version is not None:
+            view.addSpacing(6)
+            view.addWidget(self.updates)
+            view.addWidget(self._muted(self.version))
 
         foot = QHBoxLayout()
         foot.addWidget(self.revive)
@@ -657,6 +672,31 @@ class SettingsDialog(QDialog):
         self.hour.steady = held
         self.hour.update()
 
+    # -- a newer version ----------------------------------------------------
+
+    def _look_for_version(self) -> None:
+        """Goes online only here, and only with the switch on."""
+        self.newer.hide()
+        if self._ask_version is None:
+            return
+        if not self.updates.isChecked():
+            self.version.setText("Off: the garden never goes online.")
+            return
+        self.version.setText("Asking GitHub\u2026")
+        self._ask_version(self._version_found)
+
+    def _version_found(self, version: Optional[str]) -> None:
+        if self._closed or not self.updates.isChecked():  # meanwhile
+            return
+        if version:
+            self.newer.setText(f"Get version {version}")
+            self.newer.show()
+            self.version.setText(f"Version {version} is out.")
+        elif version is None:
+            self.version.setText("GitHub did not answer. Next time, perhaps.")
+        else:
+            self.version.setText("You have the newest version.")
+
     # -- the end ------------------------------------------------------------
 
     def _ok(self, saved: Callable[["SettingsDialog"], None]) -> None:
@@ -668,6 +708,7 @@ class SettingsDialog(QDialog):
 
     def done(self, result: int) -> None:
         """Every way of closing ends here."""
+        self._closed = True
         gui_hooks.theme_did_change.remove(self._theme_changed)
         webs, self.web, self.shop = (self.web, self.shop), None, None
         for web in webs:
@@ -697,6 +738,7 @@ class SettingsDialog(QDialog):
             **self._flowers,
             wilt=self.wilt.isChecked(),
             surprise=self._random,
+            updates=self.updates.isChecked(),
             season=self.outside.currentData(),
             hour=hour,
             start=self.form.chosen_start,

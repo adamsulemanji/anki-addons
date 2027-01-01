@@ -106,7 +106,7 @@ def test_anything_else_is_ignored(text):
     ],
 )
 def test_settings_survive_whatever_was_typed(config, expected):
-    assert tuple(shell.read_settings(config)[0]) == (*expected, None, None, True, True, "auto", True, False, (), (), "session", False, (), "green", ())
+    assert tuple(shell.read_settings(config)[0]) == (*expected, None, None, True, True, "auto", True, False, (), (), "session", False, (), "green", (), False)
 
 
 JUNK = [
@@ -123,7 +123,7 @@ def test_a_bad_setting_spoils_only_itself_and_is_named(key, junk):
     fine = {
         "animate": isinstance(junk, bool), "show_strip": isinstance(junk, bool),
         "show_sill": isinstance(junk, bool), "surprise": isinstance(junk, bool), "wilt": isinstance(junk, bool), "earn": isinstance(junk, bool),
-        "bloom": isinstance(junk, bool),
+        "bloom": isinstance(junk, bool), "updates": isinstance(junk, bool),
         "spots": junk == {}, "pots": junk == {}, "decor": junk == {},
         "paint": False, "saved": junk == [], "season": False, "hour": junk is None or junk is JUNK[3], "grow": False,
     }.get(key, junk is None)
@@ -149,7 +149,7 @@ def test_a_config_is_written_as_it_is_read():
     config = shell.new_config({"hour": 3, "other": 1}, settings)
     assert config == {"animate": False, "show_strip": True, "hour": 6.5,
                       "start": "2026-08-17", "end": None, "show_sill": True, "wilt": True,
-                      "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {}, "decor": {}, "surprise": False, "paint": "green", "saved": [],
+                      "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {}, "decor": {}, "surprise": False, "paint": "green", "saved": [], "updates": False,
                       "grow": "session", "other": 1}
     assert shell.read_settings(json.loads(json.dumps(config))) == (settings, [])
     assert shell.new_config(None, shell.Settings())["start"] is None

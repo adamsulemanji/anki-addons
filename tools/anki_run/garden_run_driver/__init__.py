@@ -1016,6 +1016,8 @@ def term_end():
 
 def settings():
     """The dialog, from the Tools menu and from Anki's list of add-ons."""
+    from importlib import import_module
+
     from aqt import dialogs
 
     yield from settled()
@@ -1062,6 +1064,32 @@ def settings():
     check("a full house in the early morning, whatever the dates and the hour",
           picture["week"] == 16 and picture["hour"] == 6, picture)
     shot(dialog, "dialog")
+    updates, asked = import_module(f"{ADDON}.updates"), []
+
+    def answer(version):
+        def download():
+            asked.append(version)
+            if version is None:
+                raise OSError("offline")
+            return json.dumps({"human_version": version}).encode()
+        return download
+
+    updates.download = answer("99.0.0")
+    check("the update check is off to begin with", not dialog.updates.isChecked() and not dialog.newer.isVisible())
+    for version, words in (("99.0.0", "Version 99.0.0 is out."), (updates.mine(), "You have the newest version."),
+                           (None, "GitHub did not answer. Next time, perhaps.")):
+        updates.download = answer(version)
+        dialog.updates.setChecked(True)
+        yield 500
+        check(f"it says: {words}", dialog.version.text() == words and dialog.newer.isVisible() == (version == "99.0.0"),
+              [dialog.version.text(), dialog.newer.isVisible()])
+        if version == "99.0.0":
+            dialog._more_options(True)
+            yield 200
+            shot(dialog, "dialog-update")
+        dialog.updates.setChecked(False)
+    yield 300
+    check("switched off it asks nobody", len(asked) == 3, asked)
     from aqt.theme import Theme
 
     mw.set_theme(Theme.LIGHT)

@@ -63,6 +63,7 @@ def test_holds_exactly_what_ships(addon):
         "store.py",
         "term.py",
         "ui.py",
+        "updates.py",
         "widgets.py",
         "web/garden.js",
         "web/gh-art.js",
@@ -111,12 +112,13 @@ def test_no_test_or_driver_code_and_no_absolute_self_imports(addon):
             assert not re.search(r"^\s*(from|import) anki_garden", text, re.M), name
 
 
-def test_never_touches_the_network_or_writes_to_stderr(addon):
+def test_only_the_update_check_touches_the_network_and_nothing_writes_to_stderr(addon):
     for name, data in addon.items():
         text = data.decode("utf-8")
         if name.endswith(".py"):
             network = r"^\s*(import|from) (requests|urllib|socket|http|ssl)\b"
             assert not re.search(network, text, re.M), name
+            assert ("httpclient" in text) == (name == "updates.py"), name
             assert "stderr." not in text and "print_exc" not in text
         elif name.endswith(".js"):
             assert not re.search(r"\b(fetch\(|XMLHttpRequest|WebSocket|sendBeacon)", text)

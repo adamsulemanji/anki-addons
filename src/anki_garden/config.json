@@ -13,6 +13,7 @@
     "surprise": false,
     "wilt": true,
     "season": "auto",
+    "updates": false,
     "hour": null,
     "start": null,
     "end": null

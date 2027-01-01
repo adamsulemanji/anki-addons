@@ -211,6 +211,7 @@ class Settings(NamedTuple):
     decor: Tuple[Tuple[int, str], ...] = ()  # (place in the yard, decoration or tree)
     paint: str = PAINTS[0]  # of the glasshouse
     saved: Tuple[dict, ...] = ()  # gardens to come back to, each as ``flowers`` has it
+    updates: bool = False  # ask GitHub for a newer version while the settings are open
 
 
 def read_settings(config: Any) -> Tuple[Settings, List[str]]:

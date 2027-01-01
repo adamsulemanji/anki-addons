@@ -33,6 +33,9 @@ Anki and the window is back. Changes take effect as soon as you press OK.
 - **season**: what it looks like outside. `"auto"` follows the calendar, and `"auto-south"` does
   so for the southern half of the world. `"spring"`, `"summer"`, `"autumn"` or `"winter"` keeps
   it at that. The season also decides when it gets light and dark.
+- **updates**: `true` asks GitHub for a newer version each time you open the settings, and shows a link there if
+  there is one. Nothing about you is sent. `false` never goes online. A copy from AnkiWeb never asks: Anki
+  updates that one.
 - **hour**: `null` lets the light follow your computer's clock. A number from 0 to 24 holds
   the garden at that hour, for example `20` for evening. This is mostly for screenshots.
 - **start**: the day your garden begins, written like `"2027-01-04"`, or `null` to let the
