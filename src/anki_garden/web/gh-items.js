@@ -31,6 +31,19 @@
     { id: 'pond', name: 'Little pond', kind: 'yard' },
     { id: 'pine', name: 'Pine tree', kind: 'tree' },
     { id: 'gilded', name: 'Gilded pot', kind: 'pot' },
+    { id: 'cat', name: 'Sleepy cat', kind: 'yard' },
+    { id: 'windmill', name: 'Windmill', kind: 'yard' },
+    { id: 'mailbox', name: 'Mailbox', kind: 'yard' },
+    { id: 'barrow', name: 'Wheelbarrow', kind: 'yard' },
+    { id: 'scarecrow', name: 'Scarecrow', kind: 'yard' },
+    { id: 'fairyhouse', name: 'Fairy house', kind: 'yard' },
+    { id: 'lemon', name: 'Lemon tree', kind: 'tree' },
+    { id: 'ginkgo', name: 'Ginkgo', kind: 'tree' },
+    { id: 'willow', name: 'Willow', kind: 'tree' },
+    { id: 'palm', name: 'Palm tree', kind: 'tree' },
+    { id: 'checked', name: 'Checked pot', kind: 'pot' },
+    { id: 'starry', name: 'Starry pot', kind: 'pot' },
+    { id: 'mossy', name: 'Mossy pot', kind: 'pot' },
   ];
   const YARD = [
     { kind: 'yard', x: -98, base: 87, where: 'on the grass, left' },
@@ -145,6 +158,110 @@
       ....uuvvvuuvvvvuuvvvuu....
     `),
   };
+  Object.assign(ART, {
+    cat: grid(`
+      ..x...x.........
+      ..xy.xy.........
+      ..xyyyy..xxx....
+      ..yDyDy.xyyyxx..
+      ..WWsWyyyxyyyxx.
+      ...WWyyyxyyxyyx.
+      ...WyyyyyyyyyyxD
+      ..WWWyyyyyyyyyxx
+      ..WW.xxxxxxyyyxx
+      .....yyyyyyyyxx.
+    `),
+    windmill: grid(`
+      .W.......W..
+      .Ww.....Ww..
+      ..Ww...Ww...
+      ...Ww.Ww....
+      ....WfW.....
+      ....fxf.....
+      ....WfWo....
+      ...Ww2Ww2...
+      ..Ww3oo2Ww..
+      .Ww.3332.Ww.
+      .W.44332..W.
+      ...4yy32....
+      ...4yy32....
+      ..443332....
+      ..4433322...
+      ..44ff322...
+      ..44ff322...
+      .444ff3322..
+    `),
+    mailbox: grid(`
+      .........oo
+      ..vvvvvv.oo
+      .wvvvvvvuo.
+      wvvvvvvvuo.
+      wvuuuvvvuu.
+      wuWWWuvvuu.
+      wuWoWuvvuu.
+      wvuuuvvvuu.
+      .uuuuuuuu..
+      ....gf.....
+      ....gf.....
+      ....gf.....
+      ....gf.....
+      ....gf.....
+      ....gf.....
+      ...hgff....
+    `),
+    barrow: grid(`
+      ......s..t.v......
+      ...t.sysdtyv.y....
+      ..tyt.sc.tcvyxy...
+      ...tcdcdcdcdcyc...
+      .4KMNMMKMMNMMKMM..
+      .43333333333332...
+      ..4333333333322gg.
+      ..43333333332.gg..
+      ...433333322gg....
+      ..DD.22222gg......
+      .DhgD.gg.gf.......
+      .DghD.gf.gf.......
+      ..DD...gf.gf......
+    `),
+    scarecrow: grid(`
+      .....gg.....
+      ....gggf....
+      ..gggggggf..
+      ....zzyy....
+      ....zDyD....
+      ....zzoy....
+      .....yy.....
+      y.oooooo2..y
+      yzouuoou22zy
+      y.ouuoou2..y
+      ..oooooo2...
+      ..oouuo22...
+      ..vvvvuu....
+      ..vvuvuu....
+      ..vv.vuu....
+      ..yy.yy.....
+      ....gf......
+      ....gf......
+      ....gf......
+    `),
+    fairyhouse: grid(`
+      .....oooo.....
+      ...ooWWooo2...
+      ..oooWWoooo2..
+      .oWWoooooWW22.
+      .oWWooWooWW22.
+      oooooooooooo22
+      oooWooooWoo222
+      .zzzzzzzzzhh..
+      ..zz5z.fgfh...
+      ..z757zfggh...
+      ..zz5zzfygh...
+      ..zzzzzfggh...
+      .dzzzzhfggh.d.
+      dcdcdzhfggcdcd
+    `),
+  });
   const sprites = {}; Object.keys(ART).forEach(function (k) { sprites[k] = spr(ART[k]); });
   // Light that the night leaves alone (see settleDark in gh-strip.js).
   const SHINES = [C.butter, C.paper].map(window.PX.u32), lit = Object.assign({}, sprites.lantern, { data: sprites.lantern.data.map(function (v) { return SHINES.indexOf(v) >= 0 ? (v & 0xfdffffff) >>> 0 : v; }) });
@@ -217,6 +334,24 @@
     tsyst
     .sss.
   `);
+  more('yarn', `
+    .rr.
+    rsrr
+    rrsq
+    .qq.
+  `);
+  more('letter', `
+    WWWWW
+    WwWwW
+    WWoWW
+  `);
+  more('crow', `
+    ..DD...
+    .pWDD..
+    yDDDDD.
+    ..DDDDD
+    ..y.y..
+  `);
   const ROUND = { // for each stage what is added: [name, x, y of its foot]
     gnome: [[['toadstool', 9, 0]], [['daisies', -10, 0]]],
     birdbath: [[['ivy', -2, 0], ['daisies', 9, 0]], [['bird', 5, -14]]],
@@ -224,6 +359,12 @@
     beehive: [[['daisies', -11, 0]], [['bee', -9, -12], ['bee', 10, -9], ['bee', 5, -18]]],
     bench: [[['daisies', -13, 0]], [['cushion', 6, -5]]],
     pond: [[['reeds', -9, -5]], [['lily', 6, -3]]],
+    cat: [[['daisies', -11, 0]], [['yarn', 11, 0]]],
+    windmill: [[['pinks', 8, 0]], [['bird', -8, 0]]],
+    mailbox: [[['ivy', 1, 0], ['pinks', -6, 0]], [['letter', 7, -1]]],
+    barrow: [[['daisies', 10, 0]], [['bee', -7, -15], ['bee', 6, -17]]],
+    scarecrow: [[['daisies', -7, 0]], [['crow', 7, -12]]],
+    fairyhouse: [[['toadstool', 11, 0]], [['pinks', -10, 0], ['bee', 9, -12]]],
   };
 
   /* ================= trees =================
@@ -235,7 +376,13 @@
     [[-13, -24, 8], [13, -25, 8], [-7, -32, 8], [8, -33, 8], [0, -27, 8], [1, -36, 6]],
     [[-15, -24, 9], [15, -25, 9], [-9, -33, 9], [10, -34, 9], [0, -28, 9], [1, -38, 6]],
   ];
-  const LEAVES = { apple: 'leaf1 leaf2 leaf3 leaf4', cherry: 'rose1 rose2 rose3 rose4', maple: 'terra1 terra2 poppy terra3', young: 'leaf2 leaf3 leaf4 leaf5' }, hash = window.PX.hash;
+  const TALL = [ // narrow, like a flame
+    [[0, -23, 3], [0, -27, 2]],
+    [[0, -24, 6], [0, -31, 4]],
+    [[-4, -23, 7], [4, -23, 7], [0, -30, 7], [0, -37, 4]],
+    [[-5, -23, 9], [5, -23, 9], [-1, -31, 9], [1, -37, 6], [0, -41, 3]],
+  ];
+  const LEAVES = { apple: 'leaf1 leaf2 leaf3 leaf4', cherry: 'rose1 rose2 rose3 rose4', maple: 'terra1 terra2 poppy terra3', lemon: 'leaf1 leaf2 leaf3 leaf4', ginkgo: 'wood2 ochre butter cream', young: 'leaf2 leaf3 leaf4 leaf5' }, hash = window.PX.hash;
   const TW = 52, TH = 46, trees = {};
   function grow(id, stage) {
     const g = new window.PX.Surface(TW, TH), cx = TW >> 1, foot = TH - 1, wood = [C.wood1, C.wood2];
@@ -247,10 +394,26 @@
         for (let x = -w; x <= w; x++) { const low = y % tier > tier - 3, c = x > w * 0.45 || low && hash(x + 40, y) < 0.5 ? C.leaf1 : x < -w * 0.3 && !low ? C.leaf3 : C.leaf2; g.px(cx + x, top + y, c); }
       }
       if (stage > 2) [[-3, 12], [4, 17], [-7, 22], [1, 24], [8, 26], [0, 7]].forEach(function (p) { g.rect(cx + p[0], top + p[1], 2, 3, C.wood2); g.px(cx + p[0], top + p[1], C.wood3); });
+    } else if (id === 'palm') {
+      const h = [20, 26, 32, 36][stage], top = foot - h, n = [5, 7, 7, 8][stage], R = [8, 14, 19, 23][stage], lean = function (y) { return Math.round(4 * Math.pow(y / h, 2)); };
+      for (let y = 0; y <= h; y++) { const x = cx - 3 + lean(y), w = stage > 1 ? 4 : 2; g.hline(x, foot - y, w, y % 4 ? C.wood2 : C.wood1); g.px(x, foot - y, C.wood3); }
+      for (let k = 0; k < n; k++) { // fronds, each an arc with leaflets hanging from it
+        const a = Math.PI * (0.02 + 0.96 * k / (n - 1)), dx = Math.cos(a) * R, up = Math.sin(a) * R * 0.5;
+        for (let i = 0; i <= 2 * R; i++) { const t = i / (2 * R), x = Math.round(cx + 2 + dx * t), y = Math.round(top - up * 2 * t + (up * 1.3 + R * 0.5) * t * t), len = Math.round((1 - Math.abs(t - 0.45)) * R * 0.28); for (let d = 0; d <= len; d++) if (d < 2 || (x + d) % 2) g.px(x, y + d, d === 0 ? C.leaf4 : d < len / 2 + 1 ? C.leaf3 : C.leaf2); }
+      }
+      if (stage > 2) [[0, 2], [4, 1], [2, 4]].forEach(function (p) { g.rect(cx + p[0], top + p[1], 3, 3, C.wood1); g.px(cx + p[0], top + p[1], C.wood3); });
+    } else if (id === 'willow') {
+      const w = [5, 11, 17, 21][stage], top = foot - [27, 33, 39, 43][stage];
+      g.rect(cx - 2, foot - 26, 4, 26, C.wood1); g.vline(cx - 2, foot - 26, 26, C.wood2);
+      for (let x = -w; x <= w; x++) { // a dome of strands that hang
+        const y0 = top + Math.round((1 - Math.sqrt(Math.max(0, 1 - x * x / ((w + 1) * (w + 1))))) * w * 0.9 + hash(x + 50, 3) * 2), y1 = foot - 12 + Math.round(hash(x + 90, 5) * 9);
+        for (let y = y0; y < y1; y++) { const s = hash(x + 50, (y + x * 3) >> 2), lit = (-x / w) + (y0 + 6 - y) / 9 + (s - 0.5) * 1.5; if (y > foot - 18 && x % 3 === 0) continue; g.px(cx + x, y, lit > 0.7 ? C.leaf5 : lit > -0.5 ? C.leaf4 : lit > -2 ? C.leaf3 : C.leaf2); }
+      }
+      if (stage > 2) [[-15, 20], [-9, 10], [-3, 16], [4, 8], [9, 18], [15, 14], [1, 23]].forEach(function (p) { g.px(cx + p[0], top + p[1], C.butter); g.px(cx + p[0], top + p[1] + 1, C.cream); });
     } else {
       const c = (stage < 2 && id === 'cherry' ? LEAVES.young : LEAVES[id]).split(' ').map(function (k) { return C[k]; });
       g.rect(cx - (stage > 1 ? 2 : 0), foot - 26, stage > 1 ? 4 : 2, 26, wood[0]); g.vline(cx - (stage > 1 ? 2 : 0), foot - 26, 26, wood[1]);
-      CROWNS[stage].forEach(function (b, k) {
+      (id === 'ginkgo' ? TALL : CROWNS)[stage].forEach(function (b, k) {
         const X = cx + b[0], Y = foot + b[1], r = b[2];
         for (let y = -r - 1; y <= r + 1; y++) for (let x = -r - 1; x <= r + 1; x++) {
           const d = Math.hypot(x, y) + (hash(x + 30 * k, y + 60) - 0.5) * 1.8; if (d > r) continue;
@@ -261,6 +424,7 @@
       if (stage > 2) [[-17, -27], [-11, -36], [-6, -28], [3, -39], [7, -31], [15, -35], [18, -26], [-1, -33], [11, -25], [-20, -22]].forEach(function (p, k) {
         const x = cx + p[0], y = foot + p[1];
         if (id === 'apple') { g.rect(x, y, 3, 3, C.poppy); g.px(x, y, C.terra4); g.px(x + 2, y + 2, C.terra1); g.px(x + 1, y - 1, C.wood1); }
+        if (id === 'lemon') { g.rect(x, y, 3, 2, C.butter); g.px(x, y, C.cream); g.px(x + 3, y + 1, C.ochre); g.px(x + 1, y - 1, C.leaf1); }
         if (id === 'cherry') { g.px(x, y - 1, C.paper); g.px(x - 1, y, C.paper); g.px(x + 1, y, C.paper); g.px(x, y + 1, C.paper); g.px(x, y, C.butter); }
         if (id === 'maple' && k % 2) { g.px(x, y, C.butter); g.px(x + 1, y, C.ochre); g.px(x, y + 1, C.ochre); }
       });
@@ -291,6 +455,11 @@
     dotted: [ramp('leaf1 leaf2 glass1 glass2', 'wood3 cream paper paper'), function (x, y, h) { const r = y - (h > 13 ? 7 : 6); return r >= 0 && r % 2 === 0 && (x + 40 + (r % 4 ? 2 : 0)) % 4 === 0; }],
     gilded: [ramp('dark plum lav1 lav2', 'wood2 ochre butter cream'), function (x, y, h) { return y < (h > 13 ? 5 : 4) || y === h - 4; }],
   };
+  Object.assign(PAINTS, {
+    checked: [ramp('wood2 wood3 cream paper', 'leaf1 leaf2 leaf3 leaf4'), function (x, y) { return (((x + 40) >> 1) + (y >> 1)) % 2 === 0; }],
+    starry: [ramp('dark leaf1 plum lav1', 'ochre butter butter cream'), function (x, y, h) { const r = y - (h > 13 ? 6 : 5); return r >= 0 && (r % 4 === 0 && (x + 40) % 6 === 1 || r % 4 === 2 && (x + 40) % 6 === 4); }],
+    mossy: [ramp('leaf1 glass1 glass2 glass3', 'leaf1 leaf2 leaf3 leaf4'), function (x, y, h) { return y < 2 || y < (h > 13 ? 11 : 8) * hash(x + 60, 7) || y > h - 3 && hash(x + 60, 9) > 0.5; }],
+  });
   const CUP = grid(`
     .....KMNMMMKMMMK.....
     ....WWWWWWWWWWWW6....

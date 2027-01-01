@@ -685,6 +685,7 @@ class GardenUI:
                 self.log,
                 session.service.grown,
                 self._revive,
+                shell.playing(self._known_state(), self.settings),
             )
             self.mw.garbage_collect_on_dialog_finish(dialog)
             qconnect(dialog.finished, self._settings_closed)

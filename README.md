@@ -107,10 +107,16 @@ Click the glasshouse, or open Tools → Garden settings… → Arrange flowers, 
 should grow, as often as you like, or take plants out and leave places empty. Pots come in four colours. The shelf below
 your cards has the same pots. Everything is free; studying is what makes it grow.
 
-Around the house there is room for decorations (a garden gnome, a bird bath, a lantern, a beehive, a bench and a little pond)
-and for two trees behind it: apple, cherry, red maple or pine. They grow with your garden. A tree starts as a sapling that
-just peeks over the roof, and flowers come up around the gnome. Besides the four pot colours there are striped, dotted and
-gilded pots, and a teacup. Everything is there from the start.
+Besides peonies, poppies, daisies, lavender and violas there are tulips, sunflowers, roses, hydrangeas, orchids,
+strawberries, a cactus, a fern and a bonsai, many of them in several colours.
+
+Around the house there is room for three decorations, such as a garden gnome, a sleepy cat, a windmill or a fairy house, and
+for two trees behind it, such as a cherry, a willow, a ginkgo or a palm. They grow with your garden: a tree starts as a
+sapling that just peeks over the roof, and flowers come up around the gnome. There are seven special pots, and the
+glasshouse itself comes in six colours. Everything is there from the start.
+
+"Surprise me" mixes a whole new garden. "Lock" the places that it should leave alone, and press "Save this garden" when you
+like one: up to eight are kept, and a click on its picture brings a garden back.
 
 <p align="center">
   <img src="docs/media/shop.png" width="640" alt="Arranging the flowers: the garden in full bloom, and beside it shelves of plants to choose from">
@@ -122,7 +128,7 @@ In Tools → Garden settings…, "How it grows" has three choices:
 
 - **Each session.** Every session starts with seedlings. Each card you finish makes them grow, and they are in full bloom
   when the deck's cards for today are done: a small deck blooms fast, a big one slowly. After a break of ten minutes it starts
-  again, with a new garden: other flowers, pots, trees and decorations. Or switch that off to grow the ones you arranged. This is how a new garden begins.
+  again. Choose in the settings what each session grows: your own garden, or a random one. This is how a new garden begins.
 - **Over the weeks.** One garden that fills up over about sixteen weeks of study, six months, a year, or by a date you pick,
   such as an exam. Plants wilt when you miss days, which you can switch off. "Revive all plants" in
   the settings brings them all back at one click.

@@ -14,11 +14,14 @@ What a user would notice, newest first. Versions match `human_version` in the ad
   weeks is kept.
 - Small movements: the pots under the cards sway now and then and sparkle when they grow, the plants in the glasshouse
   sway twice as often, and a petal falls now and then. "Animate the garden" switches them off.
-- Six decorations for the yard, four trees to stand behind the glasshouse, and four special pots, one of them
+- Each session grows your own garden or a random one: two buttons in the settings.
+- Saved gardens: up to eight, as small pictures on the page "Arrange flowers". A random garden that you like can be kept.
+- The glasshouse comes in six colours, and "Lock" keeps a place as it is when "Surprise me" mixes the rest.
+- Twelve decorations for the yard, eight trees to stand behind the glasshouse, and seven special pots, one of them
   a teacup. Trees and decorations grow in stages with the garden.
 - "Arrange flowers", the second page of Garden settings, to arrange the glasshouse. Choose a plant and click
   the places for it, as many as you like, or leave places empty. Pots come in four colours. There are
-  21 plants, 11 of them in new colours, and everything is free. "Surprise me" mixes all of it,
+  39 plants, among them tulips, sunflowers, roses, orchids, a cactus and a bonsai, and everything is free. "Surprise me" mixes all of it,
   "Clear" empties it, and the usual one is one click away.
 - A new garden starts fast: sprouts on the first day, the first flower after about four days of study,
   and then slower, so that it is still full by the same date.

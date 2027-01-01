@@ -81,7 +81,7 @@ it empty. `web/gh-plants.js` has the catalogue; a place keeps its week and its t
 authored garden, pixel for pixel. New colours are dyed from the finished sprites. The places are the
 fifteen pots of the strip and the climber on its corner. Each pot of the sill is one of the strip's, with its glaze and its
 weeks (`GH.ON_SILL`). Decorations, trees and
-special pots are in `web/gh-items.js`, each drawn in stages by the garden week. Python keeps `spots`, `pots` and `decor`, by place,
+special pots are in `web/gh-items.js`, each drawn in stages by the garden week. Python keeps `spots`, `pots`, `decor`, `paint` and the `saved` gardens, by place,
 checked against `shell.PLACED`, and sends them with the state.
 
 At week 16 the glasshouse is full and stays full. **Reset progress** (in the
