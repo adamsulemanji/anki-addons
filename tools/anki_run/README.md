@@ -4,7 +4,7 @@
 tools/anki_run/run.sh list              the scenarios
 tools/anki_run/run.sh partial           one of them
 tools/anki_run/run.sh shop narrow       some
-tools/anki_run/run.sh all               every scenario, about fourteen minutes
+tools/anki_run/run.sh all               every scenario, four at a time; those that measure speed run alone
 ```
 
 ## Trying it by hand

@@ -31,6 +31,8 @@ class Desk:
         from anki.collection import Collection
 
         self.col = Collection(self.path)
+        # These collections are thrown away: no waiting for the disk after each answer, which took minutes on Windows.
+        self.col.db.execute("pragma synchronous = off")
 
     def reopen(self) -> None:
         self.col.close()
