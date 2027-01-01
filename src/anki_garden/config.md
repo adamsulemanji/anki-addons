@@ -22,7 +22,7 @@ Anki and the window is back. Changes take effect as soon as you press OK.
   are in the yard, `3` and `4` behind the house, `5` and `6` on the grass by the door, `7` and `8` on the
   roof, `9` and `10` beside the house: `{"0": "gnome", "3": "cherry"}`. On the grass a plant works too.
 - **paint**: the colour of the glasshouse: `"green"`, `"white"`, `"wood"`, `"rose"`, `"lilac"` or `"plum"`.
-- **saved**: up to eight gardens to come back to, filled in by "Save this garden" on the same page.
+- **saved**: up to eight gardens to come back to, filled in by the book "Saved gardens" on the same page.
 - **bloom**: `true` shows every flower all the time, and nothing wilts. What you have earned is kept
   and goes on counting, so `false` brings your own garden back.
 - **earn**: `true` starts with a bare garden and lets your study earn the plants: the more of a

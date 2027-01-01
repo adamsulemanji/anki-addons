@@ -823,7 +823,8 @@ def shop():
     def press(what: str) -> str:
         return f"(() => {{ {what}; return JSON.stringify(Shop.state()); }})()"
 
-    tile = ("[...document.querySelectorAll('.tile')].find(t => t.querySelector('b').textContent === '%s').click();")
+    tile = ("(n => (document.querySelector(`.dot[title="${n}"]`) || [...document.querySelectorAll('.tile')].find("
+            "t => t.querySelector('b').textContent === n)).click())('%s');")
     spot = "document.querySelectorAll('.spot')[%d].click();"
     change = (tile % "White peony" + spot % 0 + spot % 1 + tile % "Yellow poppy" + spot % 8
               + tile % "Pink climbing glory" + spot % 15

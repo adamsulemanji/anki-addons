@@ -1,4 +1,4 @@
-/* Anki Flower Garden — more plants: tulips, sunflowers, roses, hydrangeas, orchids, a cactus, a fern, strawberries and a bonsai.
+/* Anki Flower Garden — more plants: tulips, sunflowers, roses, hydrangeas, orchids, cacti and succulents, a fern, strawberries and a bonsai.
  *
  * Load after gh-art.js and before gh-strip.js. It adds to GH.SET, for each plant in a large and in a small size (the name with
  * an s before it), the five stages that every plant has: seed, sprout, in bud, in flower, at its best. GH.FLORA is their part
@@ -184,11 +184,70 @@
       [[-15, 21, 8], [15, 26, 8], [-3, 36, 10], [3, 30, 6]].forEach(function (q, i) { const r = Math.round(q[2] * z); s.ball(Math.round(q[0] * z), Math.round(q[1] * z), r, 'abcd', i + 11, 1.7); });
       if (k === 2) (b ? [[-18, 22], [-12, 24], [13, 28], [18, 25], [-7, 39], [0, 41], [4, 36], [-2, 35]] : [[-9, 12], [8, 15], [-4, 21], [1, 22], [3, 18]]).forEach(function (q) { s.px(q[0], q[1], 't'); s.px(q[0] + 1, q[1], 's'); s.px(q[0], q[1] - 1, 's'); });
     },
+    echeveria: function (s, k, b) { // a low rosette of fat pointed leaves, the ones in front over the ones behind
+      const r = b ? [12, 17, 20][k] : [7, 10, 11][k];
+      if (k === 2) (b ? [[-7, 33], [9, 29]] : [[4, 20]]).forEach(function (q) { s.stem([0, 2], [q[0] * 0.3, q[1] * 0.8], q, b ? 'sr' : 's'); [[0, 1], [-3, -1], [3, -3]].forEach(function (o) { s.px(q[0] + o[0], q[1] + o[1], 'o'); s.px(q[0] + o[0] + 1, q[1] + o[1], 'o'); s.px(q[0] + o[0], q[1] + o[1] - 1, 'y'); s.px(q[0] + o[0] + 1, q[1] + o[1] - 1, '2'); }); });
+      [[90, 0.86], [62, 0.92], [118, 0.92], [38, 1], [142, 1], [12, 1.05], [168, 1.05], [76, 0.68], [104, 0.68], [48, 0.7], [132, 0.7], [20, 0.68], [160, 0.68], [90, 0.46], [58, 0.42], [122, 0.42]].slice(0, b ? 16 : 14).forEach(function (q) {
+        const a = q[0] * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), long = r * q[1], wide = r * (b ? 0.2 : 0.24);
+        for (let y = -2; y <= r + 3; y++) for (let x = -r - 3; x <= r + 3; x++) {
+          const l = (x * ux + y * uy) / long, v = x * uy - y * ux, w = Math.abs(v); if (l < 0 || l > 1) continue;
+          const most = wide * (l < 0.6 ? 0.5 + 0.5 * l / 0.6 : 1 - Math.pow((l - 0.6) / 0.4, 1.7)) + 0.3; if (w > most) continue;
+          s.px(x, y + 2, l > 0.88 ? 's' : w > most - 1 && v > 0 ? 'b' : w > most - 1 ? 'e' : l < 0.35 ? 'c' : 'd');
+        }
+      });
+    },
+    aloe: function (s, k, b) {
+      const z = [0.62, 0.85, 1][k] * (b ? 1 : 0.55), L = [[-20, 13], [20, 14], [-17, 21], [17, 22], [-10, 28], [11, 29], [-3, 32], [4, 24], [-7, 17], [8, 15]];
+      if (k === 2) (b ? [[0, 47], [9, 41]] : [[1, 27]]).forEach(function (q) { s.stem([0, 0], [0, q[1] * 0.6], q, 'b'); for (let j = 0; j < (b ? 11 : 7); j++) { const w = j < 2 ? 0 : b && j > 4 ? 2 : 1; for (let i = -w; i <= w; i++) s.px(q[0] + i, q[1] - j, i < 0 ? '3' : (i + j) % 3 ? 'o' : 'y'); } });
+      L.forEach(function (q, m) {
+        const X = q[0] * z, Y = q[1] * z, n = Math.round(Math.hypot(X, Y) * 1.6), fat = b ? 2.6 : 1.5;
+        for (let i = 0; i <= n; i++) { const t = i / n, x = X * (0.35 * t + 0.65 * t * t), y = Y * (1.25 * t - 0.25 * t * t), w = fat * (1 - t * t); for (let e = -w; e <= w; e += 0.5) s.px(x + e, y, e > w * 0.35 ? 'b' : e < -w * 0.45 ? 'd' : m % 2 ? 'c' : 'd'); if (i % 4 === 2 && t < 0.85) s.px(x + (m & 1 ? 0 : 1), y, 'e'); }
+      });
+    },
+    jade: function (s, k, b) { // a stout little trunk, and fat leaves in pairs
+      const z = [0.68, 0.88, 1][k] * (b ? 1 : 0.56), P = [[-12, 15], [12, 16], [-6, 24], [7, 25], [-14, 23], [14, 25], [0, 31]], oval = function (x, y, w, h) {
+        for (let j = -h; j <= h; j++) for (let i = -w; i <= w; i++) { const d = Math.hypot(i / (w + 0.3), j / (h + 0.3)); if (d <= 1) s.px(x + i, y + j, d > 0.72 && i - j > 0 ? 'b' : i - j < -w * 0.5 ? 'e' : 'd'); }
+      };
+      for (let y = 0; y < 14 * z; y++) for (let x = -3; x <= 2; x++) if (b || x > -2 && x < 2) s.px(x, y, x < 0 ? 'g' : 'f');
+      P.slice(0, 4).forEach(function (q) { s.stem([q[0] < 0 ? -1 : 1, 6 * z], [q[0] * 0.4 * z, q[1] * 0.5 * z], [q[0] * z, q[1] * z], b ? 'gf' : 'g'); });
+      P.forEach(function (q) { const X = Math.round(q[0] * z), Y = Math.round(q[1] * z), w = b ? 4 : 2, h = b ? 2 : 1; oval(X - w, Y, w, h); oval(X + w, Y, w, h); oval(X, Y + h + 1, w - 1, h + (b ? 1 : 0)); s.px(X - 2 * w, Y, 's'); s.px(X + 2 * w, Y, 's'); s.px(X, Y + 2 * h + 2, 's'); });
+      if (k === 2) P.slice(2).forEach(function (q) { s.put(STAR, Math.round(q[0] * z), Math.round(q[1] * z) + (b ? 5 : 2)); });
+    },
+    zebra: function (s, k, b) { // upright points with white bands
+      const z = [0.62, 0.85, 1][k] * (b ? 1 : 0.6), L = [[-15, 14], [15, 15], [-11, 21], [12, 21], [-5, 25], [6, 26], [0, 28], [-8, 11], [8, 10], [0, 15]];
+      if (k === 2) { const h = b ? 42 : 25; s.stem([0, 0], [-3, h * 0.6], [b ? 6 : 3, h], 'c'); for (let j = 0; j < 4; j++) { s.px((b ? 6 : 3) - j + (j & 1 ? 2 : 0), h - j * 2, 'W'); s.px((b ? 6 : 3) - j + (j & 1 ? 1 : 1), h - j * 2 - 1, 's'); } }
+      L.forEach(function (q) {
+        const X = q[0] * z, Y = q[1] * z, n = Math.round(Math.hypot(X, Y) * 1.5), fat = b ? 2.8 : 1.6;
+        for (let i = 0; i <= n; i++) { const t = i / n, x = X * (0.3 * t + 0.7 * t * t), y = Y * t, w = fat * (1 - t); for (let e = -w; e <= w; e += 0.5) s.px(x + e, y, Math.round(y) % 3 === 1 && t > 0.12 && Math.abs(e) < w ? 'W' : e < 0 ? 'c' : 'a'); s.px(x - w - 0.5, y, 'b'); }
+      });
+    },
+    snakeplant: function (s, k, b) { // swords with a yellow edge
+      const z = [0.6, 0.85, 1][k] * (b ? 1 : 0.55), L = [[-5, -9, 33], [6, 9, 35], [-9, -15, 23], [10, 15, 24], [0, 1, 42], [-3, -4, 27], [4, 4, 20]].slice(0, [4, 6, 7][k]);
+      L.forEach(function (q) { const H = Math.round(q[2] * z), fat = b ? 3 : 2; for (let y = 0; y <= H; y++) { const t = y / H, x = q[0] * z + (q[1] - q[0]) * z * t * t + Math.sin(t * 5 + q[0]) * (b ? 0.9 : 0.4), w = Math.round(fat * Math.min(1, (1 - t) * 3.2)); for (let e = -w; e <= w; e++) s.px(x + e, y, w && Math.abs(e) === w ? e < 0 ? 'y' : 'x' : (y + (e & 1)) % 5 < 2 ? 'a' : e < 0 ? 'd' : 'c'); } });
+      if (k === 2) (b ? [[13, 20], [15, 25], [13, 29]] : [[8, 11], [9, 14]]).forEach(function (q) { s.stem([6, 0], [12, 8], q, 'c'); s.put(STAR, q[0], q[1]); });
+    },
+    barrel: function (s, k, b) {
+      const r = b ? [9, 13, 15][k] : [5, 7, 8][k];
+      for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y * 1.08); if (d > r) continue; const u = Math.asin(Math.max(-1, Math.min(1, x / Math.sqrt(Math.max(1, r * r - y * y))))) * (b ? 3.2 : 2.3), f = Math.abs(u - Math.round(u)); s.px(x, y + r - 1, f < 0.17 ? (y + r) % 3 === 0 ? 'z' : 'y' : f > 0.4 ? 'a' : x - y < -r * 0.4 ? 'd' : x > r * 0.5 ? 'b' : 'c'); }
+      const top = 2 * r - 2; if (k) (k === 2 ? b ? [-7, -3, 1, 5] : [-4, 0, 3] : [-1, 2]).forEach(function (x, i) { s.put(b ? ['x.y.x', '.yzy.', '.xyx.'] : ['yzy', '.x.'], x, top - (Math.abs(x) > 4 ? 2 : 0) + (i & 1)); });
+    },
+    pricklypear: function (s, k, b) { // flat pads, one on another
+      const z = b ? 1 : 0.55, pads = [[0, 9, 8, 10], [-10, 23, 7, 8], [9, 25, 7, 9], [-15, 36, 5, 6], [2, 37, 6, 7], [17, 37, 5, 6]].slice(0, [2, 3, 6][k]);
+      pads.forEach(function (p, i) { const X = Math.round(p[0] * z), Y = Math.round(p[1] * z), w = p[2] * z, h = p[3] * z; for (let y = -Math.ceil(h); y <= h; y++) for (let x = -Math.ceil(w); x <= w; x++) { const d = Math.hypot(x / w, y / h); if (d > 1.05) continue; s.px(X + x, Y + y, d > 0.84 && x - y > 0 ? 'b' : x - y < -w * 0.5 ? 'e' : 'd'); if (((x + 20) % 4 === 0) && ((y + 20 + (x & 4 ? 2 : 0)) % 4 === 0) && d < 0.85) s.px(X + x, Y + y, 'W'); } });
+      if (k) pads.slice(k === 2 ? 3 : 1).forEach(function (p) { s.put(b ? ['t.s.t', 'tsysr', '.srq.', '..q..'] : ['tst', 'sqr'], Math.round(p[0] * z), Math.round((p[1] + p[3]) * z)); });
+    },
+    mooncactus: function (s, k, b) { // a red ball grafted on a green stem
+      const h = b ? [12, 17, 20][k] : [7, 9, 11][k], w = b ? 4 : 2, r = b ? [6, 9, 11][k] : [4, 5, 6][k];
+      for (let y = 0; y < h; y++) for (let x = -w; x <= w; x++) { const rib = Math.abs(x) === w || x === 0; s.px(x, y, rib && y % 3 === 1 ? 'z' : x === w ? 'a' : x === 0 ? 'b' : x < 0 ? 'd' : 'c'); }
+      for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { if (Math.hypot(x, y * 1.12) > r) continue; const u = x / Math.sqrt(Math.max(1, r * r - y * y)) * (b ? 2.6 : 1.8), f = Math.abs(u - Math.round(u)); s.px(x, h + r - 2 + y, f < 0.16 ? (y + r) % 3 ? '3' : 'z' : f > 0.4 ? '2' : x - y < -r * 0.5 ? '4' : x > r * 0.5 ? '2' : 'o'); }
+      if (k === 2) (b ? [[-8, 1], [9, 0]] : [[5, 0]]).forEach(function (q) { s.ball(q[0], q[1] + 3, b ? 4 : 2, '2oo4', 3); }); if (k === 2) s.put(STAR, 1, h + 2 * r - 4);
+    },
   };
+  const DRY = 'cactus echeveria aloe jade zebra snakeplant barrel pricklypear mooncactus'.split(' '); // what comes up as a ball, not as a shoot
   Object.keys(DRAW).forEach(function (id) {
     [0, 1].forEach(function (b) {
-      const base = GH.SET[b ? 'daisy' : 'sdaisy'], own = id === 'cactus' || id === 'bonsai';
-      GH.SET[(b ? '' : 's') + id] = [base[0], own ? GH.frames(sheet(11, 9, function (s) { if (id === 'cactus') { s.ball(0, 3, 3, 'bccd', 4); s.px(-1, 4, 'z'); s.px(1, 3, 'z'); } else { s.stem([0, 0], [-2, 3], [1, 6], 'g'); s.ball(1, 6, 2, 'bccd', 6); } })) : base[1]]
+      const base = GH.SET[b ? 'daisy' : 'sdaisy'], own = id === 'bonsai' || DRY.indexOf(id) >= 0;
+      GH.SET[(b ? '' : 's') + id] = [base[0], own ? GH.frames(sheet(11, 9, function (s) { if (id !== 'bonsai') { s.ball(0, 3, 3, 'bccd', 4); s.px(-1, 4, 'z'); s.px(1, 3, 'z'); } else { s.stem([0, 0], [-2, 3], [1, 6], 'g'); s.ball(1, 6, 2, 'bccd', 6); } })) : base[1]]
         .concat([0, 1, 2].map(function (k) { const set = GH.frames(sheet(b ? 51 : 29, b ? 54 : 31, function (s) { DRAW[id](s, k, b); })); set.dry = set.slack; return set; }));
     });
   });
@@ -196,6 +255,14 @@
   /* Nothing at all, in every pose: what grows in a pot that is to stay empty. */
   const clear = GH.spr(['.']), nothing = {}; ['rest', 's1', 's2', 'slack', 'dip', 'half', 'up', 'dry'].forEach(function (k) { nothing[k] = clear; });
   GH.SET.bare = [nothing, nothing, nothing, nothing, nothing];
+  /* String of pearls, for a basket: strands of beads that hang over the rim. Its name begins as those of the other trailers do. */
+  const PEARL = 13; GH.SET.trailpearls = [GH.SET.trail[0], GH.frames(sheet(11, 9, function (s) { s.ball(0, 3, 3, 'bcde', 4); }))].concat([0, 1, 2].map(function (k) {
+    const n = [14, 22, 29][k]; return GH.frames(sheet(2 * PEARL + 1, n + 3, function (s) {
+      const top = n + 2; s.ball(0, top - 1, 6, 'bcde', 9, 2.2);
+      [-9, -6, -3, 0, 3, 6, 9].forEach(function (x, i) { const long = Math.round(n * [0.55, 0.9, 0.7, 1, 0.75, 0.95, 0.6][i]); for (let y = 1; y < long; y++) { const X = x + (y > long * 0.5 && i % 2 ? 1 : 0), c = (y + i) % 3; if (!c) s.px(X, top - y, 'b'); else { s.px(X, top - y, c === 1 ? 'e' : 'd'); s.px(X + 1, top - y, c === 1 ? 'd' : 'c'); } } });
+      if (k === 2) [[-9, 9], [-3, 14], [3, 8], [6, 19], [0, 23]].forEach(function (q) { s.px(q[0] - 1, top - q[1], 'W'); s.px(q[0], top - q[1] - 1, 'W'); s.px(q[0], top - q[1], 's'); });
+    }));
+  }));
   const GOLD = 'lav3>cream lav2>butter lav1>ochre plum>terra2', REDS = 'terra3>rose4 poppy>rose3 terra2>rose2 terra1>rose1', PALE = 'rose4>paper rose3>paper rose2>lav3 rose1>lav2';
   GH.FLORA = [
     { id: 'tulip', name: 'Tulip', kind: 'pot', big: 'tulip', small: 'stulip' },
@@ -210,9 +277,20 @@
     { id: 'orchid', name: 'Orchid', kind: 'pot', big: 'orchid', small: 'sorchid' },
     { id: 'white-orchid', name: 'White orchid', kind: 'pot', big: 'orchid', small: 'sorchid', dye: PALE },
     { id: 'cactus', name: 'Cactus', kind: 'pot', big: 'cactus', small: 'scactus' },
+    { id: 'barrel-cactus', name: 'Barrel cactus', kind: 'pot', big: 'barrel', small: 'sbarrel' },
+    { id: 'prickly-pear', name: 'Prickly pear', kind: 'pot', big: 'pricklypear', small: 'spricklypear' },
+    { id: 'moon-cactus', name: 'Moon cactus', kind: 'pot', big: 'mooncactus', small: 'smooncactus' },
+    { id: 'golden-moon-cactus', name: 'Golden moon cactus', kind: 'pot', big: 'mooncactus', small: 'smooncactus', dye: 'poppy>butter terra4>cream terra3>cream terra2>ochre' },
+    { id: 'echeveria', name: 'Echeveria', kind: 'pot', big: 'echeveria', small: 'secheveria' },
+    { id: 'pink-echeveria', name: 'Pink echeveria', kind: 'pot', big: 'echeveria', small: 'secheveria', dye: 'leaf5>rose4 leaf4>rose3 leaf3>rose2 leaf2>rose1 rose3>paper' },
+    { id: 'aloe', name: 'Aloe', kind: 'pot', big: 'aloe', small: 'saloe' },
+    { id: 'jade', name: 'Jade plant', kind: 'pot', big: 'jade', small: 'sjade' },
+    { id: 'zebra-plant', name: 'Zebra plant', kind: 'pot', big: 'zebra', small: 'szebra' },
+    { id: 'snake-plant', name: 'Snake plant', kind: 'pot', big: 'snakeplant', small: 'ssnakeplant' },
     { id: 'fern', name: 'Fern', kind: 'pot', big: 'fern', small: 'sfern' },
     { id: 'strawberry', name: 'Strawberry', kind: 'pot', big: 'strawberry', small: 'sstrawberry' },
     { id: 'bonsai', name: 'Bonsai', kind: 'pot', big: 'bonsai', small: 'sbonsai' },
+    { id: 'string-of-pearls', name: 'String of pearls', kind: 'hang', big: 'trailpearls' },
     { id: 'golden-glory', name: 'Golden glory', kind: 'hang', big: 'trail', dye: GOLD },
     { id: 'golden-climbing-glory', name: 'Golden climbing glory', kind: 'climb', big: 'glory', dye: GOLD },
     { id: 'golden-viola-box', name: 'Golden viola box', kind: 'box', big: 'trough', dye: GOLD },

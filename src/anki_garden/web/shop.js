@@ -12,7 +12,7 @@
   const GH = window.GH, PX = window.PX, D = document, C = GH.C, NONE = GH.NONE, start = window.SHOP || {};
   const THINGS = GH.PLANTS.concat(GH.ITEMS.filter(function (i) { return i.kind !== 'pot'; })), PLACES = GH.PLACES.concat(GH.YARD), HOUSE = GH.PLACES.length;
   /* One of these is open at a time. Each has shelves, by the kind of place that they are for. */
-  const TABS = [['Plants', [['pot', 'For the pots'], ['hang', 'For the porch'], ['climb', 'For the corner'], ['box', 'For the window box']]], ['Trees', [['tree']]], ['Decorations', [['yard']]], ['Pots', []], ['House', []]];
+  const TABS = [['Plants', [['pot', 'Flowers'], ['succulent', 'Cacti and succulents', 'pot'], ['leafy', 'Leafy plants', 'pot'], ['hang', 'For the porch'], ['climb', 'For the corner'], ['box', 'For the window box']]], ['Trees', [['tree']]], ['Decorations', [['yard']]], ['Pots', []], ['House', []]];
   const plant = function (id) { return THINGS.find(function (p) { return p.id === id; }); };
   let t = GH.tidy(start.spots, start.pots, start.decor, start.paint), past = [];
   const MOST = 8, locked = new Set(); let saved = (start.saved || []).map(function (s) { return GH.tidy(s.spots, s.pots, s.decor, s.paint); });
@@ -30,6 +30,7 @@
     if (p.kind === 'yard') return canvas(34, 44, 2, function (g) { GH.itemArt(p.id, 16, start.season).forEach(function (q) { g.spr(q[0], 17 + q[1], 38 + q[2], { anchor: 'bc' }); }); });
     if (p.kind === 'pot') return canvas(34, 44, 2, function (g) { GH.potted(g, 17, 42, GH.SET[GH.setName(p, 'small')][4], 'rest', { small: 1, noShadow: 1 }); });
     if (p.id === 'empty-basket') return canvas(34, 44, 2, function (g) { GH.hung(g, 17, 18, 'wicker', null, 'rest', [0, 0, 0], { top: 2, soil: 'moist' }); });
+    if (p.kind === 'hang' && !GH.MINI[p.big]) return canvas(34, 44, 2, function (g) { GH.hung(g, 17, 13, 'wicker', GH.SET[p.big][4], 'rest', [0, 0, 0], { top: 1, soil: 'moist', seat: GH.seatOf(p.big) }); });
     if (p.kind === 'hang') return canvas(34, 44, 2, function (g) { // the basket is in the picture, so it is hung by two cords
       const mini = GH.MINI[p.big], sp = p.dye ? GH.dye(mini, p.dye) : mini; g.line(17, 1, 8, 15, C.wood2); g.line(17, 1, 26, 15, C.wood3); g.spr(sp, 17 - (sp.w >> 1), 11);
     });
@@ -120,8 +121,10 @@
     made = JSON.stringify(GH.tidy(c.spots, c.pots, c.decor, c.paint)); change(c, (theme ? theme.name : 'A bit of everything') + '. Click again for another.');
   }
   const mix = button('tool', 'Surprise me', function () { mixed(); });
+  /** One of the two rows, or neither. */
+  function unfold(row) { [[styles, pick], [rest, more]].forEach(function (q) { q[0].hidden = q[0] !== row || !q[0].hidden; q[1].setAttribute('aria-expanded', String(!q[0].hidden)); }); }
   // The themes to choose from, once they are asked for.
-  const styles = el('div', 'tools themes'), pick = button('tool pick', 'Themes', function () { styles.hidden = !styles.hidden; pick.setAttribute('aria-expanded', String(!styles.hidden)); });
+  const styles = el('div', 'tools themes'), pick = button('tool pick', 'Themes', function () { unfold(styles); });
   styles.hidden = true; pick.setAttribute('aria-expanded', 'false');
   const chips = GH.THEMES.concat([null]).map(function (q) {
     const name = q ? q.name.replace(/^An? | garden$/g, '') : 'everything', b = button('theme', name[0].toUpperCase() + name.slice(1), function () { mixed(q); });
@@ -130,14 +133,15 @@
   const clear = button('tool', 'Clear', function () { const c = copy(); c.decor = {}; GH.PLACES.forEach(function (q, n) { c.spots[n] = NONE; }); change(c, 'All empty. Choose something, then click where it should go.'); });
   const lock = button('tool', 'Lock', function () { take({ lock: true }); });
   const usual = button('tool usual', 'Reset', function () { change({ spots: {}, pots: {}, decor: {} }, 'The usual flowers are back.'); });
-  const more = button('tool more', 'More', function () { rest.hidden = !rest.hidden; more.setAttribute('aria-expanded', String(!rest.hidden)); });
+  const more = button('tool more', 'More', function () { unfold(rest); });
   rest.hidden = true; more.setAttribute('aria-expanded', 'false');
-  [mix, pick, undo, out, more].forEach(function (b) { acts.appendChild(b); }); [lock, clear, usual].forEach(function (b) { rest.appendChild(b); });
+  const takeIt = button('tool', 'Take it out', function () { take({ plant: NONE }); }); // for the place that was clicked
+  [mix, pick].forEach(function (b) { acts.appendChild(b); }); [out, lock, clear, usual].forEach(function (b) { rest.appendChild(b); });
 
   /* ---- the saved gardens: a book, with four to an opening ---- */
   const head = el('div', 'head'), views = {}, PER = 4;
   const store = function () { saved.push(copy()); gone = null; tellSaved(); };
-  const keep = button('tool', 'Save this garden', function () { store(); said.textContent = 'Saved in your book. OK keeps it.'; show(); });
+  const keep = button('tool', 'Save this garden', function () { store(); turned = openings() - 1; note.textContent = 'Saved. OK keeps it.'; show(); if (!shut.hidden) close.focus(); });
   const shut = el('div', 'desk'), book = el('div', 'book'), left = el('div', 'page left'), right = el('div', 'page right'), note = el('p', 'note'), number = el('span', 'number');
   const opener = button('tool opener', '', function () { turned = 0; shut.hidden = false; side.inert = stall.inert = true; note.textContent = ''; gone = null; shelve(); close.focus(); });
   const closeBook = function () { shut.hidden = true; side.inert = stall.inert = false; opener.focus(); };
@@ -148,10 +152,10 @@
   book.setAttribute('role', 'dialog'); book.setAttribute('aria-modal', 'true'); book.setAttribute('aria-label', 'Saved gardens'); note.setAttribute('role', 'status');
   close.setAttribute('aria-label', 'Close the book'); back.setAttribute('aria-label', 'Previous pages'); on.setAttribute('aria-label', 'Next pages');
   const foot = el('div', 'foot'); [back, number, on, note, again].forEach(function (e) { foot.appendChild(e); });
-  [left, right, close, foot].forEach(function (e) { book.appendChild(e); }); shut.appendChild(book); head.appendChild(keep); head.appendChild(opener);
+  [left, right, close, foot].forEach(function (e) { book.appendChild(e); }); shut.appendChild(book); head.appendChild(el('h2', '', 'My gardens')); head.appendChild(keep);
   function tellSaved() { if (typeof window.pycmd === 'function') window.pycmd('garden:saved:' + JSON.stringify({ gardens: saved })); }
   const playing = start.playing ? GH.tidy(start.playing.spots, start.playing.pots, start.playing.decor, start.playing.paint) : null;
-  const openings = function () { return Math.ceil(((playing ? 1 : 0) + saved.length + (saved.length < MOST ? 1 : 0)) / PER); };
+  const openings = function () { return Math.max(1, Math.ceil(((playing ? 1 : 0) + saved.length) / PER)); };
   function turn(way) {
     turned += way; shelve(); if (document.activeElement !== back && document.activeElement !== on || document.activeElement.disabled) (way > 0 ? back : on).focus();
     const page = way > 0 ? right : left; page.classList.remove('turning'); void page.offsetWidth; page.classList.add('turning');
@@ -163,9 +167,9 @@
     opener.textContent = 'Saved gardens' + (saved.length ? ' (' + saved.length + ')' : '');
     turned = Math.max(0, Math.min(openings() - 1, turned)); back.disabled = turned === 0; on.disabled = turned >= openings() - 1;
     back.hidden = on.hidden = openings() < 2; number.textContent = openings() < 2 ? '' : (turned + 1) + ' of ' + openings(); again.hidden = !gone || saved.length >= MOST;
-    const key = JSON.stringify([saved, turned, known]);
+    const key = JSON.stringify([saved, turned]);
     if (key !== shelved) {
-      shelved = key; left.textContent = right.textContent = ''; left.appendChild(el('h2', '', 'My gardens'));
+      shelved = key; left.textContent = right.textContent = ''; left.appendChild(head);
       const cards = [], card = function (s, name, k) {
         const box = el('div', 'keep'), id = JSON.stringify(s), b = button('use', '', function () { change(JSON.parse(id), name + ' is back.'); if (!shut.hidden) closeBook(); });
         if (!views[id]) { const v = sheet(GH.strip, 1); GH.choose(s.spots, s.pots, false, s.decor, s.paint); paintOn(v); views[id] = v.canvas; }
@@ -176,34 +180,52 @@
       };
       if (playing) cards.push(function () { return card(playing, 'This session', -1); });
       saved.forEach(function (s, k) { cards.push(function () { return card(s, 'Garden ' + (k + 1), k); }); });
-      if (saved.length < MOST) cards.push(function () {
-        const b = button('blank', known ? 'Room for another garden' : '+ Save the garden you have now', function () { store(); note.textContent = 'Saved.'; show(); close.focus(); }); b.disabled = known; return b;
-      });
+      if (!cards.length) left.appendChild(el('p', 'blank', 'Nothing here yet. \u201cSave this garden\u201d keeps the one you have now.'));
       cards.slice(turned * PER, turned * PER + PER).forEach(function (make, k) { (k < PER / 2 ? left : right).appendChild(make()); });
       if (!right.firstChild) { const c = canvas(34, 44, 4, function (g) { GH.potted(g, 17, 42, GH.SET.ssunflower[4], 'rest', { small: 1, noShadow: 1 }); }); c.className = 'drawn'; right.appendChild(c); }
     }
     [].forEach.call(book.querySelectorAll('.use'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.garden === mine)); });
   }
 
-  const tiles = {}, shelves = [], bar = el('div', 'bar'), goods = el('div', 'goods'); stall.appendChild(bar); stall.appendChild(goods);
+  /* One tile for a plant, with a dot for each colour that it comes in. */
+  const HUES = { white: 'paper', pink: 'rose3', red: 'poppy', yellow: 'butter', golden: 'butter', purple: 'lav2' }, OWN = { peony: 'rose2', poppy: 'poppy', daisy: 'paper', tulip: 'rose3', orchid: 'rose3', rose: 'poppy', fuchsia: 'rose2', echeveria: 'leaf4', 'moon-cactus': 'poppy' };
+  const hue = function (id) { const first = id.split('-')[0]; return C[OWN[id] || HUES[first] || 'lav2']; };
+  const sortOf = function (p) { return p.id === 'black-eyed-susan' || /^empty-/.test(p.id) || p.kind === 'yard' || p.kind === 'tree' ? p.id : p.kind + (p.big || p.small).replace('fuchsiaw', 'fuchsia'); };
+  const SUCCULENT = 'cactus barrel-cactus prickly-pear moon-cactus golden-moon-cactus echeveria pink-echeveria aloe jade zebra-plant snake-plant'.split(' '), LEAFY = ['fern', 'strawberry', 'bonsai'];
+  const groupOf = function (p) { return p.kind !== 'pot' ? p.kind : SUCCULENT.indexOf(p.id) >= 0 ? 'succulent' : LEAFY.indexOf(p.id) >= 0 ? 'leafy' : 'pot'; };
+  const sorts = [], shelves = [], bar = el('div', 'bar'), goods = el('div', 'goods'); stall.appendChild(bar); stall.appendChild(goods);
   const tabs = TABS.map(function (q) {
-    const b = button('tab', q[0], function () { open = q[0]; if (place >= 0 && !(q[0] === 'Pots' ? hasPot(place) : q[1].some(function (s) { return suits(s[0], place); }))) place = -1; show(); goods.scrollTop = 0; }), group = el('div', 'group'); bar.appendChild(b); goods.appendChild(group);
+    const b = button('tab', q[0], function () { open = q[0]; if (place >= 0 && !(q[0] === 'Pots' ? hasPot(place) : q[1].some(function (s) { return suits(s[2] || s[0], place); }))) place = -1; show(); goods.scrollTop = 0; }), group = el('div', 'group'); bar.appendChild(b); goods.appendChild(group);
     q[1].forEach(function (s) {
-      const box = el('section', 'shelf'), line = el('div', 'row'); if (s[1]) box.appendChild(el('h2', '', s[1]));
-      THINGS.filter(function (p) { return p.kind === s[0]; }).sort(function (a, b) { return /^empty-/.test(b.id) - /^empty-/.test(a.id); }).forEach(function (p) {
-        const b = tiles[p.id] = button('tile', '', function () { take({ plant: p.id }); }); b.appendChild(portrait(p)); b.appendChild(el('b', '', p.name)); b.appendChild(el('span', 'state')); line.appendChild(b);
+      const box = el('section', 'shelf'), line = el('div', 'row'), here = {}; if (s[1]) box.appendChild(el('h2', '', s[1]));
+      THINGS.filter(function (p) { return groupOf(p) === s[0]; }).sort(function (a, b) { return /^empty-/.test(b.id) - /^empty-/.test(a.id); }).forEach(function (p) {
+        const key = sortOf(p); if (here[key]) { here[key].all.push(p); return; }
+        const sort = here[key] = { all: [p], now: null, box: el('div', 'sort'), dots: [] }; sorts.push(sort); line.appendChild(sort.box);
+        sort.tile = button('tile', '', function () { take({ plant: sort.now.id }); }); sort.name = el('b'); sort.state = el('span', 'state'); sort.tile.appendChild(sort.name); sort.tile.appendChild(sort.state); sort.box.appendChild(sort.tile);
       });
-      box.appendChild(line); group.appendChild(box); shelves.push([s[0], box]);
+      Object.keys(here).forEach(function (key) {
+        const sort = here[key]; if (sort.all.length < 2) return; const dots = el('div', 'dots'); sort.box.appendChild(dots);
+        sort.dots = sort.all.map(function (p) { const d = button('dot', '', function () { wear(sort, p); if (!tool || tool.plant !== p.id) take({ plant: p.id }); }); d.title = p.name; d.setAttribute('aria-label', p.name); d.style.background = hue(p.id); dots.appendChild(d); return d; });
+      });
+      box.appendChild(line); group.appendChild(box); shelves.push([s[2] || s[0], box]);
     });
     const loose = { Pots: glazes, House: paints }[q[0]]; if (loose) { const line = el('div', 'row'); loose.forEach(function (b) { line.appendChild(b); }); group.appendChild(line); }
     return { name: q[0], button: b, group: group };
   });
 
+  /** The tile shows this colour. */
+  function wear(sort, p) {
+    if (sort.now === p) return; sort.now = p; const was = sort.tile.querySelector('canvas'); if (was) was.remove();
+    sort.tile.insertBefore(portrait(p), sort.name); sort.name.textContent = p.name;
+  }
   function show() {
     const grows = all();
-    THINGS.forEach(function (p) {
-      const n = grows.filter(function (id) { return id === p.id; }).length, b = tiles[p.id]; const s = b.querySelector('.state'); s.textContent = n || ''; s.title = n ? n + ' in your garden' : '';
-      b.setAttribute('aria-pressed', String(!!tool && tool.plant === p.id)); b.classList.toggle('has', n > 0);
+    sorts.forEach(function (sort) {
+      const has = function (p) { return grows.indexOf(p.id) >= 0; }, held = sort.all.find(function (p) { return tool && tool.plant === p.id; });
+      if (held) wear(sort, held); else if (!sort.now) wear(sort, sort.all[0]);
+      const n = grows.filter(function (id) { return sort.all.some(function (p) { return p.id === id; }); }).length; sort.state.textContent = n || ''; sort.state.title = n ? n + ' in your garden' : '';
+      sort.tile.setAttribute('aria-pressed', String(!!held)); sort.tile.classList.toggle('has', n > 0);
+      sort.dots.forEach(function (d, k) { d.setAttribute('aria-pressed', String(sort.all[k] === sort.now)); d.classList.toggle('has', has(sort.all[k])); });
     });
     tabs.forEach(function (q) { q.group.hidden = q.name !== open; q.button.setAttribute('aria-pressed', String(q.name === open)); });
     shelves.forEach(function (s) { s[1].hidden = place >= 0 && !suits(s[0], place); }); // only what fits there
@@ -212,7 +234,7 @@
       b.setAttribute('aria-label', PLACES[n].where + ': ' + nameIn(n) + (potIn(n) && grows[n] !== NONE ? ', ' + potIn(n) + ' pot' : '') + (locked.has(n) ? ', locked' : ''));
     });
     out.setAttribute('aria-pressed', String(!!tool && tool.plant === NONE)); glazes.forEach(function (b, k) { b.setAttribute('aria-pressed', String(!!tool && tool.pot === GH.GLAZES[k])); });
-    undo.disabled = !past.length; clear.disabled = grows.every(function (id) { return id === NONE; }); usual.disabled = JSON.stringify(t) === JSON.stringify(GH.tidy({}, {}, {}));
+    undo.hidden = !past.length; takeIt.hidden = place < 0 || grows[place] === NONE; clear.disabled = grows.every(function (id) { return id === NONE; }); usual.disabled = JSON.stringify(t) === JSON.stringify(GH.tidy({}, {}, {}));
     lock.setAttribute('aria-pressed', String(!!tool && !!tool.lock)); paints.forEach(function (b) { b.setAttribute('aria-pressed', String(b.title === (t.paint || 'green'))); });
     chips.forEach(function (c) { c[1].setAttribute('aria-pressed', String(c[0] === theme && JSON.stringify(t) === made)); });
     shelve();
@@ -233,7 +255,8 @@
     if (e.key === 'Escape' && (tool || place >= 0)) { tool = null; place = -1; said.textContent = ''; show(); e.preventDefault(); e.stopPropagation(); }
   }, true);
 
-  [frame, said, acts, styles, rest, head].forEach(function (e) { side.appendChild(e); });
+  const line = el('div', 'line'); [said, takeIt, undo].forEach(function (b) { line.appendChild(b); }); [opener, more].forEach(function (b) { acts.appendChild(b); });
+  [frame, line, acts, styles, rest].forEach(function (e) { side.appendChild(e); });
   root.appendChild(side); root.appendChild(stall); root.appendChild(shut); show();
   window.Shop = { state: function () { return copy(); }, use: use, take: take };
 })();

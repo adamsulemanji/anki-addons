@@ -69,8 +69,9 @@ PLANTS = (
     "fuchsia", "white-fuchsia", "morning-glory", "pink-glory", "climbing-glory",
     "pink-climbing-glory", "viola-box", "pink-viola-box",
     "tulip", "yellow-tulip", "purple-tulip", "sunflower", "rose", "pink-rose", "white-rose",
-    "hydrangea", "pink-hydrangea", "orchid", "white-orchid", "cactus", "fern", "strawberry",
-    "bonsai", "golden-glory", "golden-climbing-glory", "golden-viola-box", "empty-pot",
+    "hydrangea", "pink-hydrangea", "orchid", "white-orchid", "cactus", "barrel-cactus", "prickly-pear", "moon-cactus",
+    "golden-moon-cactus", "echeveria", "pink-echeveria", "aloe", "jade", "zebra-plant", "snake-plant",
+    "fern", "strawberry", "bonsai", "string-of-pearls", "golden-glory", "golden-climbing-glory", "golden-viola-box", "empty-pot",
     "empty-basket", "empty-box",
 )
 # Decorations, trees and special pots, and the places for them: GH.ITEMS and GH.YARD in gh-items.js.
@@ -92,7 +93,8 @@ GROW_STYLES = ("weeks", "session")
 # What can grow in each place, as GH.PLACES has it.
 KINDS = ("pot",) * 4 + ("hang", "box") + ("pot",) * 3 + ("hang",) + ("pot",) * 5 + ("climb",)
 OF_KIND = {
-    "hang": ("fuchsia", "white-fuchsia", "morning-glory", "pink-glory", "golden-glory"),
+    "hang": ("fuchsia", "white-fuchsia", "morning-glory", "pink-glory", "golden-glory",
+             "string-of-pearls"),
     "climb": ("climbing-glory", "pink-climbing-glory", "golden-climbing-glory"),
     "box": ("viola-box", "pink-viola-box", "golden-viola-box"),
 }
@@ -120,8 +122,9 @@ THEMES = (
      "tree": ("apple", "fourseasons", "cherry"),
      "paints": ("green", "white")},
     {"name": "A desert garden",
-     "pot": ("cactus", "black-eyed-susan", "yellow-poppy", "sunflower"),
-     "hang": ("golden-glory",),
+     "pot": ("cactus", "barrel-cactus", "prickly-pear", "moon-cactus", "golden-moon-cactus",
+             "echeveria", "aloe", "zebra-plant", "snake-plant", "jade"),
+     "hang": ("string-of-pearls", "golden-glory"),
      "climb": ("golden-climbing-glory",),
      "box": ("golden-viola-box",),
      "glazes": ("clay", "cream", "gilded"),
@@ -584,7 +587,8 @@ body{font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
 canvas{image-rendering:pixelated;display:block}
 .side{flex:0 0 532px;min-width:0;overflow-y:auto;padding:0 2px}
 .frame{position:relative;width:528px}.view{height:auto;max-width:100%}
-.said{margin:10px 0;min-height:1.4em;font-size:14px;font-weight:600}
+.line{display:flex;align-items:center;gap:8px;min-height:32px;margin:8px 0}.said{flex:1;margin:0;font-size:14px;font-weight:600}.line .tool{min-height:28px;padding:2px 10px}
+.tools .tool:first-child:not(.rest *){color:#fff;background:#5b2c62;border-color:#5b2c62}
 [hidden]{display:none!important}
 .stall{flex:1 1 300px;min-width:180px;display:flex;flex-direction:column}.goods{flex:1;min-height:0;overflow-y:auto;padding:2px 8px 0 2px}
 .bar{display:flex;gap:14px;margin:0 2px 10px;border-bottom:1px solid var(--line)}
@@ -608,7 +612,7 @@ button:disabled{opacity:.45;cursor:default}button[aria-pressed=true]{border-colo
 .keep small{display:block;font-size:12px;font-weight:600;line-height:22px}.keep .use:hover{border-color:#5b2c62}
 .keep .use[aria-pressed=true]{border-color:#5b2c62;box-shadow:0 0 0 1px #5b2c62}
 .keep .drop{position:absolute;right:8px;top:8px;width:24px;height:24px;padding:0;line-height:1;font-size:15px}
-.blank{width:100%;min-height:150px;border-style:dashed;background:none;font-weight:600}.blank:disabled{opacity:.7}
+.blank{margin:auto 24px;text-align:center;font-weight:600;background:none}.page .head{margin:0;justify-content:space-between}.page .tool{color:#fffaf0;background:#5b2c62;border-color:#4c2b3b}
 .foot{grid-column:1/3;display:flex;align-items:center;gap:12px;min-height:38px;padding-top:6px;color:#fffaf0;font-weight:600}.foot p{margin:0}
 .foot button,.close{color:#fffaf0;background:#4c2b3b;border-color:#d98a3a}.foot button:hover,.close:hover{border-color:#fbe9a9}
 .foot{justify-content:flex-start;padding-left:calc(50% - 74px)}.drawn{margin:auto;opacity:.55}
@@ -618,6 +622,8 @@ button:disabled{opacity:.45;cursor:default}button[aria-pressed=true]{border-colo
 .right.turning{transform-origin:left;animation:turn .22s ease-out}.left.turning{transform-origin:right;animation:turn .22s ease-out}
 @keyframes turn{from{transform:perspective(1400px) scaleX(.2)}}@media (prefers-reduced-motion:reduce){.turning{animation:none!important}}
 .head{display:flex;align-items:center;gap:10px;margin:14px 0 8px}.head h2{margin:0}.head .tool{min-height:28px;padding:2px 9px}
+.sort{position:relative;display:flex;flex-direction:column}.sort .tile{width:100%}.dots{display:flex;justify-content:center;gap:5px;padding:5px 0 3px}
+.dot{width:16px;height:16px;padding:0;border-radius:50%;border:2px solid var(--muted)}.dot[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--back),0 0 0 3px var(--ink)}
 .tile{display:flex;flex-direction:column;align-items:center;padding:3px 2px}.tile canvas{background:var(--glass);border-radius:3px}
 .tile{position:relative}.tile b{font-size:12px;font-weight:500;line-height:1.2;min-height:2.4em;display:flex;align-items:center;text-align:center}
 .tile .state{position:absolute;right:5px;top:5px;min-width:17px;padding:0 4px;border-radius:9px;background:var(--leaf);color:var(--card);font-size:11px;line-height:17px;font-weight:700}

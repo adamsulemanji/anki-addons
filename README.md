@@ -108,7 +108,8 @@ should grow, as often as you like, or take plants out. A place can be empty, or 
 your cards has the same pots. Everything is free; studying is what makes it grow.
 
 Besides peonies, poppies, daisies, lavender and violas there are tulips, sunflowers, roses, hydrangeas, orchids,
-strawberries, a cactus, a fern and a bonsai, many of them in several colours.
+strawberries, a fern and a bonsai, many of them in several colours, and cacti and succulents: a barrel cactus, a prickly
+pear, a moon cactus, an echeveria, an aloe, a jade plant, a zebra plant, a snake plant and a string of pearls.
 
 Around the house there is room for seven decorations, two of them on the roof, such as a garden gnome, a sleepy cat, a
 windmill or a fairy house. Plants in pots can stand on the grass too. Four trees fit behind and beside the house, such as
@@ -118,7 +119,7 @@ sapling that just peeks over the roof, and flowers come up around the gnome. The
 glasshouse itself comes in six colours. Everything is there from the start.
 
 "Surprise me" mixes a whole new garden, often with a theme: a Japanese garden, a desert, a kitchen garden, one by moonlight.
-"Themes" lets you choose which. "Lock" the places that it should leave alone, and press "Save this garden" when you
+"Themes" lets you choose which. "Lock" the places that it should leave alone, and press "Save this garden" in the book when you
 like one: a book keeps up to eight, and a click on its picture brings a garden back.
 
 <p align="center">

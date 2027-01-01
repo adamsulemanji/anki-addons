@@ -27,7 +27,7 @@ What a user would notice, newest first. Versions match `human_version` in the ad
   pots, one of them a teacup. Plants in pots can stand on the grass too. Trees and decorations grow in stages with the garden.
 - "Arrange flowers", the second page of Garden settings, to arrange the glasshouse. Choose a plant and click
   the places for it, as many as you like, or leave places empty, with or without a pot. Pots come in four colours. There are
-  39 plants, among them tulips, sunflowers, roses, orchids, a cactus and a bonsai, and everything is free. "Surprise me" mixes all of it,
+  50 plants, among them tulips, sunflowers, roses, orchids, a bonsai, and eleven more cacti and succulents, and everything is free. "Surprise me" mixes all of it,
   "Clear" empties it, and the usual one is one click away.
 - A new garden starts fast: sprouts on the first day, the first flower after about four days of study,
   and then slower, so that it is still full by the same date.

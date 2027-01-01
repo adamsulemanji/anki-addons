@@ -1442,17 +1442,22 @@ describe('the flower shop', () => {
     const press = (sel, text) => page.evaluate(([q, t]) => { const b = [...document.querySelectorAll(q)].find((e) => !t || (e.querySelector('b') || e).textContent === t); b.click(); return document.querySelector('.said').textContent; }, [sel, text]);
     const spot = (n) => page.evaluate((i) => { document.querySelectorAll('.spot')[i].click(); return document.querySelector('.said').textContent; }, n);
     const last = async () => JSON.parse((await sent('flowers')).at(-1).slice('garden:flowers:'.length));
-    await press('.tile', 'Pink poppy');
+    await press('.dot[title="Pink poppy"]');
     expect(await spot(0)).toBe('Pink poppy planted, in the doorway.');
     await spot(3); expect(await last()).toEqual({ spots: { 0: 'pink-poppy', 3: 'pink-poppy' }, pots: {}, decor: {} });
     expect(await page.evaluate(() => document.querySelectorAll('.spot')[4].disabled)).toBe(true); // no poppies in a basket
     expect(await spot(3)).toBe('Pink poppy taken out.'); // the second click
     expect((await last()).spots[3]).toBe('none');
+    const sorts = await page.evaluate(() => [document.querySelectorAll('.sort').length, GH.PLANTS.filter((p) => ![...document.querySelectorAll('.dot')].some((d) => d.title === p.name) && ![...document.querySelectorAll('.tile b')].some((b) => b.textContent === p.name)).map((p) => p.id)]);
+    expect(sorts[1]).toEqual([]); // each plant is a tile, or a colour of one
+    await press('.dot[title="Yellow tulip"]'); expect(await page.evaluate(() => [...document.querySelectorAll('.sort .tile[aria-pressed=true] b')].map((b) => b.textContent))).toEqual(['Yellow tulip']); await press('.tile', 'Yellow tulip');
+    const offered = () => page.evaluate(() => [...document.querySelectorAll('.line .tool')].filter((b) => !b.hidden).map((b) => b.textContent));
+    expect(await offered()).toEqual(['Undo']); await spot(1); expect(await offered()).toEqual(['Take it out', 'Undo']); await spot(1); // only where there is something to take out
     await press('.glaze'); await press('.glaze'); // on and off again: no tool
     expect(await spot(3)).toContain('empty');
-    await press('.tile', 'Viola'); expect((await last()).spots[3]).toBe('viola');
+    await press('.dot[title="Viola"]'); expect((await last()).spots[3]).toBe('viola');
     await press('.glaze[title=lilac]'); await spot(0); expect((await last()).pots).toEqual({ 0: 'lilac' });
-    await press('.tile', 'Pink climbing glory'); await spot(15); expect((await last()).spots[15]).toBe('pink-climbing-glory');
+    await press('.dot[title="Pink climbing glory"]'); await spot(15); expect((await last()).spots[15]).toBe('pink-climbing-glory');
     await press('.tool', 'Undo'); expect((await last()).spots[15]).toBeUndefined();
     await press('.tool', 'Surprise me'); expect(Object.values((await last()).spots)).not.toContain('none');
     await press('.tool', 'Reset');
@@ -1482,7 +1487,7 @@ describe('the flower shop', () => {
     expect(await press('.theme', 'Desert')).toContain('A desert garden.'); const desert = await last(); expect((await themes())[2]).toBe('Desert');
     expect(await press('.theme', 'Desert')).toContain('A desert garden.'); expect(await last()).not.toEqual(desert); // another one of the same kind
     expect(await press('.theme', 'Everything')).toContain('A bit of everything.');
-    await press('.theme', 'Kitchen'); await press('.tile', 'Peony'); await spot(0); expect((await themes())[2]).toBe(''); await press('.tile', 'Peony'); // it has been changed
+    await press('.theme', 'Kitchen'); await press('.dot[title="Peony"]'); await spot(0); expect((await themes())[2]).toBe(''); await press('.dot[title="Peony"]'); // it has been changed
     await press('.tool', 'Themes'); expect((await themes())[0]).toBe(true);
     seen.add(JSON.stringify(await last()));
     await press('.tool', 'Clear'); const none = await last(); expect(Object.values(none.spots)).toEqual(Array(16).fill('none')); expect(none.decor).toEqual({});
@@ -1495,7 +1500,7 @@ describe('the flower shop', () => {
     expect(await page.evaluate(() => document.querySelector('.head .tool').disabled)).toBe(true); // not the same one twice
     await press('.tool', 'Reset'); expect(await last()).toEqual({ spots: {}, pots: {}, decor: {} });
     const shown = () => page.evaluate(() => [[...document.querySelectorAll('.group')].filter((g) => !g.hidden).length, document.querySelector('.tab[aria-pressed=true]').textContent, [...document.querySelectorAll('.group:not([hidden]) .shelf:not([hidden])')].length]);
-    await press('.tab', 'Plants'); expect(await shown()).toEqual([1, 'Plants', 4]); await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    await press('.tab', 'Plants'); expect(await shown()).toEqual([1, 'Plants', 6]); await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
     await spot(19); expect(await shown()).toEqual([1, 'Trees', 1]); await spot(4); expect(await shown()).toEqual([1, 'Plants', 1]); await spot(4); // a place opens what fits it, and no more
     await press('.house[title=rose]'); expect((await last()).paint).toBe('rose'); await press('.head .tool', 'Save this garden'); expect((await savedNow()).length).toBe(2);
     const open = () => page.evaluate(() => [!document.querySelector('.desk').hidden, document.querySelectorAll('.keep').length, document.querySelector('.number').textContent]);
@@ -1505,8 +1510,8 @@ describe('the flower shop', () => {
     expect(await key('Escape')).toBe(true); expect((await open())[0]).toBe(false); expect(await key('Escape')).toBe(false); // the next one is Anki's, and closes the window
     await press('.opener'); await press('.keep .use'); expect(await last()).toEqual(mine); expect((await open())[0]).toBe(false);
     await press('.opener'); await press('.keep .drop'); expect((await savedNow()).length).toBe(1); await press('.again'); expect((await savedNow())[0]).toEqual(mine); expect((await savedNow()).length).toBe(2); // torn out and put back
-    for (const name of ['Pink', 'Desert', 'Sunny', 'Fairy', 'Kitchen', 'Moonlight']) { await press('.theme', name); await press('.blank'); while (!(await page.evaluate(() => document.querySelector('.turn[aria-label="Next pages"]').disabled))) await key('ArrowRight'); }
-    expect((await savedNow()).length).toBe(8); expect(await open()).toEqual([true, 4, '2 of 2']); expect(await page.evaluate(() => document.querySelectorAll('.blank').length)).toBe(0); // full
+    for (const name of ['Pink', 'Desert', 'Sunny', 'Fairy', 'Kitchen', 'Moonlight']) { await press('.theme', name); await press('.head .tool'); while (!(await page.evaluate(() => document.querySelector('.turn[aria-label="Next pages"]').disabled))) await key('ArrowRight'); }
+    expect((await savedNow()).length).toBe(8); expect(await open()).toEqual([true, 4, '2 of 2']); expect(await page.evaluate(() => document.querySelector('.head .tool').disabled)).toBe(true); // full
     await key('ArrowLeft'); expect((await open())[2]).toBe('1 of 2'); for (let k = 0; k < 6; k++) await press('.keep .drop');
     expect((await savedNow()).length).toBe(2); expect((await open())[2]).toBe(''); await key('Escape');
     await press('.keep .use'); const first = await last(); expect(first).toEqual((await savedNow())[0]); await press('.keep .drop'); while ((await savedNow()).length) await press('.keep .drop');
