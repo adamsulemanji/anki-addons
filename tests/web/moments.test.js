@@ -48,8 +48,9 @@ test('nobody is left hanging in the air when the page falls asleep', () => {
   for (const [kind, hour, season] of CASES) { const f = find(kind, hour, season) + (M.LENGTH[kind] >> 1); if (kind !== 'cat' && kind !== 'owl' && kind !== 'rainbow') expect([kind, GH.strip.passing(f, { week: 9, watered: 0.6, life: true, hour, season })]).toEqual([kind, true]); }
 });
 test('each season hangs its own garland, by day and by night, and no season hangs none', () => {
+  GH.choose({}, {}, false, {}, '', true);
   for (const hour of [12, 23]) { const d = SEASONS.map((season) => draw(1000, { hour, season, life: false, still: true })); for (let i = 0; i < 4; i++) for (let j = 0; j < i; j++) expect(same(d[i], d[j])).toBe(false); }
-  const inside = M.inside, plain = draw(1000, { hour: 12 }); M.inside = () => {}; try { expect(same(plain, draw(1000, { hour: 12 }))).toBe(true); } finally { M.inside = inside; }
+  const inside = M.inside, plain = draw(1000, { hour: 12 }); M.inside = () => {}; try { expect(same(plain, draw(1000, { hour: 12 }))).toBe(true); } finally { M.inside = inside; GH.choose({}, {}); }
 });
 test('nothing here is gold or cream but the finish', () => {
   const src = readFileSync(new URL('../../src/anki_garden/web/gh-moments.js', import.meta.url), 'utf8');

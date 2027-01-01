@@ -319,6 +319,7 @@ way cannot bring back the start date from before a new garden.
 | `show_sill` | `true` | the windowsill under the cards |
 | `spots`, `pots` | `{}` | from the flower shop: place to plant or `"none"`, place to glaze; what is not named is as usual |
 | `surprise` | `true` | each study session has other flowers, pots, trees and decorations (`catalog.surprise`, by the last answer before it) |
+| `garland` | `false` | a garland under the glass, by the season (`GH.moments.swag`); sent to the pages only when it is `true` |
 | `decor` | `{}` | from the same page: place in the yard (0 to 2) or behind the house (3, 4) to decoration or tree |
 | `bloom` | `false` | every page is given week 16 and no thirst; the garden file goes on as it is |
 | `earn` | `true` | study earns the garden week (`state.so_far`); off: the calendar sets it. A garden that has earned nothing has week -1, and no plants |

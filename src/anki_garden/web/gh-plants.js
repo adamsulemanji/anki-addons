@@ -7,7 +7,7 @@
  * GH.PLANTS              what the flower shop has. kind: pot, hang, climb or box.
  * GH.PLACES              the 16 places of the glasshouse, its slots in order and then the climber: { kind, own, pot, where }.
  * GH.fits(id, n)         can this plant grow in place n?
- * GH.choose(spots, pots, young, decor, paint) decor: { place in GH.YARD: id in GH.ITEMS }. paint: the colour of the house, in GH.PAINTS. young: a garden for one study session, in which every place has a seedling from the start.
+ * GH.choose(spots, pots, young, decor, paint, garland) garland: true to hang it. decor: { place in GH.YARD: id in GH.ITEMS }. paint: the colour of the house, in GH.PAINTS. young: a garden for one study session, in which every place has a seedling from the start.
  *                        spots: { place: plant or 'none' }, pots: { place: glaze }. What is not named is as it was composed, so
  *                        nothing at all is the usual garden, pixel for pixel. A place keeps its week and its turn with the can.
  *                        Cheap if nothing changed.
@@ -162,7 +162,7 @@
   };
 
   /** Only what makes sense and differs from the usual garden. */
-  function tidy(spots, pots, decor, paint) {
+  function tidy(spots, pots, decor, paint, garland) {
     const a = {},
       b = {},
       c = {};
@@ -182,6 +182,7 @@
     });
     const t = { spots: a, pots: b, decor: c };
     if (GH.PAINTS && has(GH.PAINTS, paint) && paint !== 'green') t.paint = paint; // green is as it was
+    if (garland) t.garland = true;
     return t;
   }
   const growsIn = function (spots) {
@@ -250,7 +251,7 @@
   }; // the last is at its best just before 16
 
   let now = '{}|{}||{}|';
-  function choose(spots, pots, young, decor, paint) {
+  function choose(spots, pots, young, decor, paint, garland) {
     const ask =
       JSON.stringify(spots || {}) +
       '|' +
@@ -260,10 +261,11 @@
       '|' +
       JSON.stringify(decor || {}) +
       '|' +
-      (paint || '');
+      (paint || '') +
+      (garland ? '|garland' : '');
     if (ask === now) return;
     now = ask;
-    const t = tidy(spots, pots, decor, paint),
+    const t = tidy(spots, pots, decor, paint, garland),
       all = growsIn(t.spots);
     composed.forEach(function (w, n) {
       const s = slots[n],
@@ -292,6 +294,7 @@
     });
     GH.young = !!young;
     GH.decor = t.decor;
+    GH.garland = !!t.garland;
     GH.yardPots = {};
     Object.keys(t.decor).forEach(function (n) {
       GH.yardPots[n] = t.pots[PLACES.length + Number(n)];
@@ -312,7 +315,7 @@
       });
     });
     GH.planting =
-      Object.keys(t.spots).length || Object.keys(t.pots).length || Object.keys(t.decor).length || t.paint
+      Object.keys(t.spots).length || Object.keys(t.pots).length || Object.keys(t.decor).length || t.paint || t.garland
         ? JSON.stringify(t)
         : '';
     if (young) GH.planting += 'young';

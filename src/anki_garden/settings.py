@@ -124,7 +124,7 @@ class SettingsDialog(QDialog):
         self._try_hour = False  # the slider was moved: the picture shows that hour
         self._showing = False  # the fields are being set, not edited
         self._package = package
-        self._flowers = {key: getattr(settings, key) for key in (*options.PLACED, "paint", "saved")}
+        self._flowers = {key: getattr(settings, key) for key in (*options.PLACED, "paint", "garland", "saved")}
         self._playing, self._ask_version, self._closed = playing, ask_version, False
         self._newest = ""
         self.web: Any = None

@@ -197,50 +197,54 @@
     y += g.oy;
     if (x >= 0 && y >= 0 && x < g.w && y < g.h) g.d[y * g.w + x] = v;
   }
-  function inside(g, f, c) {
-    if (!c.season) return;
+  /** s: from x, y to x, y, and how far it hangs. n: how many things hang on those before it. Gives back the new count. */
+  function swag(g, s, n, f, c) {
     const dark = c.light > 4,
       lit = function (k) {
         return dark ? own(C[k]) : PX.u32(C[k]);
       },
       turn = c.still ? 0 : Math.floor(f / 18);
-    let n = 0;
-    SWAGS.forEach(function (s) {
-      const w = s[2] - s[0],
-        y = function (x) {
-          const p = (x - s[0]) / w;
-          return Math.round(s[1] + (s[3] - s[1]) * p + s[4] * 4 * p * (1 - p));
-        };
-      for (let x = s[0]; x <= s[2]; x++)
-        g.px(x, y(x), c.season === 'autumn' ? C.leaf2 : c.season === 'winter' ? C.leaf3 : C.wood2);
-      const step = { spring: 6, summer: 10, autumn: 4, winter: 5 }[c.season];
-      for (let x = s[0] + (step >> 1); x < s[2]; x += step, n++) {
-        const Y = y(x) + 1;
-        if (c.season === 'spring') {
-          const k = PX.u32(C[['rose3', 'butter', 'lav2', 'glass1'][n % 4]]);
-          [[-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2]].forEach(function (p) {
-            dot(g, x + p[0], Y + p[1], k);
-          });
-        } else if (c.season === 'summer') {
-          const k = ['poppy', 'butter', 'rose3'][n % 3],
-            e = { poppy: 'terra2', butter: 'ochre', rose3: 'rose2' }[k];
-          for (let v = 0; v < 4; v++)
-            for (let h = -1; h < 2; h++) if (v % 3 || h === 0) dot(g, x + h, Y + v, lit(h === 1 ? e : k));
-          dot(g, x, Y + 1, lit(dark ? 'butter' : k));
-        } else if (c.season === 'autumn') {
-          const k = [['terra3', 'terra2'], ['butter', 'ochre'], ['poppy', 'terra2'], ['leaf4', 'leaf3']][n % 4];
-          dot(g, x, Y, PX.u32(C[k[0]]));
-          dot(g, x + 1, Y, PX.u32(C[k[1]]));
-          dot(g, x, Y + 1, PX.u32(C[k[1]]));
-          dot(g, x - 1, Y - 2, PX.u32(C[k[0]]));
-        } else {
-          const k = ['butter', 'poppy', 'glass1', 'rose3'][n % 4],
-            on = !dark || (n + turn) % 3 > 0;
-          dot(g, x, Y, on ? lit(k) : PX.u32(C.wood2));
-          if (on) dot(g, x, Y + 1, lit(k));
-        }
+    const w = s[2] - s[0],
+      y = function (x) {
+        const p = (x - s[0]) / w;
+        return Math.round(s[1] + (s[3] - s[1]) * p + s[4] * 4 * p * (1 - p));
+      };
+    for (let x = s[0]; x <= s[2]; x++)
+      g.px(x, y(x), c.season === 'autumn' ? C.leaf2 : c.season === 'winter' ? C.leaf3 : C.wood2);
+    const step = { spring: 6, summer: 10, autumn: 4, winter: 5 }[c.season];
+    for (let x = s[0] + (step >> 1); x < s[2]; x += step, n++) {
+      const Y = y(x) + 1;
+      if (c.season === 'spring') {
+        const k = PX.u32(C[['rose3', 'butter', 'lav2', 'glass1'][n % 4]]);
+        [[-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1], [0, 2]].forEach(function (p) {
+          dot(g, x + p[0], Y + p[1], k);
+        });
+      } else if (c.season === 'summer') {
+        const k = ['poppy', 'butter', 'rose3'][n % 3],
+          e = { poppy: 'terra2', butter: 'ochre', rose3: 'rose2' }[k];
+        for (let v = 0; v < 4; v++)
+          for (let h = -1; h < 2; h++) if (v % 3 || h === 0) dot(g, x + h, Y + v, lit(h === 1 ? e : k));
+        dot(g, x, Y + 1, lit(dark ? 'butter' : k));
+      } else if (c.season === 'autumn') {
+        const k = [['terra3', 'terra2'], ['butter', 'ochre'], ['poppy', 'terra2'], ['leaf4', 'leaf3']][n % 4];
+        dot(g, x, Y, PX.u32(C[k[0]]));
+        dot(g, x + 1, Y, PX.u32(C[k[1]]));
+        dot(g, x, Y + 1, PX.u32(C[k[1]]));
+        dot(g, x - 1, Y - 2, PX.u32(C[k[0]]));
+      } else {
+        const k = ['butter', 'poppy', 'glass1', 'rose3'][n % 4],
+          on = !dark || (n + turn) % 3 > 0;
+        dot(g, x, Y, on ? lit(k) : PX.u32(C.wood2));
+        if (on) dot(g, x, Y + 1, lit(k));
       }
-    });
+    }
+    return n;
+  }
+  function inside(g, f, c) {
+    if (!c.season || !GH.garland) return;
+    SWAGS.reduce(function (n, s) {
+      return swag(g, s, n, f, c);
+    }, 0);
   }
 
   /* ================= after dark ================= */
@@ -508,6 +512,7 @@
     at: at,
     behind: behind,
     inside: inside,
+    swag: swag,
     front: front,
     party: party,
     busy: busy,

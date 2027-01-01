@@ -12,7 +12,7 @@ Anki and the window is back. Changes take effect as soon as you press OK.
   full bloom when the deck's cards for today are done, and starts again after a break of ten minutes.
   `"weeks"` lets one garden grow over weeks of study. It goes on meanwhile either way.
 - **surprise**: `false` starts every study session with your own garden, the one in **spots**, **pots**,
-  **decor** and **paint**. `true` gives each session a random one. Only for `"grow": "session"`.
+  **decor**, **paint** and **garland**. `true` gives each session a random one. Only for `"grow": "session"`.
 - **show_sill**: `true` shows a windowsill with some of your plants below the cards while you
   review. The can waters it as you answer, and nothing else on it moves. `false` hides it.
 - **spots** and **pots**: what grows where, and in which pot. Tools > Garden settings > Arrange flowers
@@ -22,6 +22,7 @@ Anki and the window is back. Changes take effect as soon as you press OK.
   are in the yard, `3` and `4` behind the house, `5` and `6` on the grass by the door, `7` and `8` on the
   roof, `9` and `10` beside the house: `{"0": "gnome", "3": "cherry"}`. On the grass a plant works too.
 - **paint**: the colour of the glasshouse: `"green"`, `"white"`, `"wood"`, `"rose"`, `"lilac"` or `"plum"`.
+- **garland**: `true` hangs a garland in the glasshouse that changes with the season. `false` is none.
 - **saved**: up to eight gardens to come back to, filled in by the book "Saved gardens" on the same page.
 - **bloom**: `true` shows every flower all the time, and nothing wilts. What you have earned is kept
   and goes on counting, so `false` brings your own garden back.

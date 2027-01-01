@@ -2,6 +2,11 @@
 
 What a user would notice, newest first. Versions match `human_version` in the add-on's manifest.
 
+## Unreleased
+
+- The garland is yours to choose, and no longer there by itself: under "Decorations" on the page "Arrange flowers" one click hangs it up
+  or takes it down. While it hangs, it changes with the season. Saved gardens remember it, and random ones leave it as you have it.
+
 ## 1.3.0 (2027-01-01)
 
 - When you finish the deck you are studying, or everything for the day, a light runs over the glass, petals come down and butterflies cross the garden. The line of pots

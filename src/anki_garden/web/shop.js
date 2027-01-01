@@ -1,6 +1,6 @@
 /* Anki Flower Garden — the flower shop, the second page of the settings: your glasshouse in full bloom, and what can grow in it.
  *
- * Load after gh-plants.js. window.SHOP = { spots, pots, decor, paint, hour, season, saved, playing }, as GH.choose takes them.
+ * Load after gh-plants.js. window.SHOP = { spots, pots, decor, paint, garland, hour, season, saved, playing }, as GH.choose takes them.
  * saved: gardens to come back to. playing: the random garden of this study session, or null. Choose a plant and click the
  * places for it, or click a place and choose its plant. Everything is free: what is chosen here is what will grow, and studying
  * still earns it. Python hears of each change, garden:flowers:{spots, pots, decor}, and saves it when OK is pressed.
@@ -32,7 +32,7 @@
       ],
     ],
     ['Trees', [['tree']]],
-    ['Decorations', [['yard']]],
+    ['Decorations', [['yard', 'Around the glasshouse']]],
     ['Pots', []],
     ['House', []],
   ];
@@ -41,13 +41,14 @@
       return p.id === id;
     });
   };
-  let t = GH.tidy(start.spots, start.pots, start.decor, start.paint),
+  const neat = function (s) {
+    return GH.tidy(s.spots, s.pots, s.decor, s.paint, s.garland);
+  };
+  let t = neat(start),
     past = [];
   const MOST = 8,
     locked = new Set();
-  let saved = (start.saved || []).map(function (s) {
-    return GH.tidy(s.spots, s.pots, s.decor, s.paint);
-  });
+  let saved = (start.saved || []).map(neat);
   let tool = null; // { plant: id or 'none' }, { pot: glaze } or { lock: true }: what a click on a place does
   let open = 'Plants',
     place = -1; // a place that was clicked while there was no tool: the next plant goes there
@@ -162,7 +163,7 @@
   /** Every change goes through here. */
   function change(next, words) {
     const a = JSON.stringify(t),
-      b = GH.tidy(next.spots, next.pots, next.decor, next.paint);
+      b = neat(next);
     said.textContent = words;
     if (JSON.stringify(b) !== a) {
       past.push(JSON.parse(a));
@@ -358,6 +359,20 @@
       },
     );
   });
+  const garland = card(
+      'garland',
+      'Changes with the season',
+      'Garland',
+      canvas(68, 24, 1, function (g) {
+        GH.moments.swag(g, [3, 5, 65, 5, 9], 0, 0, { season: start.season || 'spring', light: 0, still: true });
+      }),
+      function () {
+        const c = copy();
+        c.garland = !t.garland;
+        change(c, t.garland ? 'The garland is down.' : 'The garland is up. It changes with the season.');
+      },
+    ),
+    hangs = el('section', 'shelf');
   const undo = button('tool', 'Undo', function () {
     t = past.pop();
     said.textContent = 'Undone.';
@@ -377,7 +392,7 @@
               return !q || q !== theme;
             }),
           );
-    const c = { spots: {}, pots: {}, decor: {}, paint: any(theme ? theme.paints : Object.keys(GH.PAINTS)) };
+    const c = { spots: {}, pots: {}, decor: {}, paint: any(theme ? theme.paints : Object.keys(GH.PAINTS)), garland: t.garland };
     const kinds = function (k) {
       return shuffled(
         theme
@@ -422,7 +437,7 @@
       put(c, n, all()[n]);
       if (potIn(n)) c.pots[n] = potIn(n);
     });
-    made = JSON.stringify(GH.tidy(c.spots, c.pots, c.decor, c.paint));
+    made = JSON.stringify(neat(c));
     change(c, (theme ? theme.name : 'A bit of everything') + '. Click again for another.');
   }
   const mix = button('tool', 'Surprise me', function () {
@@ -453,6 +468,7 @@
   const clear = button('tool', 'Clear', function () {
     const c = copy();
     c.decor = {};
+    c.garland = false;
     GH.PLACES.forEach(function (q, n) {
       c.spots[n] = NONE;
     });
@@ -555,9 +571,7 @@
   function tellSaved() {
     if (typeof window.pycmd === 'function') window.pycmd('garden:saved:' + JSON.stringify({ gardens: saved }));
   }
-  const playing = start.playing
-    ? GH.tidy(start.playing.spots, start.playing.pots, start.playing.decor, start.playing.paint)
-    : null;
+  const playing = start.playing ? neat(start.playing) : null;
   const openings = function () {
     return Math.max(1, Math.ceil(((playing ? 1 : 0) + saved.length) / PER));
   };
@@ -601,7 +615,7 @@
             });
           if (!views[id]) {
             const v = sheet(GH.strip, 1);
-            GH.choose(s.spots, s.pots, false, s.decor, s.paint);
+            GH.choose(s.spots, s.pots, false, s.decor, s.paint, s.garland);
             paintOn(v);
             views[id] = v.canvas;
           }
@@ -758,6 +772,13 @@
       group.appendChild(box);
       shelves.push([s[2] || s[0], box]);
     });
+    if (q[0] === 'Decorations') {
+      const line = el('div', 'row');
+      line.appendChild(garland);
+      hangs.appendChild(el('h2', '', 'In the glasshouse'));
+      hangs.appendChild(line);
+      group.insertBefore(hangs, group.firstChild);
+    }
     const loose = { Pots: glazes, House: paints }[q[0]];
     if (loose) {
       const line = el('div', 'row');
@@ -835,9 +856,13 @@
     });
     undo.hidden = !past.length;
     takeIt.hidden = place < 0 || grows[place] === NONE;
-    clear.disabled = grows.every(function (id) {
-      return id === NONE;
-    });
+    garland.setAttribute('aria-pressed', String(!!t.garland));
+    hangs.hidden = place >= 0;
+    clear.disabled =
+      !t.garland &&
+      grows.every(function (id) {
+        return id === NONE;
+      });
     usual.disabled = JSON.stringify(t) === JSON.stringify(GH.tidy({}, {}, {}));
     lock.setAttribute('aria-pressed', String(!!tool && !!tool.lock));
     paints.forEach(function (b) {
@@ -848,7 +873,7 @@
     });
     shelve();
     if (!said.textContent) said.textContent = 'Click a place in your garden, or choose something for it.';
-    GH.choose(t.spots, t.pots, false, t.decor, t.paint);
+    GH.choose(t.spots, t.pots, false, t.decor, t.paint, t.garland);
     paintOn(house);
   }
   function paintOn(v) {

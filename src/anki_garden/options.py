@@ -33,6 +33,7 @@ class Settings(NamedTuple):
     surprise: bool = False  # a random garden for each study session, and not your own
     decor: Tuple[Tuple[int, str], ...] = ()  # (place in the yard, decoration or tree)
     paint: str = PAINTS[0]  # of the glasshouse
+    garland: bool = False  # under the glass; what it is made of goes by the season
     saved: Tuple[dict, ...] = ()  # gardens to come back to, each as ``flowers`` has it
     updates: bool = False  # ask GitHub for a newer version while the settings are open
 
@@ -106,7 +107,11 @@ def usable_places(
 def flowers(settings: Settings) -> dict:
     """What grows where, as the config and the pages have it."""
     placed = {key: {str(n): v for n, v in getattr(settings, key)} for key in PLACED}
-    return placed if settings.paint == PAINTS[0] else {**placed, "paint": settings.paint}
+    return {
+        **placed,
+        **({} if settings.paint == PAINTS[0] else {"paint": settings.paint}),
+        **({"garland": True} if settings.garland else {}),
+    }
 
 
 def usable_garden(data: Any) -> Optional[dict]:
@@ -114,10 +119,12 @@ def usable_garden(data: Any) -> Optional[dict]:
     if not isinstance(data, dict):
         return None
     placed = {key: usable_places(data.get(key), *rules) for key, rules in PLACED.items()}
-    paint = data.get("paint", PAINTS[0])
+    paint, garland = data.get("paint", PAINTS[0]), data.get("garland", False)
     if None in placed.values() or not isinstance(paint, str) or paint not in PAINTS:
         return None
-    return {**placed, "paint": paint}
+    if not isinstance(garland, bool):
+        return None
+    return {**placed, "paint": paint, "garland": garland}
 
 
 def usable_gardens(value: Any) -> Optional[Tuple[dict, ...]]:
