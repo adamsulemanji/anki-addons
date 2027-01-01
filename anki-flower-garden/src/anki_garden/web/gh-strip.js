@@ -30,7 +30,7 @@
   const DEF = { watered: 0, light: 'auto', hour: 12, rain: false, still: false, week: 9, theme: 'light', event: null, hover: null, left: null, life: true, season: null, thirst: 0 };
   const state = function (o) { return Object.assign({}, DEF, o); };
   const POTSM = GH.POTSM || GH.potSet(GH.POTS), CONT = GH.CONT || {};
-  const MAPS = [null, GH.MIDLIGHT, GH.GOLDEN, GH.RAIN, GH.ROSY], IDLE = 480;
+  const MAPS = [null, GH.MIDLIGHT, GH.GOLDEN, GH.RAIN, GH.ROSY], IDLE = 480, SWAY = 240; // ticks between two turns of the baskets and the climber, and of every other plant
 
   /* ================= the building =================
    * Everything is measured from the middle of the door. A central arch, two wings with a hipped
@@ -185,12 +185,13 @@
   const PALE = 'rose4>paper rose3>paper rose2>rose4 rose1>rose3 lav1>rose3 lav2>rose4 lav3>paper plum>rose1'; // the white fuchsia, for the porch
   const plans = {}; GH.CACHES.push(plans);
   /** The planting at a week: what stands where, how grown, and its place in the watering order. */
+  const stageIn = function (s, week) { return s[9] ? GH.youngAt(week, s[9], s[6]) : GH.stageAt(week, s[3], s[6], s[8]); };
   function plan(week) {
     if (plans[week]) return plans[week];
     const L = [];
     SLOTS.forEach(function (s, i) {
       if (s[3] > week) return;
-      L.push({ i: i, x: s[0], base: s[1], sp: s[2], st: s[9] ? GH.youngAt(week, s[9], s[6]) : GH.stageAt(week, s[3], s[6], s[8]), pot: s[4], layer: s[5], small: s[7] });
+      L.push({ i: i, x: s[0], base: s[1], sp: s[2], st: stageIn(s, week), was: function (before) { return s[3] > before ? null : stageIn(s, before); }, pot: s[4], layer: s[5], small: s[7] });
     });
     const zone = function (q) { return (q.layer === 'w' || q.layer === 'o') && q.x > 0 ? 3 : ZONE[q.layer]; };
     L.slice().sort(function (a, b) { return zone(a) - zone(b) || a.x - b.x; }).forEach(function (q, k) { q.ord = k; });
@@ -240,6 +241,39 @@
   /* ================= plants ================= */
   const PERK = [['slack', 2], ['dip', 3], ['half', 2], ['up', 4]], PLEN = 11;
   const swing = function (i, f) { return GH.swingAt ? GH.swingAt(i, f, IDLE) : null; };
+  /* ================= small signs of life, shared with the sill =================
+   * A plant that has reached its next stage perks up in a few sparks of its own colour, and now and then an open flower lets a
+   * petal go. Neither is gold or cream: those mean caught up. */
+  const GREENS = new Set(Object.keys(C).filter(function (k) { return /^(leaf|dark|ink|wood|terra|glass|soil)/.test(k); }).map(function (k) { return PX.u32(C[k]); })), petals = new WeakMap();
+  /** The topmost pixel of a drawing that is flower and not leaf: { c, x, y }, x from the middle and y from the foot. */
+  function petalOf(sp) {
+    if (petals.has(sp)) return petals.get(sp); let got = null;
+    for (let i = 0; i < sp.data.length && !got; i++) if (sp.data[i] && !GREENS.has(sp.data[i])) got = { c: sp.data[i], x: i % sp.w - (sp.w >> 1), y: Math.floor(i / sp.w) - sp.h };
+    petals.set(sp, got); return got;
+  }
+  const GREW = 18, dot = function (g, x, y, c) { x += g.ox; y += g.oy; if (x >= 0 && y >= 0 && x < g.w && y < g.h) g.d[y * g.w + x] = c; };
+  const grewAt = function (q, f, st) { // ticks since this plant reached its stage, or -1
+    const e = st.still ? null : st.grew, u = e ? f - e.since : -1; if (u < 0 || u >= GREW) return -1;
+    const old = (q.was || function () { return null; })(e.from); return old === null || old < q.st ? u : -1;
+  };
+  function sparks(g, x, y, sp, u) { // three, one after another, each a dot, a cross and a dot
+    const p = petalOf(sp), c = p ? p.c : PX.u32(C.leaf4 || C.leaf3);
+    [[-7, 3, 3], [6, 0, 6], [0, -3, 10]].forEach(function (s) {
+      const k = u - s[2], X = x + s[0], Y = y - sp.h + s[1]; if (k < 0 || k >= 8) return;
+      dot(g, X, Y, c); if (k > 1 && k < 6) { dot(g, X - 1, Y, c); dot(g, X + 1, Y, c); dot(g, X, Y - 1, c); dot(g, X, Y + 1, c); }
+    });
+  }
+  const DROP = 216, FALL = 28, DRIFT = [0, 1, 1, 2, 1, 1, 0]; // a petal every 18 seconds
+  function petal(g, f, now) {
+    const n = Math.floor(f / DROP), u = f - n * DROP; if (u >= FALL || now.still || now.on || now.rain) return false;
+    const L = now.L.filter(function (q) { return (q.layer === 'd' || q.layer === 'o') && q.st >= 3 && !now.bad(q) && now.wetAt(q) >= PLEN; }); if (!L.length) return false;
+    if (!g) return true;
+    const q = L[Math.floor(PX.hash(n, 11) * L.length)], sp = setOf(q.sp, q.st).rest, p = petalOf(sp); if (!p) return true;
+    const pot = (q.small ? POTSM : GH.POTB)[q.pot].wet.h, y0 = q.base - pot + 3 + p.y, side = n & 1 ? 1 : -1;
+    const x = q.x + p.x + side * (DRIFT[(u >> 2) % DRIFT.length] + (u >> 3)), y = Math.min(q.base, y0 + Math.round((q.base - y0) * u / (FALL - 4)));
+    dot(g, x, y, p.c); if (u & 4) dot(g, x + 1, y, p.c); else dot(g, x, y - 1, p.c); // it turns as it falls
+    return true;
+  }
   const PUSH = [[1, 0, 0], [1, 1, 0], [0, 1, 1], [-1, 0, 1], [0, -1, 0], [0, 0, 0]];
   function frameOf(q, f, now) {
     if (now.bad(q)) return 'slack';
@@ -248,8 +282,9 @@
     const w = now.wetAt(q); // ticks since this pot was watered; negative: still dry
     if (w < 0) return 'slack';
     if (w < PLEN) return PX.seq(w, PERK);
+    const u = now.grew(q); if (u >= 0 && u < PLEN) return PX.seq(u, PERK);
     const set = setOf(q.sp, q.st);
-    return GH.idleFrame ? GH.idleFrame(set, q.i, f, IDLE) : GH.swayFrame(q.i, f, 240);
+    return GH.idleFrame ? GH.idleFrame(set, q.i, f, SWAY) : GH.swayFrame(q.i, f, SWAY);
   }
   function stand(g, q, f, now) {
     const set = setOf(q.sp, q.st), fr = GH.ail(set[frameOf(q, f, now)] || set.rest, now.bad(q), q.layer !== 'h'), wet = now.wetAt(q) >= 0, soil = wet ? 'wet' : 'dry';
@@ -258,6 +293,7 @@
     const pots = q.small ? POTSM : GH.POTB, pot = pots[q.pot][soil];
     if (q.layer !== 'w' && q.layer !== 'o') g.hline(q.x - (q.small ? 4 : 6), q.base, q.small ? 13 : 19, C.wood1);
     g.spr(pot, q.x, q.base, { anchor: 'bc' }); g.spr(fr, q.x, q.base - pot.h + 3, { anchor: 'bc' });
+    const u = now.grew(q); if (u >= 0) sparks(g, q.x, q.base - pot.h + 3, set.rest, u);
   }
   /** Only the flowers of a pot on the bench, for when the can passes: the top rows of the drawing, where stand() put them. */
   const tops = new Map();
@@ -377,6 +413,7 @@
       const b = wetCount(st.watered, n); now.wetAt = function (q) { return q.ord < b ? 999 : -1; }; now.light = auto(st.watered); now.watered = st.watered;
     }
     now.rain = wet;
+    now.grew = function (q) { return now.on || now.wetAt(q) < 0 || now.bad(q) ? -1 : grewAt(q, f, st); };
     const left = GH.thirstLeft(st.thirst, now.watered), sick = GH.ailing(n, left);
     now.bad = function (q) { return q.st < 1 ? 0 : GH.healthOf(q.ord, n, left); };
     now.all = sick.dead > n / 2 ? 2 : sick.ill > n / 2 ? 1 : 0; // the climber and the far shelf go with the most of them
@@ -545,6 +582,7 @@
     TUFTS.forEach(function (p, k) { if (k !== 4 && k !== 1) grass(p); });
     ground(g, st.season);
     if (now.can && now.can.lay === 'm') drawWater(g, now.can, now.t);
+    petal(g, f, now);
     g.pop();
     const fall = st.season === 'winter' ? snow : rain;
     if (now.rain && !late) fall(g, now.still ? 0 : f, x0);
@@ -609,12 +647,14 @@
     if (a.cue && (a.cue.names.length || b.cue.names.length || a.cue.bird || b.cue.bird)) return true;
     const n = Math.floor((st.week - 1.5) * 1.32), s = shiver(f), e = shiver(f + 1);
     if (n > 0 && s !== e && Math.min(s, e) <= n && a.L.some(function (q) { return a.wetAt(q) >= 0; })) return true;
+    if (petal(null, f, a) || petal(null, f + 1, b)) return true;
     return a.L.some(function (q) {
-      if (frameOf(q, f, a) !== frameOf(q, f + 1, b)) return true;
+      if (a.grew(q) >= 0 || b.grew(q) >= 0 || frameOf(q, f, a) !== frameOf(q, f + 1, b)) return true;
       if (q.layer !== 'h') return false;
       const w = a.wetAt(q); return w >= 0 && w < 12 || String(swing(q.i, f)) !== String(swing(q.i, f + 1));
     });
   }
+  GH.grewAt = grewAt; GH.sparks = sparks;
   GH.strip = { ambient: ambient, w: W, h: H, height: H, draw: draw, drawCan: drawCan, drawWater: drawWater, state: state, anchors: anchors, plan: plan, EVENT: EVENT, HOVER: HOVER, SLOTS: SLOTS,
     busy: busy, wet: function (week, watered) { return wetCount(watered, plan(week).length); } };
 
@@ -642,7 +682,7 @@
     ['Soil and plants', '2, 3, 2, 4 ticks', 'Soil turns dark at once. Plant: slack 2, dips 3, half up 2, stands 1 px tall 4, rest. Every other pot earned takes its turn between the two pours, in the fixed order; those past the last pour follow 2 ticks apart, by tick 37.'],
     ['Turn to gold', '3 ticks, then held', 'Only after the can is home, at tick 43 at the latest. Lower panes warm first for 3 ticks, then all the glass, the step and the lantern together. From evening one amber step of 3 ticks instead; from night the lamps come up for 2 ticks, amber for 2, then gold. Palette swaps, no fades. The whole beat is 48 ticks.'],
     ['Light', '1 swap', 'The local clock picks it, not the watering: early 5 to 8, day to 17, warm to 19, evening to 21, night to 5. Gold means caught up.'],
-    ['Idle plants', '10 to 28 ticks in 480', 'Each species moves its own parts: peonies nod one after another, lavender flicks spike by spike, faces dip. Golden-ratio phases. Dry plants keep still.'],
+    ['Idle plants', '10 to 28 ticks in 240', 'Each species moves its own parts: peonies nod one after another, lavender flicks spike by spike, faces dip. Golden-ratio phases. Dry plants keep still.'],
     ['Baskets', '7 poses × 4 ticks in 480', 'The basket leads by 1 px, the middle follows 4 ticks later, the tips 4 after that. A watered one is pushed once: 5 poses × 2 ticks.'],
     ['Climber', '1 leaf × 4 ticks', 'A shiver climbs one leaf every 2 ticks from root to tip, two leaves 1 px down at a time. Once in 480, and not while it is dry.'],
     ['Pointer on the house', '3 ticks, then held', 'Doors go from 6 px to 8 to 11, the lantern lights by day, and the can hops 1 px for 4 ticks. At night the doorway comes up to amber in two swaps. The pointer never brings gold or cream: those mean caught up. Going: 2 ticks half open, then shut back.'],

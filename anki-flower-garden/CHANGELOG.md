@@ -10,6 +10,8 @@ What a user would notice, newest first. Versions match `human_version` in the ad
   while you study, and after a ten-minute break it starts again. They are in full bloom when the
   deck's cards for today are done, so a small deck blooms fast and a big one slowly. Your garden over the
   weeks is kept.
+- Small movements: the pots under the cards sway now and then and sparkle when they grow, the plants in the glasshouse
+  sway twice as often, and a petal falls now and then. "Animate the garden" switches them off.
 - A flower shop, the second page of Garden settings, to arrange the glasshouse. Choose a plant and click
   the places for it, as many as you like, or leave places empty. Pots come in four colours. There are
   21 plants, 11 of them in new colours, and everything is free. "Surprise me" mixes a garden, and the
@@ -28,7 +30,8 @@ What a user would notice, newest first. Versions match `human_version` in the ad
   the calendar as before.
 - Seasons: blossom, green trees, autumn leaves, or snow on the roof, by the calendar or as you
   choose. Rain falls as snow in winter, days are short in winter and long in summer.
-- A windowsill below the cards while you review: a low shelf with nine of the glasshouse's own pots. The can
+- A windowsill below the cards while you review: a low shelf with the twelve pots that stand in the glasshouse,
+  in the same order, flowers and pot colours. The can
   comes out when your answers have earned a pot its water, and the shelf turns gold with the last
   card. Nothing else on it moves, and it takes no clicks or keys. A switch in the settings hides it.
 - The settings window is wider and lower, so that it fits a small laptop: your garden on the

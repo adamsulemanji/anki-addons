@@ -33,7 +33,7 @@ SHOP_SCRIPTS = SCRIPTS[:-1] + ("shop.js",)
 WEB_EXPORTS = r"web/[a-z-]+\.js"  # what Anki's web server may hand out
 
 STRIP_W, STRIP_H = 264, 88  # art pixels, shown at 2 CSS pixels each
-SILL_H = 46  # the windowsill under the cards, as wide as the strip, at 1 CSS pixel each
+SILL_W, SILL_H = 336, 50  # the windowsill under the cards, at 1 CSS pixel each
 ROOM_FOR_SILL = 480  # with less of the window than this, the card needs it all
 STRIP_ID = "anki-garden-strip"
 # How large garden.js will show one art pixel of the strip: the whole number of
@@ -398,7 +398,7 @@ def with_strip(body: str, below: int = 0) -> str:
 def sill_html(package: str) -> str:
     return (
         '<div style="display:flex;justify-content:center;overflow:hidden">'
-        f'<canvas data-garden="sill" width="{STRIP_W}" height="{SILL_H}"></canvas></div>'
+        f'<canvas data-garden="sill" width="{SILL_W}" height="{SILL_H}"></canvas></div>'
         + _scripts(package, SILL_SCRIPTS)
     )
 

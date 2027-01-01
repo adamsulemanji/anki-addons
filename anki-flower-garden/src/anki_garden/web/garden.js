@@ -194,6 +194,7 @@
     if (window.GH.choose) window.GH.choose(it.state.spots, it.state.pots, !!it.state.session);
     const s = it.state, o = { hour: hourFor(s), rain: s.rain, overcast: s.overcast, season: s.season, thirst: s.thirst, life: !still, still: !!still };
     if (it.kind !== 'window') {
+      o.grew = still ? null : it.grew;
       o.week = s.week; o.watered = s.watered; o.event = still ? null : it.event || it.after;
       // with motion off the pointer's answer is its last frame, held
       o.hover = still ? (it.over ? -1000 : null) : it.hover; o.left = still ? null : it.left;
@@ -245,9 +246,10 @@
       const back = function (o) { return o && Object.assign({}, o, { since: o.since - TICKS }); };
       it.event = back(it.event); it.after = back(it.after); it.pointer = back(it.pointer); it.arrived = back(it.arrived);
       if (it.play) it.play = Object.assign(back(it.play), { event: back(it.play.event), grow: back(it.play.grow), end: it.play.end - TICKS, until: it.play.until - TICKS });
+      it.grew = back(it.grew);
       if (it.hover !== null) it.hover -= TICKS;
       if (it.left !== null) it.left -= TICKS;
-    } else it.after = it.pointer = it.arrived = it.hover = it.left = null; // the clock was set back, or this is the morning after: all of it is over
+    } else it.grew = it.after = it.pointer = it.arrived = it.hover = it.left = null; // the clock was set back, or this is the morning after: all of it is over
     it.checked = f; it.dirty = true;
   }
 
@@ -359,6 +361,13 @@
     return d[0].every(function (v, i) { return v === d[1][i]; });
   }
 
+  /** Has a plant reached its next stage since the last state? Another choice of flowers, or another deck, is not growth. */
+  function grewOn(it, was, s) {
+    const same = function (k) { return JSON.stringify(was[k]) === JSON.stringify(s[k]); };
+    if (s.week <= was.week || !same('spots') || !same('pots') || !was.session !== !s.session) return false;
+    if (window.GH.choose) window.GH.choose(s.spots, s.pots, !!s.session);
+    return artOf(it).plan(s.week).some(function (q) { const old = q.was(was.week); return old === null || old < q.st; });
+  }
   function apply(it, s) {
     const f = tick(), known = it.known, newDay = known && it.state.day && s.day && it.state.day !== s.day, was = it.state;
     rewind(it, f);
@@ -372,6 +381,7 @@
       return;
     }
     if (s.watered !== was.watered || s.week !== was.week) it.after = null;
+    if (known && grewOn(it, was, s)) it.grew = { from: was.week, since: f };
     if (newDay) { it.event = null; it.shown = 0; it.played = null; }
     if (it.shown !== null && s.watered < it.shown) { it.event = null; it.shown = s.watered; it.played = null; }
     if (!known) it.shown = null;
@@ -497,6 +507,7 @@
       shown: null,    // the watered level on screen; during a beat, the one it ends on
       event: null,    // the beat that is playing: { from, to, since }
       after: null,    // the beat that has just played: the art counts its visitors from there, so none pops up half-way
+      grew: null,     // the garden has got further while somebody watched: { from: the week before, since }
       played: null, over: false, hover: null, left: null,
       // the garden window's own
       view: { watered: 0, week: 0 }, // what is on screen; during a settle, what it ends on

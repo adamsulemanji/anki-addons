@@ -120,3 +120,4 @@ fauna · calendar seasons · sound · day-one script · congratulations screen �
 | 2027-01-01 | **One line under the strip** names the next thing to grow. It is the only text there, it never blinks or counts streaks, and it goes when the garden is full |
 | 2027-01-01 | **One garden.** The garden window was a second set of plants to manage, so it went. The flower shop manages the glasshouse, and the windowsill shows its pots |
 | 2027-01-01 | **A garden per study session** as a second way to grow. It stays for ten minutes after the last answer, so that it can be looked at on the deck screen |
+| 2027-01-01 | **Small movements on the windowsill too.** It used to stand still next to the card. One pot at a time, for about a second, and off with "Animate the garden" |

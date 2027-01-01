@@ -134,7 +134,7 @@ class SettingsDialog(QDialog):
             "Glasshouse above the deck list", "Click it to choose your flowers.", look
         )
         self.show_sill = Switch(
-            "Windowsill below the cards", "A few small pots, watered as you study.", look
+            "Windowsill below the cards", "The same flowers and pots as your glasshouse.", look
         )
         self.bloom = Switch(
             "Always in full bloom", "Every flower, all the time. Your progress is kept.", look

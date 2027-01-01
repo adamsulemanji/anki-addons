@@ -1232,12 +1232,13 @@ describe('studying next to the garden window', () => {
 describe('the windowsill under the cards', () => {
   const it0 = async () => (await debug()).items[0];
   const clock = { clock: new Date(2026, 6, 1, 12) };
-  test('it waters a pot when one is earned, stands still otherwise, and leaves the beat to the strip', async () => {
+  test('it waters a pot when one is earned, moves a little in between, and leaves the beat to the strip', async () => {
     await visit({ state: S({ week: 12, watered: 0.3, event: { from: 0, to: 0.3, since: null } }), kinds: 'sill' }, clock);
-    expect(await it0()).toMatchObject({ kind: 'sill', event: null, shown: 0.3, width: 264, height: 46, scale: 1 }); // what is owed to the strip is not played here
+    expect(await it0()).toMatchObject({ kind: 'sill', event: null, shown: 0.3, width: 336, height: 50, scale: 1 }); // what is owed to the strip is not played here
     const still = (await it0()).written;
     await page.clock.runFor(60000);
-    expect((await it0()).written).toBe(still);
+    const moved = (await it0()).written - still; // each watered pot sways twice a minute
+    expect(moved).toBeGreaterThan(5); expect(moved).toBeLessThan(100);
     await set(S({ week: 12, watered: 0.31 })); // not a whole pot
     expect((await it0()).event).toBeNull();
     await set(S({ week: 12, watered: 0.6, event: { from: 0.3, to: 0.6, since: null } }));
@@ -1250,20 +1251,41 @@ describe('the windowsill under the cards', () => {
     expect(await page.evaluate(() => window.sent)).toEqual([]);
     expect(await page.locator('canvas').evaluate((c) => [c.tabIndex, c.title, c.getAttribute('role'), c.getAttribute('aria-label')])).toEqual([-1, '', 'img', 'Garden: filling with flowers, watering']);
   });
+  test('a plant that has grown perks up in a few sparks, once, and not with motion off', async () => {
+    await visit({ state: S({ week: 1.6, watered: 0.99, session: { done: 1, cards: 10 } }), kinds: 'sill' }, clock);
+    const grew = () => page.evaluate(() => { const s = { week: 2.2, watered: 0.99, hour: 12, event: null }, g = new PX.Surface(336, 50), at = (f, o) => { g.d.fill(0); GH.sill.draw(g, f, { ...s, ...o }); return g.d.slice(); };
+      const n = (a, b) => a.reduce((k, v, i) => k + (v !== b[i]), 0), grew = { from: 0.5, since: 100 }, out = [];
+      for (let f = 100; f < 122; f++) out.push(n(at(f, { grew }), at(f, {}))); return { out, still: n(at(106, { grew, still: true }), at(106, { still: true })), other: n(at(106, { grew: { from: 2.15, since: 100 } }), at(106, {})) }; });
+    const r = await grew();
+    expect(Math.max(...r.out)).toBeGreaterThan(5); expect(r.out.slice(18)).toEqual([0, 0, 0, 0]); expect(r.still).toBe(0); expect(r.other).toBe(0);
+    await page.clock.runFor(1000); const had = (await it0()).written;
+    await set(S({ week: 2.2, watered: 0.99, session: { done: 2, cards: 10 } })); await page.clock.runFor(1000);
+    expect((await it0()).written).toBeGreaterThan(had + 5);
+  });
+  test('now and then the glasshouse lets one petal go, and busy() knows it', async () => {
+    await visit({ state: S(), kinds: 'strip,sill' });
+    const r = await page.evaluate(() => {
+      Garden.stopAll(); const ok = new Set(Object.values(GH.C).map(PX.u32)), out = { off: 0, unseen: 0, moved: [0, 0] };
+      [GH.strip, GH.sill].forEach((a, k) => { const g = new PX.Surface(a.w, a.h), o = { week: 14, watered: 0.99, hour: 12, season: 'spring', event: null, thirst: 0 }; let was = null;
+        for (let f = 5000; f < 5720; f++) { g.d.fill(0); a.draw(g, f, o); const now = g.d.slice(); for (const v of now) if (v && !ok.has(v)) out.off++; if (was && now.some((v, i) => v !== was[i])) { out.moved[k]++; if (!a.busy(f - 1, o)) out.unseen++; } was = now; } });
+      return out;
+    });
+    expect(r).toMatchObject({ off: 0, unseen: 0 }); expect(r.moved[0]).toBeGreaterThan(40); expect(r.moved[1]).toBeGreaterThan(20);
+  });
   test('palette, edges and the watering, in every week and light', async () => {
     await visit({ state: S(), kinds: 'sill' });
     const r = await page.evaluate(() => {
       Garden.stopAll();
-      const ok = new Set(Object.values(GH.C).map(PX.u32)), out = { off: 0, tall: 0, worse: 0, late: 0, home: 0, pictures: 0 }, g = new PX.Surface(264, 46);
+      const ok = new Set(Object.values(GH.C).map(PX.u32)), out = { off: 0, tall: 0, worse: 0, late: 0, home: 0, pictures: 0 }, g = new PX.Surface(336, 50);
       const draw = (f, o) => { g.d.fill(0); GH.sill.draw(g, f, { event: null, ...o }); out.pictures++; for (const v of g.d) if (v && !ok.has(v)) out.off++; return g.d.slice(); };
       for (let week = 0; week <= 16; week += 0.5) for (const hour of [6, 12, 18, 20, 23]) for (const watered of [0, 0.5, 1]) {
         draw(0, { week, hour, watered });
       }
       for (let week = 0; week <= 16; week += 1) for (const [from, to] of [[0, 0.1], [0, 1], [0.3, 0.6], [0.8, 1]]) {
         const event = { from, to, since: 0 }, o = { week, hour: 12, watered: to };
-        const end = draw(0, o).join(), before = draw(0, { ...o, watered: from }).join();
+        const before = draw(0, { ...o, watered: from }).join();
         if (GH.sill.wet(week, to) > GH.sill.wet(week, from)) {
-          if (draw(GH.sill.EVENT, { ...o, event }).join() !== end || draw(GH.sill.EVENT - 1, { ...o, event }).join() !== end) out.home++;
+          if ([GH.sill.EVENT, GH.sill.EVENT - 1].some((f) => draw(f, { ...o, event }).join() !== draw(f, o).join())) out.home++;
           if (draw(0, { ...o, event }).join() !== before) out.late++;
           for (let f = 0; f < GH.sill.EVENT; f++) draw(f, { ...o, event });
         }
@@ -1367,9 +1389,10 @@ describe('the flower shop', () => {
       return bad;
     });
     expect(await same()).toEqual([]);
+    expect(await page.evaluate(() => GH.ON_SILL.map((n) => GH.strip.SLOTS[n][0]).every((x, k, a) => !k || a[k - 1] < x))).toBe(true); // in the same order
     await choose({ 0: 'viola', 3: 'pink-daisy', 6: 'none', 11: 'white-peony' }, { 3: 'teal', 0: 'lilac' });
     expect(await same()).toEqual([]);
-    expect((await shown())[1].length).toBe(8);
+    expect((await shown())[1].length).toBe(11);
   });
   test('a garden of one study session starts with a seedling in every place and ends full', async () => {
     await visit({ state: S({ animate: false }), kinds: 'strip,sill' });
@@ -1379,7 +1402,7 @@ describe('the flower shop', () => {
       let was = at(0)[0]; for (let w = 0.25; w <= 16; w += 0.25) { const is = at(w)[0]; is.forEach((st, k) => { if (st < was[k]) out.falls++; }); if (is.join() !== was.join()) out.steps++; was = is; }
       GH.choose({}, {}); out.back = JSON.stringify(GH.strip.SLOTS) === usual; return out;
     });
-    expect(r.start).toEqual([Array(14).fill(1), Array(8).fill(1)]);
+    expect(r.start).toEqual([Array(14).fill(1), Array(11).fill(1)]);
     expect(Math.min(...r.end.flat())).toBe(3);
     expect(r.falls).toBe(0); expect(r.steps).toBeGreaterThan(25); // something changes about every minute
     expect(r.back).toBe(true);
