@@ -186,7 +186,8 @@
       v.art.draw(v.g, 700, { week: 16, watered: 0.99, hour: start.hour === undefined || start.hour === null ? 11 : start.hour, season: start.season, rain: false, event: null, thirst: 0, still: true });
       v.canvas.getContext('2d').putImageData(v.g.img, 0, 0);
   }
-  D.addEventListener('keydown', function (e) { if (e.key === 'Escape' && (tool || place >= 0)) { tool = null; place = -1; said.textContent = ''; show(); e.preventDefault(); e.stopPropagation(); } });
+  // Before Anki's own listener on the document, for which Escape closes the window.
+  window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && (tool || place >= 0)) { tool = null; place = -1; said.textContent = ''; show(); e.preventDefault(); e.stopPropagation(); } }, true);
 
   [frame, said, acts, rest, head, shelf].forEach(function (e) { side.appendChild(e); });
   root.appendChild(side); root.appendChild(stall); show();
