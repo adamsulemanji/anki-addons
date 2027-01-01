@@ -11,8 +11,8 @@ Anki and the window is back. Changes take effect as soon as you press OK.
 - **show_sill**: `true` shows a windowsill with some of your plants below the cards while you
   review. The can waters it as you answer, and nothing else on it moves. `false` hides it.
 - **spots** and **pots**: what grows where, and in which pot. Tools > Garden settings > Flower shop
-  fills them in, by the number of the place: `{"28": "white-peony", "4": "none"}` and
-  `{"28": "lilac"}`. `{}` means the usual garden.
+  fills them in, by the number of the place: `{"0": "white-peony", "4": "none"}` and
+  `{"0": "lilac"}`. `{}` means the usual garden.
 - **bloom**: `true` shows every flower all the time, and nothing wilts. What you have earned is kept
   and goes on counting, so `false` brings your own garden back.
 - **earn**: `true` starts with a bare garden and lets your study earn the plants: the more of a

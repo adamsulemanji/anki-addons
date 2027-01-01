@@ -54,9 +54,7 @@ def term(start: int | None = None, end: int | None = None) -> dict:
 
 
 def play_seed(weeks: float, day_one: bool) -> dict:
-    """The collection for trying the garden by hand: today is not started, and
-    the garden window has not been opened for the last days, so it has
-    something to grow. Five days of study go with each garden week."""
+    """The collection for trying the garden by hand: today is not started. Five days of study go with each garden week."""
     if day_one:
         return DAY_ONE
     days = max(1, round(weeks * 5))
@@ -82,12 +80,9 @@ SCENARIOS = {
     "shop": {"seed": GROWN},
     "bloom": {"seed": {"full_days": 60, "left": 30, "idle_days": 18}, "config": {"earn": True, "bloom": True, "season": "autumn"}},
     "lost": {"seed": {"full_days": 60, "left": 30, "idle_days": 18}, "config": {"earn": True}},
-    "window": {"seed": GROWN},
-    "window-grow": {"seed": {"full_days": 30, "left": 0, "done": 36, "settled": True, "away": 12}},
     "new-garden": {"seed": GROWN},
     "sill": {"seed": {"full_days": 60, "left": 24, "done": 12, "settled": True}},
     "sill-gold": {"seed": {"full_days": 75, "left": 5, "done": 30, "settled": True}, "config": {"hour": 23}},
-    "study-beside": {"seed": {"full_days": 30, "left": 24, "done": 12, "settled": True}},
     "past-start": {"seed": {**DAY_ONE, "before": 0}, "term": {"start": -60, "end": 51}},
     "year": {"seed": {**DAY_ONE, "before": 0}, "term": {"start": -60, "end": 304}},
     "term-end": {"seed": GROWN},
@@ -289,7 +284,7 @@ and the next `play` replaces it.
 Things to try:
   - Click Languages, study a few cards, and go back to Decks: the can waters what
     you have earned.
-  - Click the glasshouse to open the garden.{grow}
+  - Click the glasshouse to choose your flowers.
   - Finish the reviews for gold light. A new card you have started counts too,
     until it is learned.
   - Click another app: the garden stands still. Click Anki: it moves again.
@@ -323,8 +318,6 @@ def play(weeks: float, hour: float | None, day_one: bool, web_from_git: str | No
         place=place,
         garden="The garden starts today, as after a fresh install." if day_one else
         f"The garden is about {weeks:g} weeks old. Today has 40 reviews and nothing done yet.",
-        grow="" if day_one else
-        "\n    It was last open some days ago, so plants grow first.",
     ), flush=True)
     refuse_if_running()
     with open(place / "anki.log", "w", encoding="utf-8") as log:

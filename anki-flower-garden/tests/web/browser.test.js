@@ -1334,11 +1334,11 @@ describe('the flower shop', () => {
   test('the usual flowers are the garden as it was composed, also after others', async () => {
     await visit({ state: S({ animate: false }), kinds: 'strip,sill' });
     const before = await draws();
-    await choose({ 28: 'white-peony', 1: 'pink-glory', 32: 'orange', 4: 'none' }, { 26: 'teal' });
+    await choose({ 0: 'white-peony', 4: 'pink-glory', 15: 'pink-climbing-glory', 3: 'none' }, { 1: 'teal' });
     expect(await draws()).not.toEqual(before);
     await choose({}, {});
     expect(await draws()).toEqual(before);
-    await choose({ 28: 'no such plant', 32: 'daisy', 0: 'poppy', 99: 'daisy', 30: 'poppy' }, { 32: 'teal', 1: 'gold' }); // unknown, misfits, and what is there already
+    await choose({ 0: 'no such plant', 5: 'daisy', 4: 'poppy', 99: 'daisy', 8: 'poppy' }, { 5: 'teal', 1: 'gold' }); // unknown, misfits, and what is there already
     expect(await draws()).toEqual(before);
   });
   test('each plant can be drawn in every place that takes it, at every age', async () => {
@@ -1354,25 +1354,27 @@ describe('the flower shop', () => {
     await page.evaluate(() => { const s = {}; GH.PLACES.forEach((q, i) => { s[i] = 'none'; }); GH.choose(s, {}); });
     expect(await shown()).toEqual([[], []]);
     expect((await draws()).length).toBe(20);
-    expect(await page.evaluate(() => [GH.sceneHit(16, 114, 120), GH.vine])).toEqual([-1, null]);
+    expect(await page.evaluate(() => GH.vine)).toBe(null);
   });
-  test('the strip and the sill show the same flower and pot as its place in the garden', async () => {
+  test('the sill has the pots of the glasshouse: same flower, same glaze, same day', async () => {
     await visit({ state: S({ animate: false }), kinds: 'strip,sill' });
-    const [strip, sill] = await shown(), M = await page.evaluate(() => GH.MIRROR);
-    expect([strip.length, sill.length]).toEqual([M.strip.length, M.sill.length]);
-    await choose({ 26: 'pink-daisy' }, { 26: 'teal' }); // on both
-    const [a, b] = await shown();
-    expect(a[M.strip.indexOf(26)]).toEqual([M.strip.indexOf(26), 'sdaisy:pink-daisy', 'teal']);
-    expect(b[M.sill.indexOf(26)]).toEqual([M.sill.indexOf(26), 'sdaisy:pink-daisy', 'teal']);
-    expect(a.filter((q, i) => q.join() !== strip[i].join()).length).toBe(1);
-    expect(b.filter((q, i) => q.join() !== sill[i].join()).length).toBe(1);
-    await choose({ 19: 'white-peony' }, {}); // a place that neither shows: the plant is there all the same
-    for (const v of await shown()) expect(v.filter((q) => q[1] === 'speony:white-peony').length).toBe(1);
+    const same = () => page.evaluate(() => {
+      const bad = [];
+      for (let week = 0; week <= 16; week += 0.25) {
+        const house = new Map(GH.strip.plan(week).map((q) => [q.i, q])), shelf = new Map(GH.sill.plan(week).map((q) => [q.i, q]));
+        GH.ON_SILL.forEach((n, i) => { const a = house.get(n), b = shelf.get(i); if (!a !== !b || a && (a.pot !== b.pot || a.st !== b.st || a.sp.replace(/^s(?=peony|poppy|daisy|lav)/, '') !== b.sp.replace(/^s(?=peony|poppy|daisy|lav)/, ''))) bad.push([week, n, a, b]); });
+      }
+      return bad;
+    });
+    expect(await same()).toEqual([]);
+    await choose({ 0: 'viola', 3: 'pink-daisy', 6: 'none', 11: 'white-peony' }, { 3: 'teal', 0: 'lilac' });
+    expect(await same()).toEqual([]);
+    expect((await shown())[1].length).toBe(8);
   });
   test('a page plants what Python sends', async () => {
-    await visit({ state: S({ animate: false }), kinds: 'window' });
+    await visit({ state: S({ animate: false }), kinds: 'strip' });
     const before = await page.evaluate(() => print());
-    await set(S({ animate: false, spots: { 32: 'orange', 28: 'none' } }));
+    await set(S({ animate: false, spots: { 1: 'pink-daisy', 0: 'none' } }));
     expect(await page.evaluate(() => print())).not.toBe(before);
     await set(S({ animate: false }));
     expect(await page.evaluate(() => print())).toBe(before);
@@ -1387,18 +1389,18 @@ describe('the flower shop', () => {
     const spot = (n) => page.evaluate((i) => { document.querySelectorAll('.spot')[i].click(); return document.querySelector('.said').textContent; }, n);
     const last = async () => JSON.parse((await sent('flowers')).at(-1).slice('garden:flowers:'.length));
     await press('.tile', 'Pink poppy');
-    expect(await spot(28)).toBe('Pink poppy planted, front of the bench.');
-    await spot(4); expect(await last()).toEqual({ spots: { 4: 'pink-poppy', 28: 'pink-poppy' }, pots: {} });
-    expect(await page.evaluate(() => document.querySelectorAll('.spot')[0].disabled)).toBe(true); // no poppies in a basket
-    expect(await spot(4)).toBe('Pink poppy taken out.'); // the second click
-    expect((await last()).spots[4]).toBe('none');
+    expect(await spot(0)).toBe('Pink poppy planted, in the doorway.');
+    await spot(3); expect(await last()).toEqual({ spots: { 0: 'pink-poppy', 3: 'pink-poppy' }, pots: {} });
+    expect(await page.evaluate(() => document.querySelectorAll('.spot')[4].disabled)).toBe(true); // no poppies in a basket
+    expect(await spot(3)).toBe('Pink poppy taken out.'); // the second click
+    expect((await last()).spots[3]).toBe('none');
     await press('.glaze'); await press('.glaze'); // on and off again: no tool
-    expect(await spot(4)).toContain('empty');
-    await press('.tile', 'Viola'); expect((await last()).spots[4]).toBe('viola');
-    await press('.glaze[title=lilac]'); await spot(28); expect((await last()).pots).toEqual({ 28: 'lilac' });
-    await press('.tile', 'Orange tree'); await press('.tool', 'Fill with this'); expect((await last()).spots[32]).toBe('orange');
-    await press('.tool', 'Undo'); expect((await last()).spots[32]).toBeUndefined();
-    await press('.tool', 'Empty the garden'); expect(Object.values((await last()).spots)).toEqual(Array(33).fill('none'));
+    expect(await spot(3)).toContain('empty');
+    await press('.tile', 'Viola'); expect((await last()).spots[3]).toBe('viola');
+    await press('.glaze[title=lilac]'); await spot(0); expect((await last()).pots).toEqual({ 0: 'lilac' });
+    await press('.tile', 'Pink climbing glory'); await press('.tool', 'Fill with this'); expect((await last()).spots[15]).toBe('pink-climbing-glory');
+    await press('.tool', 'Undo'); expect((await last()).spots[15]).toBeUndefined();
+    await press('.tool', 'Empty the garden'); expect(Object.values((await last()).spots)).toEqual(Array(16).fill('none'));
     await press('.tool', 'Surprise me'); expect(Object.values((await last()).spots)).not.toContain('none');
     await press('.tool', 'Usual garden'); expect(await last()).toEqual({ spots: {}, pots: {} });
   });
@@ -1417,9 +1419,9 @@ describe('the line under the glasshouse', () => {
     expect(await text()).toContain('Your first plant: peony');
     await page.evaluate(() => document.querySelectorAll('#garden-next button')[1].click());
     expect(await sent('first')).toEqual(['garden:first:poppy']);
-    await set(S({ week: -1, watered: 0, animate: false, spots: { 28: 'poppy' } }));
+    await set(S({ week: -1, watered: 0, animate: false, spots: { 0: 'poppy' } }));
     expect(await page.evaluate(() => [...document.querySelectorAll('#garden-next button')].map((b) => b.getAttribute('aria-pressed')))).toEqual(['false', 'true', 'false', 'false', 'false']);
-    await set(S({ week: 0.8, watered: 1, animate: false, spots: { 28: 'poppy' }, ahead: ahead(0.8, 0.45) })); // studied: it grows
+    await set(S({ week: 0.8, watered: 1, animate: false, spots: { 0: 'poppy' }, ahead: ahead(0.8, 0.45) })); // studied: it grows
     expect(await page.evaluate(() => document.querySelectorAll('#garden-next button').length)).toBe(0);
   });
   test('it is there when the script runs in the head, as Anki has it', async () => {
@@ -1441,7 +1443,7 @@ describe('the line under the glasshouse', () => {
     await set(S({ week: 1.9, watered: 0.5, thirst: 0, animate: false, ahead: [2.01, 2.2] })); expect(await text()).toBe('Finish today\u2019s cards and your peony opens.');
     await set(S({ week: 1.9, watered: 1, thirst: 0, animate: false, ahead: [1.9, 2.01] })); expect(await text()).toBe('Your peony opens on your next study day.');
     await set(S({ week: 1.9, watered: 0.5, thirst: 0, animate: false, ahead: [1.95, 2.01] })); expect(await text()).toBe('Your peony opens in about 2 study days.');
-    await set(S({ week: 1.9, watered: 0.5, thirst: 0, animate: false, ahead: [1.95, 2.01], spots: { 28: 'white-peony' } })); expect(await text()).toContain('white peony');
+    await set(S({ week: 1.9, watered: 0.5, thirst: 0, animate: false, ahead: [1.95, 2.01], spots: { 0: 'white-peony' } })); expect(await text()).toContain('white peony');
     await set(S({ week: 1.9, watered: 0, thirst: 6, animate: false, ahead: [1.95, 2.01] })); expect(await text()).toContain('thirsty');
     await set(S({ week: 16, watered: 0, thirst: 0, animate: false, ahead: [] })); expect(await text()).toBe('');
   });

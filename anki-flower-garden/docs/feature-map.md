@@ -12,7 +12,7 @@ concept in [brief.md](brief.md).
 uv run --python 3.12 --with pytest --with anki pytest     # engine, service, shell
 bun run test:web                                          # runtime and art, headless Chrome
 uv run --python 3.12 python tools/build_addon.py          # dist/anki-flower-garden.ankiaddon
-tools/anki_run/run.sh all                                 # 40 scenarios in a real Anki, throwaway profile
+tools/anki_run/run.sh all                                 # 37 scenarios in a real Anki, throwaway profile
 tools/anki_run/run.sh play                                # a week-9 garden to try by hand, throwaway profile
 ```
 
@@ -118,3 +118,4 @@ fauna · calendar seasons · sound · day-one script · congratulations screen �
 | 2026-12-31 | The settings ask one question about time, and no longer for a start date, which nobody needed and few understood |
 | 2027-01-01 | **A fast start that slows down**: the first flower took twelve days of study, now four. The end date is as it was |
 | 2027-01-01 | **One line under the strip** names the next thing to grow. It is the only text there, it never blinks or counts streaks, and it goes when the garden is full |
+| 2027-01-01 | **One garden.** The garden window was a second set of plants to manage, so it went. The flower shop manages the glasshouse, and the windowsill shows its pots |

@@ -149,11 +149,6 @@ def garden_file() -> dict:
     return json.loads((garden_folder() / "state.json").read_text(encoding="utf-8"))
 
 
-def shown_before() -> dict:
-    """What the garden window has shown so far, as the garden remembers it."""
-    return addon().session.service.cached_state()["seen"]
-
-
 def journal() -> list:
     text = (garden_folder() / "journal.jsonl").read_text(encoding="utf-8")
     return [json.loads(line) for line in text.splitlines()]
@@ -701,11 +696,6 @@ def wilt():
     words = yield (mw.web, "document.querySelector('canvas[data-garden]').getAttribute('aria-label')")
     check("it says so in words", "withered" in words and "winter" in words, words)
     shot(mw, "deck")
-    menu("Garden").trigger()
-    yield from until(lambda: said("seen"))
-    yield 2500
-    shot(addon().window, "window")
-    addon().window.reject()
     week = journal()[-1]["week"]
     seen = len(REFRESHES)
     yield from study(30)
@@ -718,7 +708,7 @@ def wilt():
     check("and plants have got up again", better[1]["dead"] < better[0]["dead"], better)
     shot(mw, "after-study")
     yield from page_checks()
-    quiet("GardenWindow")
+    quiet()
 
 
 def bare():
@@ -735,13 +725,8 @@ def bare():
     yield 600
     marked = yield (mw.web, f"JSON.stringify({row}.map(b => b.getAttribute('aria-pressed')))")
     check("the one that was picked is saved and marked", marked[1] == "true"
-          and mw.addonManager.getConfig(ADDON)["spots"] == {"28": "poppy"}, marked)
+          and mw.addonManager.getConfig(ADDON)["spots"] == {"0": "poppy"}, marked)
     shot(mw, "picked")
-    menu("Garden").trigger()
-    yield from until(lambda: said("seen"))
-    yield 1500
-    shot(addon().window, "window")
-    addon().window.reject()
     seen = len(REFRESHES)
     yield from study(6)
     shot(mw, "studying")
@@ -753,7 +738,7 @@ def bare():
     check("and the line below says what comes next", "study day" in line or "Finish" in line, line)
     shot(mw, "after-study")
     yield from page_checks()
-    quiet("GardenWindow")
+    quiet()
 
 
 def bloom():
@@ -764,13 +749,8 @@ def bloom():
     state = yield (mw.web, "JSON.stringify(GARDEN_STATE)")
     check("and every flower is there", state["week"] == 16 and state["thirst"] == 0, state)
     shot(mw, "deck")
-    menu("Garden").trigger()
-    yield from until(lambda: said("seen"))
-    yield 1500
-    shot(addon().window, "window")
-    check("the garden file keeps its own", garden_file()["seen_week"] < 15, garden_file())
     yield from page_checks()
-    quiet("GardenWindow")
+    quiet()
 
 
 def shop():
@@ -781,15 +761,13 @@ def shop():
     check("the usual flowers to begin with", "spots" not in state and config()["spots"] == {}, state)
 
     def opened():
-        menu("Garden settings").trigger()
+        place = (yield (mw.web, LAYOUT))["strip"]
+        yield from click(mw.web, place["left"] + 200, place["top"] + 90)
         yield from until(lambda: addon().settings_dialog is not None, 3)
-        yield 500
         dialog = addon().settings_dialog
-        size = dialog.size()
-        dialog.tabs[1].click()
         yield 1500
-        check("the shop is a page of the same window", dialog.pages.currentIndex() == 1
-              and dialog.size() == size and dialog.shop is not None)
+        check("a click on the glasshouse opens the flower shop", dialog.pages.currentIndex() == 1
+              and dialog.shop is not None)
         return dialog
 
     def press(what: str) -> str:
@@ -797,12 +775,12 @@ def shop():
 
     tile = ("[...document.querySelectorAll('.tile')].find(t => t.querySelector('b').textContent === '%s').click();")
     spot = "document.querySelectorAll('.spot')[%d].click();"
-    change = (tile % "White peony" + spot % 28 + spot % 26 + tile % "Yellow poppy" + spot % 30
-              + tile % "Orange tree" + spot % 32
+    change = (tile % "White peony" + spot % 0 + spot % 1 + tile % "Yellow poppy" + spot % 8
+              + tile % "Pink climbing glory" + spot % 15
               + "[...document.querySelectorAll('.tool')].find(b => b.textContent === 'Take out').click();"
               + spot % 4 + spot % 5 + spot % 6)
-    wanted = {"4": "none", "5": "none", "6": "none", "26": "white-peony", "28": "white-peony",
-              "30": "yellow-poppy", "32": "orange"}
+    wanted = {"0": "white-peony", "1": "white-peony", "4": "none", "5": "none", "6": "none",
+              "8": "yellow-poppy", "15": "pink-climbing-glory"}
     dialog = yield from opened()
     shot(dialog, "usual")
     said_ = yield (dialog.shop, press(change))
@@ -826,11 +804,6 @@ def shop():
     shown = yield (mw.web, "JSON.stringify(Garden.items[0].state.spots)")
     check("the glasshouse has them without a restart", shown == wanted, shown)
     shot(mw, "deck")
-    menu("Garden").trigger()
-    yield from until(lambda: said("seen"))
-    yield 1500
-    shot(addon().window, "window")
-    addon().window.reject()
     dialog = yield from opened()
     usual = yield (dialog.shop, press("document.querySelector('.usual').click()"))
     yield 300
@@ -838,7 +811,7 @@ def shop():
     yield 500
     check("the usual garden comes back at one click", usual == {"spots": {}, "pots": {}}
           and config()["spots"] == {}, usual)
-    quiet("GardenWindow", "SettingsDialog")
+    quiet("SettingsDialog")
 
 
 def lost():
@@ -852,132 +825,6 @@ def lost():
     shot(mw, "deck")
     yield from page_checks()
     quiet()
-
-
-def play_through(win, name: str):
-    """Watch the open garden window play what it owes, to the end."""
-    first = (yield from debug(win.web))["items"][0]
-    check("the window plays what is new", first["playing"], first)
-    refreshes = len(REFRESHES)
-    yield 1500
-    mid = (yield from debug(win.web))["items"][0]
-    check("it is still playing in the middle", mid["playing"], mid["play"])
-    shot(win, f"{name}-middle")
-    started = time.time()
-    while time.time() < started + 30:
-        now = (yield from debug(win.web))["items"][0]
-        if not now["playing"]:
-            break
-        yield 200
-    check("the sequence ends", not now["playing"], f"after about {time.time() - started + 1.5:.0f} s")
-    yield 300
-    shot(win, f"{name}-after")
-    told = json.loads(said("seen")[-1].split(":", 2)[2])
-    today = journal()[-1]
-    check("the window told the garden what it showed",
-          told["watered"] == today["c"] and told["week"] == today["week"]
-          and shown_before() == {"watered": today["c"], "week": today["week"]},
-          [said("seen"), shown_before()])
-    check("telling it starts no refresh", len(REFRESHES) == refreshes, len(REFRESHES) - refreshes)
-    return first["play"]
-
-
-def no_replay(win):
-    yield 600
-    it = (yield from debug(win.web))["items"][0]
-    today = journal()[-1]
-    check("opened again, it shows the plain picture and replays nothing",
-          not it["playing"] and it["play"] is None and it["shown"] == today["c"]
-          and it["week"] == today["week"], it)
-
-
-def window_grow():
-    yield from settled()
-    menu("Garden").trigger()
-    yield from until(lambda: addon().window is not None and said("seen"))
-    win = addon().window
-    play = yield from play_through(win, "grow")
-    check("it grew first and then watered", play["grow"] and play["event"]
-          and play["event"]["to"] == 1, play)
-    d = yield from debug(win.web)
-    check("the light in the window is gold", d["items"][0]["light"] == 2, d["items"][0]["light"])
-    yield from page_checks(win.web, "the garden window")
-    win.close()
-    yield 500
-    menu("Garden").trigger()
-    yield from until(lambda: addon().window is not None)
-    yield 500
-    yield from no_replay(addon().window)
-    addon().window.close()
-    yield 400
-    quiet("GardenWindow")
-
-
-def window():
-    d = yield from settled()
-    spot = (yield (mw.web, LAYOUT))["strip"]
-    asked = time.time()
-    yield from click(mw.web, spot["left"] + 200, spot["top"] + 90)
-    ok = yield from until(lambda: addon().window is not None and said("seen"))
-    check("a click on the strip opens the garden, which reports what it showed", ok, MESSAGES)
-    win = addon().window
-    page = yield from page_checks(win.web, "the garden window")
-    number("from the click to the garden's first picture (ms)",
-           round(page["put"] - asked * 1000))
-    g = yield from debug(win.web)
-    room = mw.screen().availableGeometry()
-    number("garden window", f"{win.width()} x {win.height()} on {room.width()} x {room.height()}")
-    check("it opens at a whole-number scale, filling the window",
-          win.web.width() == 320 * g["items"][0]["scale"]
-          and win.web.height() == 180 * g["items"][0]["scale"], g["items"][0]["scale"])
-    check("it is a window of its own that blocks nothing",
-          win.windowTitle() == "Garden" and not win.isModal())
-    shot(mw, "deck-behind")
-    play = yield from play_through(win, "settle")
-    check("the new water is what plays", play["event"] and play["event"]["from"] == 0
-          and play["event"]["to"] == journal()[-1]["c"], play)
-    shot(win, "garden")
-
-    menu("Garden").trigger()
-    yield 600
-    check("opening it again raises the same window",
-          addon().window is win and WINDOWS_OPEN() == 1, WINDOWS_OPEN())
-    win.resize(1000, 640)
-    yield 500
-    shot(win, "resized")
-    main = yield from debug()
-    check("the strip still has one loop", main["loops"] == 1, main["loops"])
-
-    key = QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Escape, Qt.KeyboardModifier.NoModifier)
-    QApplication.sendEvent(win.web.focusProxy(), key)
-    ok = yield from until(lambda: addon().window is None, 3)
-    check("Escape closes it", ok)
-    if not ok:
-        win.close()
-        yield 400
-    yield 500
-    check("nothing of it is left open", WINDOWS_OPEN() == 0, WINDOWS_OPEN())
-    seen = len(said("seen"))
-    menu("Garden").trigger()
-    yield from until(lambda: len(said("seen")) > seen)
-    again = addon().window
-    check("it opens again, as large as it was left",
-          again is not None and again is not win and (again.width(), again.height()) == (1000, 640),
-          f"{again.width()} x {again.height()}")
-    yield from page_checks(again.web, "the garden opened again")
-    yield from no_replay(again)
-    again.close()  # the title bar's button
-    yield 500
-    check("the close button works too", addon().window is None and WINDOWS_OPEN() == 0)
-    end = yield from debug()
-    check("the strip carried on throughout",
-          end["loops"] == 1 and end["items"][0]["drawn"] > d["items"][0]["drawn"])
-    quiet("GardenWindow")
-
-
-def WINDOWS_OPEN() -> int:
-    return sum(type(w).__name__ == "GardenWindow" and w.isVisible()
-               for w in QApplication.topLevelWidgets())
 
 
 def question():
@@ -1031,14 +878,8 @@ def past_start():
     line = journal()[-1]
     check("study waters it and leaves the week alone",
           line["c"] > 0 and line["week"] == lines[-1]["week"], line)
-    menu("Garden").trigger()
-    ok = yield from until(lambda: said("seen"))
-    check("the window opens on it", ok)
-    shot(addon().window, "window")
-    addon().window.close()
-    yield 300
     yield from page_checks()
-    quiet("GardenWindow")
+    quiet()
 
 
 def term_end():
@@ -1340,45 +1181,6 @@ def sill():
     quiet()
 
 
-def study_beside():
-    """The garden window stays open while cards are answered in Anki's own."""
-    yield from settled()
-    menu("Garden").trigger()
-    yield from until(lambda: said("seen"))
-    win = addon().window
-    yield 1500
-    before = yield (win.web, "JSON.stringify(Garden.debug())")
-    shot(win, "before")
-    seen = len(REFRESHES)
-    started = time.time()
-    yield from study(10)
-    ran = len(REFRESHES) - seen
-    check("still in the review screen", mw.state == "review", mw.state)
-    check("the answers have refreshed the garden, but not one by one",
-          0 < ran <= 1 + (time.time() - started) / 1.5, ran)
-    for _ in range(40):  # what was playing when they came plays to its end first
-        state = yield (win.web, "JSON.stringify(Garden.debug())")
-        item = state["items"][0]
-        if item["shown"] > before["items"][0]["shown"]:
-            break
-        yield 500
-    check("the open window is being watered", item["shown"] > before["items"][0]["shown"],
-          [before["items"][0]["shown"], item["shown"]])
-    check("no refresh was on the main thread, and none failed",
-          not any(r["main"] or r["error"] for r in REFRESHES), REFRESHES[-3:])
-    number("refreshes while studying", ran)
-    number("their time in ms", [r["ms"] for r in REFRESHES[seen:]])
-    yield from until(lambda: False, 6)
-    shot(win, "after")
-    win.reject()
-    yield 300
-    mw.moveToState("deckBrowser")
-    yield BEAT_MS + 1500
-    check("and the strip still has its own moment", said("beat"), said("beat"))
-    shot(mw, "deck")
-    quiet("GardenWindow")
-
-
 def reinstall():
     d = yield from settled()
     strip_checks(d, (yield (mw.web, LAYOUT)))
@@ -1410,20 +1212,12 @@ def motion_off():
     yield from sharp("every screen pixel is the art's pixel", mw.web, "strip-page",
                      layout["strip"], a["dpr"])
     yield from measure_cpu("deck screen, motion off")
-    menu("Garden").trigger()
-    yield from until(lambda: said("seen"))
-    g = yield from debug(addon().window.web)
-    check("the garden window stands still too", g["loops"] == 0 and g["items"][0]["drawn"] > 0)
-    yield 300
-    shot(addon().window, "garden")
-    addon().window.close()
-    yield 300
     config(animate=True)
     yield 1200
     c = yield from debug()
     check("turning motion on works without a restart", c["loops"] == 1)
     yield from page_checks()
-    quiet("GardenWindow")
+    quiet()
 
 
 def crisp(grab: QImage, strip: dict, url: str, dpr: float) -> tuple:
@@ -1517,12 +1311,6 @@ def strip_off():
     check("the garden is still kept", journal()[-1]["date"] == garden_file()["day"])
     shot(mw, "deck")
     yield from measure_cpu("deck screen, no strip")
-    menu("Garden").trigger()
-    ok = yield from until(lambda: addon().window is not None and said("seen"))
-    check("the menu still opens the garden", ok)
-    yield from page_checks(addon().window.web, "the garden window")
-    addon().window.close()
-    yield 300
     config(show_strip=True)
     yield 1500
     strip_checks((yield from debug()), (yield (mw.web, LAYOUT)))
@@ -1531,7 +1319,7 @@ def strip_off():
     yield 1500
     layout = yield (mw.web, LAYOUT)
     check("switching it on and off works without a restart", layout["strip"] is None)
-    quiet("GardenWindow")
+    quiet()
 
 
 def errors():
@@ -1556,9 +1344,6 @@ def errors():
     layout = yield (mw.web, LAYOUT)
     check("with everything failing the deck screen is Anki's own",
           layout["strip"] is None and layout["rows"] >= 5, layout)
-    menu("Garden").trigger()
-    yield 800
-    check("the garden window does not open broken", addon().window is None)
     mw.moveToState("overview")
     yield 600
     mw.moveToState("deckBrowser")
@@ -1622,15 +1407,11 @@ def profile_switch():
     first, week = garden_folder(), journal()[-1]["week"]
     before = (first / "journal.jsonl").read_text(encoding="utf-8")
     shot(mw, "first")
-    menu("Garden").trigger()
-    yield from until(lambda: said("seen"))
     addon().session.service.choose(day(-20), day(200))  # for this profile only
     kept, seen = (first / "state.json").read_text(encoding="utf-8"), len(REFRESHES)
     gone = []
     mw.unloadProfile(lambda: gone.append(1))
     yield from until(lambda: gone)
-    check("closing the profile closes the garden window",
-          addon().window is None and WINDOWS_OPEN() == 0)
     yield 300
     mw.pm.load("Second")
     mw.loadProfile()
@@ -1649,7 +1430,7 @@ def profile_switch():
           and (first / "state.json").read_text(encoding="utf-8") == kept)
     shot(mw, "second")
     yield from page_checks()
-    quiet("GardenWindow")
+    quiet()
 
 
 def answer_cards(n: int) -> int:
@@ -1745,18 +1526,6 @@ def background():
     check("once only", len(said("beat")) == 1
           and (yield from debug())["items"][0]["event"] is None, said("beat"))
 
-    # The garden window, opened while Anki is behind.
-    bring(False)
-    menu("Garden").trigger()
-    yield from until(lambda: addon().window is not None)
-    yield 1200
-    win = addon().window
-    d = yield from debug(win.web)
-    check("the garden window starts asleep too, and says nothing", d["awake"] is False
-          and d["loops"] == 0 and d["items"][0]["drawn"] > 0 and not said("seen"), said("seen"))
-    bring(True)
-    check("and wakes", (yield from until(lambda: said("seen"))))
-
     # Nothing forced: what Qt says now, read by the garden's own code.
     forced = addon().__dict__.pop("_app_active")
     real = QApplication.applicationState() == Qt.ApplicationState.ApplicationActive
@@ -1770,33 +1539,26 @@ def background():
     bring(True)
     yield from awake_as(mw.web, True)
 
-    # The main window minimised, for real; the garden window stays.
+    # The main window minimised, for real.
     mw.showMinimized()
     yield from until(lambda: mw.isMinimized(), 4)
     strip = yield from awake_as(mw.web, False)
-    window = yield from debug(win.web)
-    check("minimising Anki's window stops the strip and not the garden window",
-          mw.isMinimized() and strip["awake"] is False and window["awake"] is True,
-          [mw.isMinimized(), strip["awake"], window["awake"]])
+    check("minimising Anki's window stops the strip",
+          mw.isMinimized() and strip["awake"] is False, [mw.isMinimized(), strip["awake"]])
     mw.showNormal()
     strip = yield from awake_as(mw.web, True)
     check("bringing it back starts it again", strip["awake"] is True)
-    yield from page_checks(win.web, "the garden window")
-    win.close()
-    yield 300
     yield from page_checks()
-    quiet("GardenWindow")
+    quiet()
 
 
 def play_gold():
     """What run.sh play offers, played to the end: a day that is not started,
-    studied in four sittings until the light is gold, then the garden window."""
+    studied in four sittings until the light is gold."""
     d = yield from settled()
     line, last = journal()[-1], d["items"][0]["shown"]
     check("week 9, and nothing is done today", line["week"] == 9 and line["done"] == 0
           and last == 0 and not said("beat"), line)
-    check("the window last showed a week from more than a week ago",
-          7 < shown_before()["week"] < 8, shown_before())
     yield from measure_cpu("deck screen, all dry")
     answered, turned, pots, levels = 0, 0, 0, [last]
     for sitting in range(1, 5):
@@ -1847,26 +1609,7 @@ def play_gold():
     yield from measure_cpu("deck screen, gold")
     check("the water never fell", levels == sorted(levels) and turned == 1, levels)
     yield from page_checks()
-
-    menu("Garden").trigger()
-    yield from until(lambda: addon().window is not None and said("seen"))
-    win = addon().window
-    play = yield from play_through(win, "window")
-    check("the window shows the growth since then, then today's water", play["grow"]
-          and 7 < play["grow"]["from"] < 8 and play["event"] and play["event"]["from"] == 0
-          and play["event"]["to"] == 1, play)
-    it = (yield from debug(win.web))["items"][0]
-    check("then it is watered and gold", it["shown"] == 1 and it["light"] == 2
-          and it["week"] == line["week"], it)
-    yield from page_checks(win.web, "the garden window")
-    win.close()
-    yield 500
-    menu("Garden").trigger()
-    yield from until(lambda: addon().window is not None)
-    yield from no_replay(addon().window)
-    addon().window.close()
-    yield 300
-    quiet("GardenWindow")
+    quiet()
 
 
 def ankiweb():
@@ -1874,16 +1617,11 @@ def ankiweb():
     d = yield from settled()
     check("the folder is a number", addon().package == ADDON and ADDON.isdigit(), ADDON)
     strip_checks(d, (yield (mw.web, LAYOUT)))
-    menu("Garden").trigger()
-    check("the window opens", (yield from until(lambda: said("seen"))))
-    yield from page_checks(addon().window.web, "the garden window")
-    addon().window.close()
-    yield 300
     config(animate=False)
     yield 900
     check("the settings reach it", (yield from debug())["loops"] == 0)
     yield from page_checks()
-    quiet("GardenWindow")
+    quiet()
 
 
 ZOOMS = {"scale-125": 1.25, "scale-150": 1.5, "scale-175": 1.75}
@@ -1924,22 +1662,7 @@ def scaled():
     yield from sharp("every screen pixel is the art's pixel", mw.web, "strip-page",
                      layout["strip"], ratio)
     yield from page_checks()
-    if NAME == "scale-ui":
-        menu("Garden").trigger()
-        yield from until(lambda: said("seen"))
-        win = addon().window
-        g = (yield from debug(win.web))["items"][0]
-        # The page's own scale is a hair off (2.0999999 for 2.1), and so is this one.
-        spare = [win.web.width() - 320 * g["scale"], win.web.height() - 180 * g["scale"]]
-        check("the garden fills its window", all(-0.01 < left < 1 for left in spare),
-              f"{win.web.width()} x {win.web.height()}, {g['scale']:g} points per art pixel")
-        yield 300
-        spot = yield (win.web, "(function(r){return JSON.stringify({left:r.left,top:r.top,right:r.right,"
-                      "bottom:r.bottom})})(document.querySelector('canvas').getBoundingClientRect())")
-        yield from sharp("and is as sharp", win.web, "garden", spot, ratio)
-        win.close()
-        yield 300
-    quiet("GardenWindow")
+    quiet()
 
 
 def two_copies():
@@ -1948,9 +1671,9 @@ def two_copies():
     strip_checks(d, (yield (mw.web, LAYOUT)))
     count = yield (mw.web, "document.querySelectorAll('canvas[data-garden]').length")
     check("there is one strip", count == 1, count)
-    ours = ("Garden",)
+    ours = ("Garden settings",)
     labels = [a.text() for a in mw.form.menuTools.actions() if a.text().startswith(ours)]
-    check("the Tools menu has each item once", len(labels) == len(set(labels)) == 3, labels)
+    check("the Tools menu has its item once", len(labels) == 1, labels)
     check("the copy that loaded first is running", sys.modules[ADDON].garden is not None
           and sys.modules["anki_garden"].garden is None, ADDON)
     boxes = [w for w in QApplication.topLevelWidgets()
@@ -2061,8 +1784,8 @@ SCENARIOS = {
     "day-one": day_one, "partial": partial, "review-return": review_return,
     "caught-up": caught_up, "wilt": wilt, "bare": bare, "shop": shop, "bloom": bloom, "lost": lost, "night": night, "evening": evening,
     "overcast": overcast, "rain": rain,
-    "window": window, "window-grow": window_grow, "new-garden": new_garden,
-    "sill": sill, "sill-gold": sill, "study-beside": study_beside, "reinstall": reinstall,
+ "new-garden": new_garden,
+    "sill": sill, "sill-gold": sill, "reinstall": reinstall,
     "past-start": past_start, "year": past_start, "term-end": term_end, "settings": settings,
     "motion-off": motion_off, "narrow": narrow, "strip-off": strip_off,
     "errors": errors, "hurry": hurry, "profile-switch": profile_switch,
@@ -2073,11 +1796,9 @@ SCENARIOS = {
 
 
 def on_content(content, context) -> None:
-    ours = type(context).__name__ == "GardenWindow"
-    if isinstance(context, DeckBrowser) or ours:
+    if isinstance(context, DeckBrowser):
         content.head = PROBE + content.head
-        if not ours:
-            RENDERS.append(time.time())
+        RENDERS.append(time.time())
 
 
 def on_message(handled, message, context):

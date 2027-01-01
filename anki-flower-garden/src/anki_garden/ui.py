@@ -1,6 +1,6 @@
 """Anki Flower Garden: everything that touches Anki's interface.
 
-The strip on the deck screen, the garden window, what the two pages say back,
+The strip on the deck screen, the windowsill under the cards, what they say back,
 the background refresh, the Tools menu and the settings. The decisions that need
 no Anki are in ``shell.py``; the garden itself is ``service.py``.
 
@@ -30,20 +30,13 @@ from aqt.deckbrowser import DeckBrowser
 from aqt.operations import QueryOp
 from aqt.qt import (
     QAction,
-    QColor,
-    QDialog,
     QEvent,
     QObject,
     Qt,
-    QVBoxLayout,
     qconnect,
 )
 from aqt.utils import (
     ask_user_dialog,
-    disable_help_button,
-    restoreGeom,
-    saveGeom,
-    setWindowIcon,
     show_info,
     tooltip,
 )
@@ -52,10 +45,9 @@ from aqt.webview import AnkiWebView
 from . import shell
 from .service import GardenService
 
-WINDOW = "AnkiGarden"  # the window's name in Anki's dialog manager and geometry
 PUSH_TRIES = 8
 PUSH_RETRY_MS = 300
-ANSWER_MS = 1500  # with the garden window open, answers water it this often at most
+ANSWER_MS = 1500  # answers water the windowsill this often at most
 AWAKE_MS = 100  # a burst of focus changes within this is one change
 
 NEW_GARDEN = (
@@ -119,7 +111,6 @@ class GardenUI:
         self.package = mw.addonManager.addonFromModule(__name__)
         self.settings = shell.Settings()
         self.session: Optional[Session] = None
-        self.window: Optional[GardenWindow] = None
         self.sill: Any = None  # the windowsill's web view, once there was a review
         self.settings_dialog: Any = None  # while it is open
         self._settings_ui: Any = None  # its module
@@ -155,11 +146,9 @@ class GardenUI:
         except Exception as exc:
             self.log("loading the settings", exc)
 
-        aqt.dialogs.register_dialog(WINDOW, GardenWindow)
         qconnect(self.mw.app.applicationStateChanged, self.on_awake_change)
         self._watch = WindowWatch(self.mw, self.on_awake_change)
         self.mw.installEventFilter(self._watch)
-        self._add_menu_item("Garden", self.open_window)
         self._add_menu_item("Garden settings\u2026", self._settings_from_menu)
 
         # JUDGMENT: our own check. Anki has no day hook before 26.x, and there
@@ -205,7 +194,7 @@ class GardenUI:
 
     @guarded
     def on_profile_will_close(self) -> None:
-        # Anki's dialog manager closes the garden window. If the person cancels
+        # If the person cancels
         # closing (an unsaved note), the next draw makes a new session.
         self.session = None
         self._remove_sill()
@@ -256,8 +245,6 @@ class GardenUI:
             pages["strip"] = self.mw.web
         if self.mw.state in ("review", "overview") and self.sill is not None:
             pages["sill"] = self.sill
-        if self.window is not None:
-            pages["window"] = self.window.web
         return pages
 
     def _push(self, state: dict) -> None:
@@ -337,7 +324,7 @@ class GardenUI:
             return True
 
     def _page_awake(self, name: str) -> bool:
-        return self._is_awake(self.window if name == "window" else self.mw)
+        return self._is_awake(self.mw)
 
     @guarded
     def on_awake_change(self, *_: Any) -> None:
@@ -381,12 +368,11 @@ class GardenUI:
 
     @guarded
     def on_answer(self, *_: Any) -> None:
-        """A card was answered. The windowsill shows that now, and the garden
-        window if it is open; the strip has its moment on the way back to the
-        deck list."""
+        """A card was answered. The windowsill shows that now; the strip has its
+        moment on the way back to the deck list."""
         if self.session is not None:
             self.session.answers += 1
-        if (self.sill is None and self.window is None) or self._answers_due:
+        if self.sill is None or self._answers_due:
             return
         self._answers_due = True
         try:
@@ -502,11 +488,11 @@ class GardenUI:
     def on_js_message(
         self, handled: Tuple[bool, Any], message: str, context: Any
     ) -> Tuple[bool, Any]:
-        # Only our two pages may speak for the garden. Cards are pages too, and
+        # Only our own page may speak for the garden. Cards are pages too, and
         # a downloaded deck can hold any script.
         if not isinstance(message, str) or not message.startswith("garden:"):
             return handled
-        if not isinstance(context, (DeckBrowser, GardenWindow)):
+        if not isinstance(context, DeckBrowser):
             return handled
         self._act_on(message)
         return (True, None)
@@ -519,13 +505,11 @@ class GardenUI:
             return
         if message.kind == "open":
             # Not inside the page's own call.
-            self.mw.progress.single_shot(0, self.open_window)
+            self.mw.progress.single_shot(0, self._open_shop)
         elif message.kind == "beat":
             session.service.beat_started(*message.values)
         elif message.kind == "first":
             self._plant_first(message.plant)
-        elif message.kind == "seen":
-            session.service.window_seen(*message.values)
 
     def _plant_first(self, plant: str) -> None:
         """A bare garden's first plant was picked on the deck screen."""
@@ -598,15 +582,6 @@ class GardenUI:
         web.hide()
         web.cleanup()
         web.deleteLater()
-
-    # -- the garden window --------------------------------------------------
-
-    @guarded
-    def open_window(self) -> None:
-        if self.current() is None:
-            return
-        aqt.dialogs.open(WINDOW, self)  # raises it if it is already open
-        self._request()
 
     # -- reset progress: a new garden ---------------------------------------
 
@@ -699,6 +674,14 @@ class GardenUI:
         return None
 
     @guarded
+    def _open_shop(self) -> None:
+        """A click on the glasshouse: what grows in it can be changed there."""
+        if self.open_settings() is False:
+            tooltip(NO_SETTINGS, parent=self.mw)
+        elif self.settings_dialog is not None:
+            self.settings_dialog.turn_to(1)
+
+    @guarded
     def _settings_from_menu(self) -> None:
         if self.open_settings() is False:
             tooltip(NO_SETTINGS, parent=self.mw)
@@ -764,90 +747,6 @@ class WindowWatch(QObject):
         if event.type() == QEvent.Type.WindowStateChange:
             self._changed()
         return False  # Anki handles every event as before
-
-
-class GardenWindow(QDialog):
-    """The inside of the glasshouse. Made and kept by Anki's dialog manager, so
-    there is one, and it closes with the profile."""
-
-    silentlyClose = True  # the dialog manager may close it without asking
-
-    def __init__(self, ui: GardenUI) -> None:
-        # No parent, like Anki's Add and Browse windows. Windows keeps a window
-        # that has one in front of it always, and hides the two together.
-        super().__init__(None, Qt.WindowType.Window)
-        self.ui = ui
-        self._closed = False
-        ui.mw.garbage_collect_on_dialog_finish(self)
-        disable_help_button(self)
-        setWindowIcon(self)  # there is no parent to take it from
-        self.setWindowTitle("Garden")
-        self.setMinimumSize(shell.GARDEN_W, shell.GARDEN_H)
-
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        self.web = AnkiWebView(self)
-        layout.addWidget(self.web)
-        self.web.disable_zoom()
-        self.web.set_bridge_command(lambda _message: None, self)
-        page = self.web.page()
-        if page is not None:  # no flash before the first picture
-            page.setBackgroundColor(QColor(shell.GARDEN_BACKDROP))
-
-        screen = ui.mw.screen()
-        room = screen.availableGeometry() if screen is not None else None
-        size, ratio = (640, 360), 1.0
-        if room is not None:
-            ratio = screen.devicePixelRatio()
-            size = shell.window_size(room.width(), room.height(), ratio)
-        restoreGeom(self, WINDOW, default_size=size)
-
-        try:
-            state = ui._known_state()
-            if state is None:
-                raise RuntimeError("no profile is open")
-            awake = ui._told["window"] = ui._is_awake(self)
-            self.web.stdHtml(
-                shell.window_html(ui.package),
-                js=[],
-                head=shell.window_head(state, awake),
-                context=self,
-            )
-        except Exception:
-            self.web.cleanup()
-            self.deleteLater()
-            raise
-        ui.window = self
-        asked = (self.width(), self.height())
-        self.show()
-        # macOS can cut a wide window while it opens. The picture would then have
-        # bands around it. A size the user chose is left as the system made it.
-        if asked == size:
-            fits = shell.refit(self.width(), self.height(), size, ratio)
-            if fits != (self.width(), self.height()):
-                self.resize(*fits)
-        self.activateWindow()
-        self.web.setFocus()
-
-    def changeEvent(self, event: Any) -> None:
-        super().changeEvent(event)
-        # Qt can call this before __init__ has got as far as ``ui``.
-        if "ui" in self.__dict__ and event.type() == QEvent.Type.WindowStateChange:
-            self.ui.on_awake_change()
-
-    def reject(self) -> None:
-        """Every way of closing ends here: Escape, the close button, Anki."""
-        if self._closed:
-            return
-        self._closed = True
-        self.ui.window = None
-        aqt.dialogs.markClosed(WINDOW)
-        try:
-            saveGeom(self, WINDOW)
-            self.web.cleanup()
-        except Exception as exc:
-            self.ui.log("closing the garden window", exc)
-        super().reject()
 
 
 def tell_of_two_copies(running: str, other: str) -> None:

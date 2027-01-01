@@ -50,9 +50,9 @@ def test_a_first_plant_is_one_of_those_on_offer():
 
 
 def test_the_first_plant_changes_only_the_first_pot():
-    there = shell.Settings(spots=((3, "none"), (28, "viola")), pots=((28, "lilac"),))
+    there = shell.Settings(spots=((0, "viola"), (3, "none")), pots=((0, "lilac"),))
     poppy = shell.with_first(there, "poppy")
-    assert poppy.spots == ((3, "none"), (28, "poppy")) and poppy.pots == there.pots
+    assert poppy.spots == ((0, "poppy"), (3, "none")) and poppy.pots == there.pots
     assert shell.with_first(poppy, "peony").spots == ((3, "none"),)
 
 
@@ -317,7 +317,7 @@ def test_the_strip_has_its_size_before_it_is_drawn():
     assert html.index("<canvas") < html.index("<table>") < html.index("<script>")
     # The scrollbar has its room from the start, for as long as the strip is there.
     assert html.index("<div") < html.index("scrollbar-gutter:stable") < html.index("<canvas")
-    assert "scrollbar-gutter" not in shell.strip_head("anki_garden", STATE) + shell.window_head(STATE)
+    assert "scrollbar-gutter" not in shell.strip_head("anki_garden", STATE)
     assert 'width="264" height="88"' in html
     assert "width:calc(264*var(--garden-px,2px));height:calc(88*var(--garden-px,2px))" in html
     head = shell.strip_head("anki_garden", STATE)
@@ -331,40 +331,6 @@ def test_scripts_load_in_order_after_the_state():
     assert head.index("GARDEN_STATE") < head.index("src=")
     order = re.findall(r"/web/([a-z-]+\.js)", head)
     assert order == ["px.js", "gh-art.js", "gh-life.js", "gh-strip.js", "gh-plants.js", "garden.js", "next.js"]
-
-
-@pytest.mark.parametrize(
-    "screen, size",
-    [
-        ((1728, 1050), (1280, 720)),
-        ((3840, 2100), (1280, 720)),
-        ((1440, 790), (960, 540)),
-        ((1280, 680), (960, 540)),
-        ((800, 560), (640, 360)),
-        ((300, 200), (320, 180)),
-    ],
-)
-def test_window_opens_at_a_whole_number_scale(screen, size):
-    assert shell.window_size(*screen) == size
-
-
-@pytest.mark.parametrize("ratio", [1, 1.25, 1.5, 1.75, 2, 2.25, 3])
-@pytest.mark.parametrize("screen", [(1536, 816), (1280, 680), (1097, 570), (300, 200)])
-def test_window_is_filled_at_any_screen_scale(screen, ratio):
-    """As garden.js fits it: the most whole screen pixels that go in."""
-    w, h = shell.window_size(*screen, ratio)
-    pixels = int(min(w * ratio / 320, h * ratio / 180) + 1e-6)
-    if min(screen) > 200:
-        assert w <= screen[0] and h <= screen[1]
-        assert w - 320 * pixels / ratio < 1 and h - 180 * pixels / ratio < 1
-    assert w >= 320 and h >= 180
-
-
-def test_a_window_cut_by_the_system_is_made_to_fit():
-    assert shell.refit(940, 579, (1029, 579), 2.8) == (915, 515)
-    assert shell.refit(1280, 720, (1280, 720), 2) == (1280, 720)
-    assert shell.refit(1300, 720, (1280, 720), 2) == (1300, 720)
-    assert shell.refit(300, 170, (640, 360)) == (320, 180)  # never below 1
 
 
 # -- refreshing -------------------------------------------------------------
@@ -573,7 +539,7 @@ def test_the_plants_and_pots_are_the_ones_the_pages_know():
     full = {"spots": {str(n): longest for n in range(shell.PLACES)},
             "pots": {str(n): "lilac" for n in range(shell.PLACES)}}
     got = shell.parse_flowers("garden:flowers:" + json.dumps(full))
-    assert got["spots"][-1] == (32, longest) and len(got["pots"]) == shell.PLACES
+    assert got["spots"][-1] == (15, longest) and len(got["pots"]) == shell.PLACES
 
 
 def test_places_are_used_only_if_all_of_them_are_known():
@@ -583,7 +549,7 @@ def test_places_are_used_only_if_all_of_them_are_known():
     assert read({"12": "daisy", "3": "none"}) == (
         shell.Settings(spots=((3, "none"), (12, "daisy"))), [])
     assert read({})[0].spots == ()
-    for junk in ("daisy", ["daisy"], {"1": "weed"}, {"33": "daisy"}, {"-1": "daisy"},
+    for junk in ("daisy", ["daisy"], {"1": "weed"}, {"16": "daisy"}, {"-1": "daisy"},
                  {"01": "daisy"}, {"1": ["daisy"]}, {"1": None}, None):
         assert read(junk) == (shell.Settings(), ["spots"]), junk
     assert shell.read_settings({"pots": {"1": "gold"}})[1] == ["pots"]

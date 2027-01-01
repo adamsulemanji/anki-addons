@@ -123,8 +123,12 @@ class SettingsDialog(QDialog):
         self.new_garden = lambda: new_garden(self)
         self.bring_back, self.can_bring_back = lambda: bring_back(self), can_bring_back
         self.flowers = {"spots": settings.spots, "pots": settings.pots}
+        self.page = 0
         self.animate, self.finished, self.accepted = settings.animate, Hook(), 0
         self.load_dates(settings)
+
+    def turn_to(self, number):
+        self.page = number
 
     def load_dates(self, settings):
         self.form = shell.TermForm(*self.dates(), settings.start, settings.end)
@@ -408,18 +412,6 @@ def test_a_state_lost_on_the_way_is_sent_again(desk):
     assert desk.log == ""
 
 
-def test_only_the_page_that_missed_a_state_gets_it_again(desk):
-    desk.draw()
-    desk.run_op()
-    desk.ui.open_window()
-    window = desk.ui.window.web
-    desk.mw.web.sent.clear()
-    window.sent.clear()
-    desk.mw.web.lost = 3
-    desk.ui.show_known()
-    assert len(desk.mw.web.sent) == 1 and len(window.sent) == 1
-
-
 # -- awake or asleep --------------------------------------------------------
 
 SLEEP = "window.Garden?(window.Garden.setAwake(false),true):false"
@@ -430,9 +422,6 @@ def test_a_page_is_told_when_it_is_built_whether_anki_is_in_front(desk):
     assert "window.GARDEN_AWAKE=true;" in desk.draw().head
     desk.app(2)
     assert "window.GARDEN_AWAKE=false;" in desk.draw().head
-    desk.ui.open_window()
-    assert "window.GARDEN_AWAKE=false;" in desk.ui.window.web.html
-    desk.ui.window.reject()
     desk.app(4)
     desk.minimised = True
     assert "window.GARDEN_AWAKE=false;" in desk.draw().head
@@ -440,13 +429,11 @@ def test_a_page_is_told_when_it_is_built_whether_anki_is_in_front(desk):
 
 def test_the_pages_sleep_and_wake_with_anki(desk):
     desk.draw()
-    desk.ui.open_window()
-    window = desk.ui.window.web
     desk.mw.web.sent.clear()
     desk.app(2, 1, 0, 2)
-    assert desk.mw.web.sent == [SLEEP] and window.sent == [SLEEP]
+    assert desk.mw.web.sent == [SLEEP]
     desk.app(4, 4)
-    assert desk.mw.web.sent == [SLEEP, WAKE] and window.sent == [SLEEP, WAKE]
+    assert desk.mw.web.sent == [SLEEP, WAKE]
     assert desk.log == ""
 
 
@@ -463,21 +450,15 @@ def test_a_burst_of_focus_changes_is_one_message_or_none(desk):
     assert desk.mw.web.sent == [SLEEP]  # nothing changed in the end
 
 
-def test_minimising_a_window_stops_only_that_one(desk):
+def test_minimising_anki_stops_the_strip(desk):
     desk.draw()
-    desk.ui.open_window()
-    window = desk.ui.window
     desk.mw.web.sent.clear()
     (watch,) = desk.filters
-    event = types.SimpleNamespace(type=lambda: 105)
     desk.minimised = True
-    assert watch.eventFilter(desk.mw, event) is False
-    assert desk.mw.web.sent == [SLEEP] and window.web.sent == []
-    window.isMinimized = lambda: True
-    window.changeEvent(types.SimpleNamespace(type=lambda: 12))
-    assert window.web.sent == []
-    window.changeEvent(event)
-    assert window.web.sent == [SLEEP]
+    assert watch.eventFilter(desk.mw, types.SimpleNamespace(type=lambda: 12)) is False
+    assert desk.mw.web.sent == []
+    assert watch.eventFilter(desk.mw, types.SimpleNamespace(type=lambda: 105)) is False
+    assert desk.mw.web.sent == [SLEEP]
 
 
 def test_a_lost_wake_is_sent_again_with_the_newest_value(desk):
@@ -487,19 +468,6 @@ def test_a_lost_wake_is_sent_again_with_the_newest_value(desk):
     desk.mw.web.lost = 2
     desk.app(4)
     assert desk.mw.web.sent == [WAKE]
-
-
-def test_a_window_closed_before_it_heard_is_let_go(desk):
-    desk.ui.open_window()
-    window = desk.ui.window
-    desk.app(2)
-    window.web.lost, desk.later = 1, []
-    desk.app(4)
-    desk.later.pop(0)()
-    window.reject()
-    for again in desk.later:
-        again()
-    assert WAKE not in window.web.sent and desk.log == ""
 
 
 def test_waking_after_the_day_ended_refreshes(desk):
@@ -616,19 +584,17 @@ def test_messages_reach_the_service(desk):
     calls = []
     service = desk.module.GardenService
     desk.monkeypatch.setattr(service, "beat_started", lambda s, *a: calls.append(a))
-    desk.monkeypatch.setattr(service, "window_seen", lambda s, *a: calls.append(a))
     beat = 'garden:beat:{"from":0,"to":0.5,"since":9}'
     assert desk.say(beat) == (True, None)
-    assert desk.say('garden:seen:{"watered":1,"week":3}') == (True, None)
     assert desk.say("garden:beat:rubbish") == (True, None)
-    assert calls == [(0, 0.5, 9), (1, 3)]
+    assert calls == [(0, 0.5, 9)]
 
 
 def test_a_card_cannot_speak_for_the_garden(desk):
     reviewer = object()
     handled = (False, "kept")
     assert desk.say("garden:open", reviewer, handled) is handled
-    assert not desk.dialogs.open_ones
+    assert desk.ui.settings_dialog is None
 
 
 def test_messages_for_others_pass_untouched(desk):
@@ -637,48 +603,19 @@ def test_messages_for_others_pass_untouched(desk):
         assert desk.say(message, handled=handled) is handled
 
 
-# -- the window -------------------------------------------------------------
+# -- a click on the glasshouse ----------------------------------------------
 
 
-def test_one_window_from_the_strip_or_the_menu(desk):
+def test_a_click_on_the_glasshouse_opens_the_flower_shop(desk):
+    desk.draw()
     desk.say("garden:open")
-    window = desk.ui.window
-    assert 'data-garden="window"' in window.web.html and window.shown == 1
-    desk.menu("Garden")
-    assert desk.ui.window is window
-    desk.run_op()
-    assert window.web.sent and desk.mw.web.sent  # both surfaces are told
-    window.reject()
-    window.reject()
-    assert window.web.cleaned == 1 and window.rejected == 1
-    assert desk.ui.window is None and not desk.dialogs.open_ones
-    desk.menu("Garden")
-    assert desk.ui.window is not window
-
-
-# -- studying next to the window --------------------------------------------
-
-
-def test_answers_water_an_open_window_but_not_one_refresh_each(desk):
-    desk.ui.open_window()
-    desk.run_op()
-    window, desk.mw.state, desk.later = desk.ui.window.web, "review", []
-    touched = []
-    window.eval = touched.append
-    for _ in range(5):
-        desk.hooks.reviewer_did_answer_card(object(), object(), 3)
-    assert len(desk.later) == 1 and not desk.ops
-    window.sent.clear()
-    desk.mw.web.sent.clear()
-    desk.later.pop()()
-    assert touched == [shell.TOUCH_JS] and len(desk.ops) == 1
-    desk.run_op()
-    assert window.sent and not desk.mw.web.sent
-    desk.hooks.reviewer_did_answer_card(object(), object(), 3)
-    desk.ui.window.reject()  # before its turn
-    for late in desk.later:
-        late()
-    assert not desk.ops and not desk.ui._answers_due and desk.log == ""
+    dialog = desk.ui.settings_dialog
+    assert dialog.page == 1
+    desk.say("garden:open")  # it is open already
+    assert desk.ui.settings_dialog is dialog and desk.log == ""
+    dialog.reject()
+    desk.menu("Garden settings\u2026")
+    assert desk.ui.settings_dialog.page == 0
 
 
 def test_the_strip_waits_until_every_answer_is_counted(desk):
@@ -720,7 +657,7 @@ def test_the_sill_is_there_while_cards_are_answered(desk):
     desk.mw.web.sent.clear()
     desk.hooks.reviewer_did_answer_card(object(), object(), 3)
     desk.run_op()
-    assert sill.sent and not desk.mw.web.sent and desk.ui.window is None
+    assert sill.sent and not desk.mw.web.sent
     desk.go("overview")  # the last card was answered
     sill.sent.clear()
     desk.ui.show_known()
@@ -771,27 +708,6 @@ def test_answers_without_a_window_cost_nothing(desk):
 
 
 # -- a new garden -----------------------------------------------------------
-
-
-@pytest.mark.parametrize(
-    "left_at, opened",
-    [
-        (None, (915, 515)),  # its first size, cut: smaller, and filled again
-        ((1200, 600), (940, 579)),  # a size the user chose is not made smaller
-        ((700, 400), (700, 400)),
-    ],
-)
-def test_a_window_that_the_system_cuts_is_filled(desk, monkeypatch, left_at, opened):
-    """As macOS did at 140%: 1029 points wide was asked for, and 940 came."""
-    room = types.SimpleNamespace(width=lambda: 1190, height=lambda: 750)
-    screen = types.SimpleNamespace(
-        availableGeometry=lambda: room, devicePixelRatio=lambda: 2.8
-    )
-    monkeypatch.setattr(desk.mw, "screen", lambda: screen)
-    monkeypatch.setattr(QDialog, "room", (940, 579))
-    desk.left_at = left_at
-    desk.ui.open_window()
-    assert desk.ui.window.size == opened
 
 
 def test_new_garden_asks_first(desk):
@@ -882,7 +798,7 @@ class TestSettingsDialog:
 
     def test_the_menu_still_has_the_garden_first(self, desk):
         assert [a.label for a in desk.actions] == [
-            "Garden", "Garden settings\u2026",
+            "Garden settings\u2026",
         ]
 
     def test_ok_applies_at_once_and_keeps_other_keys(self, desk):
@@ -1165,7 +1081,7 @@ def test_no_hook_ever_raises(desk):
     def broken(*_, **__):
         raise RuntimeError("everything is broken")
 
-    for name in ("cached_state", "refresh", "beat_started", "window_seen"):
+    for name in ("cached_state", "refresh", "beat_started"):
         desk.monkeypatch.setattr(desk.module.GardenService, name, broken)
     page = desk.draw()
     assert (page.head, page.body) == ("", "<table>")
@@ -1173,7 +1089,6 @@ def test_no_hook_ever_raises(desk):
     desk.say('garden:beat:{"from":0,"to":1,"since":0}')
     desk.say('garden:seen:{"watered":0,"week":0}')
     desk.say("garden:open")
-    desk.menu("Garden")
     desk.hooks.theme_did_change()
     desk.hooks.sync_did_finish()
     desk.hooks.reviewer_did_answer_card(None, None, 1)
@@ -1181,7 +1096,6 @@ def test_no_hook_ever_raises(desk):
     desk.ui.on_day_check()
     desk.hooks.profile_will_close()
     assert desk.log.count("everything is broken") > 5
-    assert desk.ui.window is None
 
 
 def test_a_broken_op_start_does_not_raise_or_block(desk):
@@ -1198,12 +1112,12 @@ def test_ok_saves_what_was_planted_and_shows_it_at_once(desk):
     desk.config["other"] = 1
     assert desk.config_button() is None
     dialog = desk.ui.settings_dialog
-    dialog.flowers = {"spots": ((3, "none"), (12, "poppy")), "pots": ((12, "teal"),)}
+    dialog.flowers = {"spots": ((3, "none"), (8, "viola")), "pots": ((8, "teal"),)}
     dialog.ok()
     assert dialog.accepted == 1 and desk.config["other"] == 1
-    assert desk.config["spots"] == {"3": "none", "12": "poppy"}
-    assert desk.config["pots"] == {"12": "teal"}
-    assert '"spots": {"3": "none", "12": "poppy"}' in desk.mw.web.sent[-1]
+    assert desk.config["spots"] == {"3": "none", "8": "viola"}
+    assert desk.config["pots"] == {"8": "teal"}
+    assert '"spots": {"3": "none", "8": "viola"}' in desk.mw.web.sent[-1]
 
 
 def test_cancel_forgets_what_was_planted(desk):
@@ -1219,8 +1133,8 @@ def test_a_bare_garden_takes_its_first_plant_from_the_deck_screen(desk):
     desk.config["other"] = 1
     context = desk.mw.deckBrowser
     desk.ui.on_js_message((False, None), "garden:first:poppy", context)
-    assert desk.config["spots"] == {"28": "poppy"} and desk.config["other"] == 1
-    assert '"spots": {"28": "poppy"}' in desk.mw.web.sent[-1]
+    assert desk.config["spots"] == {"0": "poppy"} and desk.config["other"] == 1
+    assert '"spots": {"0": "poppy"}' in desk.mw.web.sent[-1]
     desk.ui.on_js_message((False, None), "garden:first:peony", context)
     assert desk.config["spots"] == {}
     desk.ui._known_state = lambda: {"week": 0.4}  # something grows: the shop is for that

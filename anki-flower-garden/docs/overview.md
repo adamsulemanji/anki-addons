@@ -17,8 +17,6 @@ Everything derives from two sources:
 - **The garden file** (the only data we write): epoch, the term's two dates, journal, what
   each surface last showed. Lives in the **profile folder** (`garden/state.json` +
   `garden/journal.jsonl`), not add-on config, so it survives add-on updates and reinstalls.
-  (The garden window also remembers its size and place in Anki's profile preferences, as
-  Anki's own windows do.)
 
 **The revlog is the source of truth.** Care is computed from review history, never from
 watching live sessions, so reviews synced from a phone count and the state is always
@@ -76,13 +74,13 @@ are authored per pot. Python never knows about pots.
 **The start is fast** (`state.quickened`). What study earns is counted evenly, in `grown`; what is shown is bent so that
 the first flower (week 2) opens after four full days of study whatever the term, and week 16 comes when it always did.
 `ahead` in the state is the shown week after today's work and after each of the next study days. From it `web/next.js`
-writes the line under the strip. A bare garden has a row of five first plants there, `garden:first:<plant>`, for place 28.
+writes the line under the strip. A bare garden has a row of five first plants there, `garden:first:<plant>`, for place 0.
 
 **The flower shop** (the settings' second page; `web/shop.js`) changes what grows in a place, and its glaze, or leaves
 it empty. `web/gh-plants.js` has the catalogue; a place keeps its week and its turn with the can. Nothing chosen is the
-authored garden, pixel for pixel. New colours are dyed from the finished sprites. Every pot of the strip and the sill
-stands for one place of the garden (`GH.MIRROR`) and shows the same flower; a plant they would miss takes a free or a
-double pot there. Python keeps `spots` and `pots`, by place, checked against `shell.PLANTS`, and sends them with the state.
+authored garden, pixel for pixel. New colours are dyed from the finished sprites. The places are the
+fifteen pots of the strip and the climber on its corner. Each pot of the sill is one of the strip's, with its glaze and its
+weeks (`GH.ON_SILL`). Python keeps `spots` and `pots`, by place, checked against `shell.PLANTS`, and sends them with the state.
 
 At week 16 the glasshouse is full and stays full. **Reset progress** (in the
 settings) archives the garden file and begins again: care from today, and a term that starts
@@ -181,13 +179,12 @@ screen surface. The engine keeps `K` (for rain) and the streak (journal only).
 
 ## 6. Surfaces and flows
 
-Two views: the **strip** on the deck screen and the **garden window** one click away; and the
-**windowsill** under the cards. Same art files, same state.
+One garden: the **strip** on the deck screen, and some of its pots on the **windowsill** under the cards.
 
 - **The strip.** A small glasshouse seen from outside, 264×88 art pixels shown at 2×,
-  centred above the deck list. Always visible. Clicking it opens the garden window.
-- **The garden window.** The inside of the glasshouse, 320×180 art pixels at the largest
-  whole-number scale that fits (4× on a 1280×720 window). Also opens from Tools → Garden.
+  centred above the deck list. Clicking it opens the flower shop.
+- **The garden window** of 1.0 is gone: a second garden with other plants was one too many to look after. Its art
+  (`GH.scene`) and the page's `window` kind are still in the scripts, where the tests use them, but no page opens them.
 - **Thirst.** `thirst` in the state is how dry the garden was when today began, 0 to 10, in missed
   days (`state.thirst_before`, from the journal). The art takes 3 × `watered` off it
   (`GH.thirstLeft`), so plants get up while the day is being done. A day nobody saw counts as missed
@@ -205,9 +202,7 @@ Two views: the **strip** on the deck screen and the **garden window** one click 
   record), then the state is refreshed off the main thread and pushed into the page. The
   deck screen is never held up by a query.
 - **When the state refreshes:** after the first deck screen of a session has drawn,
-  returning to the deck screen from study, after a sync, on a day rollover, when the garden
-  window opens, when settings change, and while the windowsill or the
-  garden window is there, after an answer (at
+  returning to the deck screen from study, after a sync, on a day rollover, when settings change, and while the windowsill is there, after an answer (at
   most once in 1.5 seconds). One refresh at a time.
 - **The return beat (strip).** When a refresh raises `watered` enough to wet at least one
   more pot, or reaches 1, the can walks out and waters the new pots (48 ticks, 4 s), ending
@@ -217,10 +212,6 @@ Two views: the **strip** on the deck screen and the **garden window** one click 
   by its start tick, so a deck-screen rebuild in the middle picks it up where it was and
   never replays it. A state that arrives mid-beat waits for the beat to finish; a state that
   arrives while the page is hidden or resting plays when the page is next seen.
-- **The window settle.** When the garden window opens and `watered` is above what the
-  window last showed today, the newly watered pots are watered in order; plants that
-  reached a new stage since the window was last open play their growth moment first. The
-  window reports what it showed at first paint.
 - **Day one.** Week 0: the empty glasshouse, stacked pots, seed packets, and the first two
   pots filled with soil and a marker. No script.
 - **Resting in the background.** The garden moves only while Anki is the application in
@@ -228,10 +219,9 @@ Two views: the **strip** on the deck screen and the **garden window** one click 
   keeps any new state as owed, and on return draws the present moment and plays what is
   owed. (Each picture makes Qt recomposite the page; a garden nobody is watching costs
   nothing.)
-- **Dozing.** After 3 minutes (strip) or 10 minutes (garden window) with no pointer, wheel
+- **Dozing.** After 3 minutes with no pointer, wheel
   or key on the page, the garden rests the same way, waiting first for a moment with no
-  visitor on stage and never cutting a watering short. Any touch wakes it, and for the garden
-  window so does an answer in the review screen.
+  visitor on stage and never cutting a watering short. Any touch wakes it.
 - **Reduced motion.** The add-on has its own "animate the garden" setting, on by default.
   It also obeys the operating system's reduced-motion setting. It ignores Anki's own
   "reduce motion" flag, which a fresh profile reports as on. With motion off every surface
@@ -306,7 +296,7 @@ when the picture changes, never writes a picture identical to the one on the can
 and stops while the page is hidden, asleep or dozing. Messages queue until `pycmd`
 exists. With motion off, events land at once and are still reported.
 
-The garden window plays growth, then the settle, then holds the event through
+The `window` kind, which no page of the add-on uses now, plays growth, then the settle, then holds the event through
 `GH.SCENE_TAIL` so no visitor pops in at the hand-over. It reads `state.seen` once, from
 the page's first state, and after that trusts its own record, so repeated pushes never
 replay or cut a sequence. A rise that arrives mid-sequence waits, gets its own settle, and

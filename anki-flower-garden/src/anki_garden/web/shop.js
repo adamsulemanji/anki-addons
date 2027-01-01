@@ -1,4 +1,4 @@
-/* Anki Flower Garden — the flower shop, the second page of the settings: the garden at its fullest, and what can grow in it.
+/* Anki Flower Garden — the flower shop, the second page of the settings: your glasshouse in full bloom, and what can grow in it.
  *
  * Load after gh-plants.js. window.SHOP = { spots, pots, hour, season }, as GH.choose takes them. Choose a plant and click the
  * places for it, or click a place and choose its plant. Everything is free: what is chosen here is what will grow, and studying
@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   const GH = window.GH, PX = window.PX, D = document, C = GH.C, NONE = GH.NONE, start = window.SHOP || {};
-  const SHELVES = [['pot', 'For the pots'], ['hang', 'For the hanging baskets'], ['climb', 'Climbers, for the two canes'], ['box', 'For the window box'], ['tree', 'For the big tub']];
+  const SHELVES = [['pot', 'For the pots'], ['hang', 'For the porch'], ['climb', 'For the corner'], ['box', 'For the window box']];
   const plant = function (id) { return GH.PLANTS.find(function (p) { return p.id === id; }); };
   let t = GH.tidy(start.spots, start.pots), past = [];
   let tool = null; // { plant: id or 'none' } or { pot: glaze }: what a click on a place does
@@ -26,7 +26,7 @@
       const mini = GH.MINI[p.big], sp = p.dye ? GH.dye(mini, p.dye) : mini; g.line(17, 1, 8, 15, C.wood2); g.line(17, 1, 26, 15, C.wood3); g.spr(sp, 17 - (sp.w >> 1), 11);
     });
     const tall = p.kind !== 'box', set = GH.SET[GH.setName(p, 'big')][4];
-    return canvas(68, tall ? 88 : 44, 1, function (g) { GH.potted(g, 34, g.h - 3, set, 'rest', { pot: { climb: 'clay', box: 'zinc', tree: 'tub' }[p.kind], noShadow: 1 }); });
+    return canvas(68, tall ? 88 : 44, 1, function (g) { GH.potted(g, 34, g.h - 3, set, 'rest', { pot: { climb: 'clay', box: 'zinc' }[p.kind], noShadow: 1 }); });
   }
 
   /* ================= what is where ================= */
@@ -70,15 +70,13 @@
   /* ================= the page ================= */
   const root = D.getElementById('shop'), side = el('section', 'side'), stall = el('section', 'stall'), frame = el('div', 'frame'), said = el('p', 'said');
   said.setAttribute('role', 'status');
-  const view = el('canvas', 'view'), scene = new PX.Surface(GH.W, GH.H); view.width = GH.W; view.height = GH.H; view.setAttribute('aria-hidden', 'true'); frame.appendChild(view);
-  const SIZE = { hang: [14, -6, 15], box: [27, -14, 2], tree: [20, -34, 2] };
-  const spots = GH.PLACES.map(function (q, n) {
-    const z = SIZE[q.kind] || (q.small ? [8, -14, 2] : [11, -18, 2]), b = button('spot', '', function () { use(n); }), s = b.style;
-    s.left = (q.x - z[0]) / GH.W * 100 + '%'; s.top = (q.base + GH.OY + z[1]) / GH.H * 100 + '%'; s.width = 2 * z[0] / GH.W * 100 + '%'; s.height = (z[2] - z[1]) / GH.H * 100 + '%';
+  const sheet = function (art, scale) { const c = el('canvas', 'view'); c.width = art.w; c.height = art.h; c.style.width = art.w * scale + 'px'; c.setAttribute('aria-hidden', 'true'); return { art: art, canvas: c, g: new PX.Surface(art.w, art.h) }; };
+  const house = sheet(GH.strip, 2); frame.appendChild(house.canvas);
+  const SIZE = { hang: [13, -8, 16], box: [22, -12, 2], climb: [7, -50, -22] }, W = GH.strip.w, H = GH.strip.h;
+  const spots = GH.PLACES.map(function (q, n) { // as high as the plant, so that a click on the flower is as good
+    const z = SIZE[q.kind] || (q.small ? [7, -28, 2] : [14, -44, 2]), b = button('spot', '', function () { use(n); }), s = b.style, top = Math.max(0, q.base + z[1]);
+    s.left = (q.x + W / 2 - z[0]) / W * 100 + '%'; s.top = top / H * 100 + '%'; s.width = 2 * z[0] / W * 100 + '%'; s.height = (Math.min(H, q.base + z[2]) - top) / H * 100 + '%'; s.zIndex = Math.round(q.base);
     frame.appendChild(b); return b;
-  });
-  view.addEventListener('click', function (e) { // the flower is as good as its pot
-    const r = view.getBoundingClientRect(), n = GH.sceneHit(16, (e.clientX - r.left) / r.width * GH.W, (e.clientY - r.top) / r.height * GH.H); if (n >= 0) use(n);
   });
 
   const row = el('div', 'tools'), acts = el('div', 'tools'), out = button('tool', 'Take out', function () { take({ plant: NONE }); });
@@ -115,13 +113,15 @@
     fill.disabled = !tool || !tool.plant || tool.plant === NONE; undo.disabled = !past.length; usual.disabled = !Object.keys(t.spots).length && !Object.keys(t.pots).length; clear.disabled = grows.every(function (id) { return id === NONE; });
     if (!said.textContent) said.textContent = 'Choose a plant, then click where it should grow. Or click a place first.';
     GH.choose(t.spots, t.pots);
-    scene.ox = scene.oy = 0; scene._stack.length = 0; scene.d.fill(0);
-    GH.scene(scene, 0, { week: 16, watered: 0.99, hour: start.hour === undefined || start.hour === null ? 11 : start.hour, season: start.season, still: true });
-    view.getContext('2d').putImageData(scene.img, 0, 0);
+    { const v = house;
+      v.g.ox = v.g.oy = 0; v.g._stack.length = 0; v.g.d.fill(0);
+      v.art.draw(v.g, 700, { week: 16, watered: 0.99, hour: start.hour === undefined || start.hour === null ? 11 : start.hour, season: start.season, rain: false, event: null, thirst: 0, still: true });
+      v.canvas.getContext('2d').putImageData(v.g.img, 0, 0);
+    }
   }
   D.addEventListener('keydown', function (e) { if (e.key === 'Escape' && (tool || place >= 0)) { tool = null; place = -1; said.textContent = ''; show(); e.preventDefault(); e.stopPropagation(); } });
 
-  [frame, said, row, acts, el('p', 'hint', 'This is your garden in full bloom. Everything is free, and studying makes it grow. OK keeps your changes.')].forEach(function (e) { side.appendChild(e); });
+  [frame, said, row, acts, el('p', 'hint', 'Your glasshouse in full bloom. Everything is free, and studying makes it grow. OK keeps your changes.')].forEach(function (e) { side.appendChild(e); });
   root.appendChild(side); root.appendChild(stall); show();
   window.Shop = { state: function () { return copy(); }, use: use, take: take };
 })();

@@ -33,7 +33,6 @@ SHOP_SCRIPTS = SCRIPTS[:-1] + ("shop.js",)
 WEB_EXPORTS = r"web/[a-z-]+\.js"  # what Anki's web server may hand out
 
 STRIP_W, STRIP_H = 264, 88  # art pixels, shown at 2 CSS pixels each
-GARDEN_W, GARDEN_H = 320, 180
 SILL_H = 46  # the windowsill under the cards, as wide as the strip, at 1 CSS pixel each
 ROOM_FOR_SILL = 480  # with less of the window than this, the card needs it all
 STRIP_ID = "anki-garden-strip"
@@ -46,7 +45,6 @@ STRIP_PX = (
     "'--garden-px',Math.max(1,Math.round(2*d))/d+'px')})"
     "(window.devicePixelRatio||1)</script>"
 )
-GARDEN_BACKDROP = "#1f434d"  # GH.C.leaf1: what garden.js puts around the picture
 
 TICKS_PER_DAY = 86400 * 12
 WEEKS = 16
@@ -66,16 +64,15 @@ SEASON_CHOICES = (
 PLANTS = (
     "peony", "white-peony", "red-peony", "poppy", "pink-poppy", "yellow-poppy", "daisy",
     "pink-daisy", "black-eyed-susan", "lavender", "pink-lavender", "viola", "pink-viola",
-    "fuchsia", "white-fuchsia", "morning-glory", "pink-glory", "sweet-pea",
-    "climbing-glory", "pink-climbing-glory", "viola-box", "pink-viola-box", "lemon",
-    "orange",
+    "fuchsia", "white-fuchsia", "morning-glory", "pink-glory", "climbing-glory",
+    "pink-climbing-glory", "viola-box", "pink-viola-box",
 )
 # A bare garden offers these (web/next.js) for its first pot, the one in the doorway.
 FIRST_PLANTS = ("peony", "poppy", "daisy", "lavender", "viola")
-FIRST_PLACE, USUAL_FIRST = 28, "peony"
+FIRST_PLACE, USUAL_FIRST = 0, "peony"
 GLAZES = ("clay", "teal", "lilac", "cream")
 EMPTY = "none"  # a place where nothing grows
-PLACES = 33
+PLACES = 16
 # Early morning, for the picture in the settings.
 PREVIEW_HOURS = {"spring": 6, "summer": 5, "autumn": 6, "winter": 8}
 MAX_MESSAGE = 300  # a real message is under 100 characters
@@ -391,17 +388,6 @@ def with_strip(body: str, below: int = 0) -> str:
     )
 
 
-def window_html(package: str) -> str:
-    return '<canvas data-garden="window"></canvas>' + _scripts(package)
-
-
-def window_head(state: dict, awake: bool = True) -> str:
-    return (
-        f"<style>html,body{{margin:0;overflow:hidden;background:{GARDEN_BACKDROP}}}</style>"
-        + state_head(state, awake)
-    )
-
-
 def sill_html(package: str) -> str:
     return (
         '<div style="display:flex;justify-content:center;overflow:hidden">'
@@ -425,10 +411,10 @@ SHOP_CSS = """
 body{font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
 #shop{display:flex;gap:16px;height:100vh}
 canvas{image-rendering:pixelated;display:block}
-.side{flex:0 1 640px;min-width:0;overflow-y:auto;padding:0 2px}
-.frame{position:relative}.view{width:100%;height:auto;border-radius:4px}
+.side{flex:0 0 532px;min-width:0;overflow-y:auto;padding:0 2px}
+.frame{position:relative;width:528px}.view{height:auto;max-width:100%}
 .said,.hint{margin:10px 0;min-height:1.4em}.said{font-size:14px;font-weight:600}.hint{color:var(--muted)}
-.stall{flex:1 1 300px;min-width:200px;overflow-y:auto;padding:0 8px 0 2px}
+.stall{flex:1 1 300px;min-width:180px;overflow-y:auto;padding:0 8px 0 2px}
 h2{font-size:14px;margin:0 0 6px;color:var(--accent)}
 .shelf{margin-bottom:14px}.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;
 padding-bottom:6px;border-bottom:5px solid #a87b5a}
@@ -446,7 +432,7 @@ button:disabled{opacity:.45;cursor:default}button[aria-pressed=true]{border-colo
 .spot.ready{border-color:#fffaf0cc;box-shadow:0 0 0 1px #5b2c6299}.spot.ready:hover{box-shadow:0 0 0 2px #5b2c62}
 .spot.same{border-color:#7cc07f;box-shadow:0 0 0 2px #1f434d}
 .spot.empty{border:2px dashed #fffaf0;box-shadow:0 0 0 1px #5b2c6299;background:#5b2c6233}
-.spot.empty::after{content:"+";position:absolute;inset:0;display:grid;place-items:center;color:#fffaf0;font:700 16px/1 system-ui,sans-serif;text-shadow:0 0 3px #4c2b3b,0 0 3px #4c2b3b}
+.spot.empty::after{content:"+";position:absolute;inset:0;display:grid;place-items:center;align-items:end;padding-bottom:5px;color:#fffaf0;font:700 16px/1 system-ui,sans-serif;text-shadow:0 0 3px #4c2b3b,0 0 3px #4c2b3b}
 """
 
 
@@ -534,29 +520,6 @@ def preview_state(
         "week": GARDEN_WEEKS, "watered": 0.99, "animate": animate,
         "hour": PREVIEW_HOURS[season] if hour is None else hour, "season": season,
     }
-
-
-def window_size(screen_w: int, screen_h: int, ratio: float = 1.0) -> Tuple[int, int]:
-    """The garden window's first size, which the picture fills exactly: a whole
-    number of screen pixels per art pixel, up to 4 points each when that leaves
-    some screen around it, never below 1. ``ratio``: screen pixels per point,
-    which need not be whole (1.25 and 1.5 are common on Windows)."""
-    room = min(screen_w * 0.9 / GARDEN_W, screen_h * 0.9 / GARDEN_H, 4)
-    return _whole(room, ratio)
-
-
-def refit(got_w: int, got_h: int, asked: Tuple[int, int], ratio: float = 1.0) -> Tuple[int, int]:
-    """The size to take when the system opened the window smaller than ``asked``,
-    as macOS can: the largest one inside it that the picture fills. A window that
-    is as large as asked keeps its size."""
-    if got_w >= asked[0] and got_h >= asked[1]:
-        return got_w, got_h
-    return _whole(min(got_w / GARDEN_W, got_h / GARDEN_H), ratio)
-
-
-def _whole(room: float, ratio: float) -> Tuple[int, int]:
-    scale = max(1, math.floor(room * ratio + 1e-6) / ratio)
-    return math.ceil(GARDEN_W * scale - 1e-6), math.ceil(GARDEN_H * scale - 1e-6)
 
 
 # ---------------------------------------------------------------------------

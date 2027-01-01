@@ -2,14 +2,16 @@
  *
  * Load after gh-art.js, gh-life.js, gh-strip.js and, where there is one, gh-sill.js.
  *
- * GH.PLANTS              what the flower shop has. kind: pot, hang, climb, box or tree.
- * GH.PLACES              the 33 places of the garden, in the order of GH.SLOTS: { kind, own, pot, where }.
+ * There is one garden: the glasshouse of the deck screen (gh-strip.js). The windowsill under the cards shows some of its pots.
+ *
+ * GH.PLANTS              what the flower shop has. kind: pot, hang, climb or box.
+ * GH.PLACES              the 16 places of the glasshouse, its slots in order and then the climber: { kind, own, pot, where }.
  * GH.fits(id, n)         can this plant grow in place n?
  * GH.choose(spots, pots) spots: { place: plant or 'none' }, pots: { place: glaze }. What is not named is as it was composed, so
  *                        nothing at all is the usual garden, pixel for pixel. A place keeps its week and its turn with the can.
- *                        The strip and the sill show the same flowers (GH.MIRROR). Cheap if nothing changed.
+ *                        Cheap if nothing changed.
  *
- * shell.PLANTS and shell.GLAZES have the same names, and a test compares them.
+ * shell.PLANTS, shell.GLAZES and shell.PLACES say the same, and a test compares them.
  */
 (function () {
   'use strict';
@@ -34,13 +36,10 @@
     { id: 'white-fuchsia', name: 'White fuchsia', kind: 'hang', big: 'fuchsiaw' },
     { id: 'morning-glory', name: 'Morning glory', kind: 'hang', big: 'trail' },
     { id: 'pink-glory', name: 'Pink glory', kind: 'hang', big: 'trail', dye: PINK },
-    { id: 'sweet-pea', name: 'Sweet pea', kind: 'climb', big: 'pea' },
     { id: 'climbing-glory', name: 'Climbing glory', kind: 'climb', big: 'glory' },
     { id: 'pink-climbing-glory', name: 'Pink climbing glory', kind: 'climb', big: 'glory', dye: PINK },
     { id: 'viola-box', name: 'Viola box', kind: 'box', big: 'trough' },
     { id: 'pink-viola-box', name: 'Pink viola box', kind: 'box', big: 'trough', dye: PINK },
-    { id: 'lemon', name: 'Lemon tree', kind: 'tree', big: 'lemon' },
-    { id: 'orange', name: 'Orange tree', kind: 'tree', big: 'lemon', dye: 'butter>terra3 ochre>terra2 cream>terra4' },
   ];
   const GLAZES = ['clay', 'teal', 'lilac', 'cream'], NONE = 'none', NEVER = 99, byId = {}, has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
   PLANTS.forEach(function (p) { byId[p.id] = p; });
@@ -67,15 +66,15 @@
   /* ================= the places ================= */
   const owner = {}; // a name in GH.SET: the plant it belongs to
   PLANTS.forEach(function (p) { if (!p.dye) [p.big, p.small].forEach(function (n) { if (n) owner[n] = p; }); });
-  const KINDS = { pot: 'pot', hang: 'hanging basket', climb: 'climber', box: 'window box', tree: 'big tub' };
-  const SHELF = function (s) { return s[1] < 50 ? 'top shelf' : s[1] < 75 ? 'lower shelf' : s[1] < 90 ? 'wall ring' : s[1] < 125 ? 'back of the bench' : s[1] < 140 ? 'front of the bench' : 'floor'; };
-  const composed = GH.SLOTS.map(function (s) { return s.slice(); });
+  const X = 0, BASE = 1, SP = 2, WEEK = 3, POT = 4, LAYER = 5, MOST = 6, SMALL = 7, BEST = 8; // columns of GH.strip.SLOTS
+  const WHERE = { w: 'on the shelf', a: 'inside the door', d: 'in the doorway', h: 'hanging in the porch', b: 'window box', o: 'outside' };
+  const slots = GH.strip ? GH.strip.SLOTS : [], composed = slots.map(function (s) { return s.slice(); }), VINE = composed.length;
   const PLACES = composed.map(function (s) {
-    const p = owner[s[2]], pot = GLAZES.indexOf(s[4]) >= 0 ? s[4] : null; // a cup or a basket is what it is
-    return { kind: p.kind, own: p.id, pot: pot, small: !!s[5], x: s[0], base: s[1], where: p.kind === 'pot' || p.kind === 'climb' ? SHELF(s) : KINDS[p.kind] };
+    const p = owner[s[SP]];
+    return { kind: p.kind, own: p.id, pot: GLAZES.indexOf(s[POT]) >= 0 ? s[POT] : null, small: !!s[SMALL], x: s[X], base: s[BASE], where: WHERE[s[LAYER]] + (s[LAYER] === 'w' || s[LAYER] === 'o' ? s[X] < 0 ? ', left' : ', right' : '') };
   });
-  /** A climber's place has a large pot, so it also takes what grows in one. */
-  const fits = function (id, n) { const p = byId[id], q = PLACES[n]; return !!p && !!q && (p.kind === q.kind || q.kind === 'climb' && p.kind === 'pot'); };
+  if (GH.strip) PLACES.push({ kind: 'climb', own: 'climbing-glory', pot: null, small: false, x: -108, base: 80, where: 'up the corner' });
+  const fits = function (id, n) { const p = byId[id], q = PLACES[n]; return !!p && !!q && p.kind === q.kind; };
 
   /** Only what makes sense and differs from the usual garden. */
   function tidy(spots, pots) {
@@ -89,41 +88,16 @@
   }
   const growsIn = function (spots) { return PLACES.map(function (q, n) { return spots[n] || q.own; }); };
 
-  /* ================= the strip and the sill show the same flowers =================
-   * Every pot there stands for one place of the garden: change that one and this one changes, its glaze too. Where the usual plant
-   * was the same kind already the pair was picked by its week, so that the two grow together. A plant that the garden has and the
-   * smaller view would miss takes a pot that is free there, or one of those that are double. */
-  const MIRROR = {
-    strip: [28, 29, 31, 8, 1, 3, 11, 22, 14, 0, 5, 13, 20, 30, 26],
-    sill: [28, 29, 11, 30, 13, 26, 5, 14, 31],
-  };
-  /** of: the place each pot stands for. can(id, i): does the plant fit pot i? Returns an id or 'none' for each pot. */
-  function mirror(of, grows, can) {
-    const out = of.map(function (n) { return grows[n]; }), count = {}; out.forEach(function (id) { count[id] = (count[id] || 0) + 1; });
-    grows.forEach(function (id) {
-      if (id === NONE || count[id]) return; let best = -1;
-      out.forEach(function (o, i) { if (can(id, i) && (o === NONE ? best < 0 || out[best] !== NONE : count[o] > 1 && (best < 0 || out[best] !== NONE && count[o] >= count[out[best]]))) best = i; });
-      if (best < 0) return; count[out[best]]--; out[best] = id; count[id] = 1;
-    });
-    return out;
-  }
-  const views = [];
-  const look = function (name, slots, col) { views.push({ of: MIRROR[name], slots: slots, was: slots.map(function (s) { return s.slice(); }), col: col }); };
-  if (GH.strip) look('strip', GH.strip.SLOTS, { sp: 2, week: 3, pot: 4, most: 6, small: 7 });
-  if (GH.sill && GH.sill.SLOTS) look('sill', GH.sill.SLOTS, { sp: 1, week: 2, pot: 3, most: 4 });
-  function reflect(t, grows) {
-    views.forEach(function (v) {
-      const c = v.col, kind = function (i) { return owner[v.was[i][c.sp]].kind; };
-      mirror(v.of, grows, function (id, i) { return byId[id].kind === kind(i); }).forEach(function (id, i) {
-        const w = v.was[i], s = v.slots[i], pot = t.pots[v.of[i]]; s.length = w.length; w.forEach(function (x, k) { s[k] = x; });
-        if (id === NONE) { s[c.week] = NEVER; return; }
-        if (pot && GLAZES.indexOf(w[c.pot]) >= 0) s[c.pot] = pot;
-        if (id !== owner[w[c.sp]].id) { s[c.sp] = setName(byId[id], c.small === undefined || w[c.small] ? 'small' : 'big'); s[c.week] = Math.min(w[c.week], 14); s[c.most] = Math.max(3, w[c.most]); }
-      });
+  /* The sill has room for nine small pots. Each is one of the glasshouse's own, in its glaze, and grows with it day by day. */
+  const ON_SILL = [0, 1, 2, 3, 6, 7, 8, 10, 11];
+  function reflect(grows) {
+    if (GH.sill && GH.sill.SLOTS) GH.sill.SLOTS.forEach(function (s, i) { // [x, species, week, pot, most, week it flourishes]
+      const n = ON_SILL[i], from = slots[n], id = grows[n];
+      if (id !== NONE) s[1] = setName(byId[id], 'small'); s[2] = from[WEEK]; s[3] = from[POT]; s[4] = from[MOST]; s[5] = from[BEST];
     });
     const some = function (list) { return list.some(function (id) { return grows.indexOf(id) >= 0; }); };
-    /** What the strip draws without a pot: the vine on its corner, and the tiny plants far inside. */
-    GH.vine = some(['climbing-glory']) ? 'climbing-glory' : some(['pink-climbing-glory']) ? 'pink-climbing-glory' : null;
+    /** What the strip draws without a slot: the climber on its corner, and the tiny plants far inside. */
+    GH.vine = grows[VINE] === NONE ? null : grows[VINE];
     GH.grown = { laven: some(['lavender', 'pink-lavender']), daisy: some(['daisy', 'pink-daisy', 'black-eyed-susan']), tulip: some(['peony', 'white-peony', 'red-peony', 'poppy', 'pink-poppy', 'yellow-poppy']) };
     GH.full = grows.filter(function (id) { return id !== NONE; }).length / grows.length;
   }
@@ -133,19 +107,23 @@
     const ask = JSON.stringify(spots || {}) + '|' + JSON.stringify(pots || {}); if (ask === now) return; now = ask;
     const t = tidy(spots, pots), all = growsIn(t.spots);
     composed.forEach(function (w, n) {
-      const s = GH.SLOTS[n], id = t.spots[n]; s.length = w.length; w.forEach(function (v, k) { s[k] = v; });
-      if (t.pots[n]) s[4] = t.pots[n];
-      if (id === NONE) s[3] = NEVER;
+      const s = slots[n], id = t.spots[n]; s.length = w.length; w.forEach(function (v, k) { s[k] = v; });
+      if (t.pots[n]) s[POT] = t.pots[n];
+      if (id === NONE) s[WEEK] = NEVER;
       else if (id) { // somebody asked for this flower here, so it flowers by the end, also where the composition has a bud
-        s[2] = setName(byId[id], s[5] ? 'small' : 'big'); s[3] = Math.min(s[3], 14); s[6] = Math.max(3, s[6]);
+        s[SP] = setName(byId[id], s[SMALL] ? 'small' : 'big'); s[WEEK] = Math.min(s[WEEK], 14); s[MOST] = Math.max(3, s[MOST]);
       }
     });
-    reflect(t, all);
+    reflect(all);
     GH.CACHES.forEach(function (c) { Object.keys(c).forEach(function (k) { delete c[k]; }); });
     GH.planting = Object.keys(t.spots).length || Object.keys(t.pots).length ? JSON.stringify(t) : '';
   }
+  /** When each place is planted, opens and is at its best: [[place, week, week or null, week or null]]. Empty ones are left out. */
+  function calendar() {
+    const L = slots.filter(function (s) { return s[WEEK] < NEVER; }).map(function (s) { return [slots.indexOf(s), s[WEEK], s[MOST] >= 3 ? s[WEEK] + 2 : null, s[MOST] >= 4 ? Math.max(s[BEST] || 0, s[WEEK] + 4.5) : null]; });
+    return L;
+  }
 
-  reflect({ spots: {}, pots: {} }, growsIn({}));
-
-  Object.assign(GH, { PLANTS: PLANTS, GLAZES: GLAZES, PLACES: PLACES, KINDS: KINDS, NONE: NONE, planting: '', fits: fits, tidy: tidy, growsIn: growsIn, choose: choose, mirror: mirror, MIRROR: MIRROR, dye: dye, setName: setName });
+  if (GH.strip) reflect(growsIn({}));
+  Object.assign(GH, { PLANTS: PLANTS, GLAZES: GLAZES, PLACES: PLACES, NONE: NONE, planting: '', fits: fits, tidy: tidy, growsIn: growsIn, choose: choose, calendar: calendar, ON_SILL: ON_SILL, dye: dye, setName: setName });
 })();
