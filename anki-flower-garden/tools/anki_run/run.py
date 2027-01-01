@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -34,6 +35,10 @@ ANKI = (
 ROOT = Path(os.environ.get("GARDEN_RUN_ROOT", "/private/tmp/anki-garden-run"))
 MARKER = "garden-run-throwaway"  # only a folder holding this file is ever deleted
 LIMIT_S = 110
+AT_ONCE = 4  # with `all` or several names: so many Ankis side by side
+# These measure how busy the processor is or how fast things come, which others beside them would change.
+ALONE = {"partial", "rain", "motion-off", "strip-off", "hurry", "background", "play-gold", "doze"}
+BESIDE = "GARDEN_RUN_BESIDE"  # set for the runs that `side_by_side` starts: the folder that all of them are in
 PACKAGE = "anki_garden"  # the folder a file installs to; from AnkiWeb it is a number
 
 # An established garden, about week 6, half of today done and already shown.
@@ -138,9 +143,13 @@ def other_anki() -> str:
 
 def refuse_if_running(beside_play: bool = False) -> None:
     """``beside_play``: an Anki that ``play`` opened may stay open. It has a folder
-    and an instance key of its own, and somebody may be trying things in it."""
+    and an instance key of its own, and somebody may be trying things in it. So may those
+    that were started together with this one."""
+    fine = [r" -b /private/tmp/\S+/play/base "] if beside_play else []
+    if os.environ.get(BESIDE):
+        fine.append(rf" -b {re.escape(os.environ[BESIDE])}/[a-z0-9-]+/base ")
     running = "\n".join(line for line in other_anki().splitlines()
-                        if not (beside_play and re.search(r" -b /private/tmp/\S+/play/base ", line)))
+                        if not any(re.search(f, line) for f in fine))
     if running:
         sys.exit(f"An Anki is already running, so none was started:\n{running}")
 
@@ -294,6 +303,22 @@ def run(name: str) -> bool:
     return ok
 
 
+def side_by_side(names: list) -> dict:
+    """Each scenario in a runner of its own, so that they share nothing but the Mac. What one has to say comes in one piece."""
+    def one(name: str) -> bool:
+        done = subprocess.run([sys.executable, "-B", str(HERE / "run.py"), name], stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, encoding="utf-8", env={**os.environ, BESIDE: str(ROOT.resolve())})
+        print(done.stdout, flush=True)
+        return done.returncode == 0
+
+    results = {}
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        together = [n for n in names if n not in ALONE]
+        results.update(zip(together, pool.map(one, together)))
+    results.update((n, one(n)) for n in names if n in ALONE)
+    return {n: results[n] for n in names}
+
+
 PLAY = """
 This is a throwaway Anki profile with made-up cards. Your own Anki and your own
 cards are not touched. Everything is in
@@ -383,7 +408,11 @@ def main() -> int:
         parser.error(f"no such scenario: {', '.join(sorted(unknown))}")
     if names == ["play"]:
         return play(weeks, args.hour, args.day_one, args.weeks is None and not args.day_one)
-    results = {name: run(name) for name in names}
+    if len(names) > 1:
+        refuse_if_running(beside_play=True)
+        results = side_by_side(names)
+    else:
+        results = {name: run(name) for name in names}
     print("\n" + "\n".join(f"{'PASS' if ok else 'FAIL'}  {n}" for n, ok in results.items()))
     return 0 if all(results.values()) else 1
 

@@ -31,7 +31,7 @@ def dressed(state: dict, settings: Settings) -> dict:
         state = {k: v for k, v in state.items() if k != "session"}
     placed = flowers(settings)
     if settings.surprise and state.get("session"):
-        placed = surprise(state["session"].get("seed", 0))
+        placed = random_garden(state, settings)
     state = {**state, **{k: v for k, v in placed.items() if v}}
     return {
         **state, "season": season_on(day, settings.season),
@@ -43,7 +43,13 @@ def playing(state: Optional[dict], settings: Settings) -> Optional[dict]:
     """The random garden that is on the screen, as ``flowers`` has it."""
     if not settings.surprise or not state or not state.get("session"):
         return None
-    return surprise(state["session"].get("seed", 0))
+    return random_garden(state, settings)
+
+
+def random_garden(state: dict, settings: Settings) -> dict:
+    """The one of this study session. The garland hangs if somebody has hung it."""
+    garden = surprise(state["session"].get("seed", 0))
+    return {**garden, "garland": True} if settings.garland else garden
 
 
 def in_session(state: dict) -> dict:

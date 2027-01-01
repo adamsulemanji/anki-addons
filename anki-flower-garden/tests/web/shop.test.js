@@ -178,6 +178,10 @@ describe('the flower shop', () => {
     await key('ArrowLeft'); expect((await open())[2]).toBe('1 of 2'); for (let k = 0; k < 6; k++) await press('.keep .drop');
     expect((await savedNow()).length).toBe(2); expect((await open())[2]).toBe(''); await key('Escape');
     await press('.keep .use'); const first = await last(); expect(first).toEqual((await savedNow())[0]); await press('.keep .drop'); while ((await savedNow()).length) await press('.keep .drop');
+    await press('.tool', 'Reset'); const up = () => page.evaluate(() => document.querySelector('.tile.garland').getAttribute('aria-pressed')); expect(await up()).toBe('false');
+    expect(await press('.garland')).toBe('The garland is up. It changes with the season.'); expect((await last()).garland).toBe(true); expect(await up()).toBe('true');
+    await press('.tool', 'Surprise me'); expect((await last()).garland).toBe(true); // it stays up
+    expect(await press('.garland')).toBe('The garland is down.'); expect('garland' in (await last())).toBe(false); await press('.garland'); await press('.tool', 'Clear'); expect('garland' in (await last())).toBe(false); // empty is empty
     await press('.tool', 'Reset'); await press('.house[title=rose]'); await press('.head .tool', 'Save this garden'); expect((await savedNow()).length).toBe(1);
     expect(await savedNow()).toEqual([{ spots: {}, pots: {}, decor: {}, paint: 'rose' }]);
   });
@@ -201,6 +205,11 @@ describe('decorations, trees and special pots', () => {
     const looks = await page.evaluate(() => GH.ITEMS.filter((i) => i.kind !== 'pot').map((i) => [i.id, [1, 16].map((w) => new Set(['spring', 'summer', 'autumn', 'winter'].map((s) => GH.itemArt(i.id, w, s).map((q) => q[0].data.join()).join(';'))).size)]));
     for (const [id, n] of looks) expect([id, n[1]]).toEqual([id, id === 'seasonal' || id === 'fourseasons' ? 4 : 1]);
     expect(await page.evaluate(() => GH.itemArt('seasonal', 16, null).length === GH.itemArt('seasonal', 16, 'spring').length)).toBe(true); // no season: as in spring
+  });
+  test('there is no garland until it is hung, and it goes by the season', async () => {
+    await visit({ state: S({ animate: false }) }); const look = (garland, season) => page.evaluate(([v, s]) => { GH.choose({}, {}, false, {}, '', v); const g = new PX.Surface(GH.strip.w, GH.strip.h); GH.strip.draw(g, 700, { week: 9, watered: 0.5, hour: 12, season: s, still: true }); GH.choose({}, {}); return g.d.join(); }, [garland, season]);
+    for (const s of ['spring', 'summer', 'autumn', 'winter']) expect([s, (await look(true, s)) === (await look(undefined, s))]).toEqual([s, false]);
+    expect(await page.evaluate(() => [{}, { garland: true }, { garland: false }].map((c) => JSON.stringify(GH.tidy({}, {}, {}, '', c.garland))))).toEqual(['{"spots":{},"pots":{},"decor":{}}', '{"spots":{},"pots":{},"decor":{},"garland":true}', '{"spots":{},"pots":{},"decor":{}}']);
   });
   test('the house can be painted, and green is as it was', async () => {
     await visit({ state: S({ animate: false }) }); const shot = (paint, hour) => page.evaluate(([p, h]) => { Garden.setState({ ...Garden.items[0].state, paint: p, hour: h}); return document.querySelector('canvas').toDataURL(); }, [paint, hour]);

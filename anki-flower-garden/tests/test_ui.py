@@ -873,7 +873,7 @@ class TestSettingsDialog:
         dialog.ok()
         assert dialog.accepted == 1 and not desk.asked
         assert desk.config == {
-            "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {}, "decor": {}, "surprise": False, "paint": "green", "saved": [],
+            "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {}, "decor": {}, "surprise": False, "paint": "green", "garland": False, "saved": [],
             "grow": "session", "hour": None, "updates": False,
             "start": None, "end": None, "other": 1,
         }

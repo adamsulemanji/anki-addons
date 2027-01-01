@@ -19,7 +19,7 @@ export function fingerprints(addon) {
     if (often(0.6)) for (let n = 0; n < places; n++) if (often(0.5)) spots[n] = often(0.15) ? GH.NONE : pick(PLANTS);
     if (often(0.5)) for (let n = 0; n < places + yard; n++) if (often(0.3)) pots[n] = pick(POTS);
     if (often(0.6)) for (let n = 0; n < yard; n++) if (often(0.4)) decor[n] = pick([...ITEMS, ...PLANTS]);
-    return [spots, pots, often(0.3), decor, often(0.5) ? pick(paints) : ''];
+    return [spots, pots, often(0.3), decor, often(0.5) ? pick(paints) : '', often(0.3)];
   };
   const weather = () => ({ hour: pick([null, 2, 5.5, 8, 12, 17.5, 20, 23]), season: pick([null, 'spring', 'summer', 'autumn', 'winter']), rain: often(0.12), overcast: often(0.12), thirst: often(0.3) ? random() * 10 : 0 });
   const state = (f) => {

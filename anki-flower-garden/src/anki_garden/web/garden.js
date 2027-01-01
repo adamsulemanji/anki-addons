@@ -97,6 +97,7 @@
       spots: s.spots && typeof s.spots === 'object' ? s.spots : {}, // what grows where, from the flower shop; none: as composed
       pots: s.pots && typeof s.pots === 'object' ? s.pots : {},
       decor: s.decor && typeof s.decor === 'object' ? s.decor : {},
+      garland: !!s.garland, // under the glass, by the season
       paint: typeof s.paint === 'string' ? s.paint : '', // what stands in the yard and behind the house (gh-items.js)
       ahead: Array.isArray(s.ahead) ? s.ahead.filter(num) : [], // the week after each study day to come, for next.js
       session:
@@ -293,7 +294,7 @@
 
   /** The one place that turns our state into what the art is given. */
   function optsFor(it, still) {
-    if (window.GH.choose) window.GH.choose(it.state.spots, it.state.pots, !!it.state.session, it.state.decor, it.state.paint);
+    if (window.GH.choose) window.GH.choose(it.state.spots, it.state.pots, !!it.state.session, it.state.decor, it.state.paint, it.state.garland);
     const s = it.state,
       o = {
         hour: hourFor(s),
@@ -496,7 +497,7 @@
       return JSON.stringify(was[k]) === JSON.stringify(s[k]);
     };
     if (s.week <= was.week || !same('spots') || !same('pots') || !same('decor') || !was.session !== !s.session) return false;
-    if (window.GH.choose) window.GH.choose(s.spots, s.pots, !!s.session, s.decor, s.paint);
+    if (window.GH.choose) window.GH.choose(s.spots, s.pots, !!s.session, s.decor, s.paint, s.garland);
     return artOf(it)
       .plan(s.week)
       .some(function (q) {
