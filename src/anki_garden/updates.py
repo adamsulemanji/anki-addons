@@ -14,11 +14,9 @@ import re
 from pathlib import Path
 from typing import Any, Tuple
 
-HOME = "https://github.com/adamsulemanji/anki-addons/tree/main/anki-flower-garden"
-NEWEST = (
-    "https://raw.githubusercontent.com/adamsulemanji/anki-addons/main/"
-    "anki-flower-garden/src/anki_garden/manifest.json"
-)
+ADDON = "anki-flower-garden"  # its folder there; the other add-ons have releases of their own
+RELEASE = "https://github.com/adamsulemanji/anki-addons/releases/tag/" + ADDON + "-v{}"
+NEWEST = "https://raw.githubusercontent.com/adamsulemanji/anki-addons/main/releases.json"
 MAX_BYTES, TIMEOUT = 10_000, 10
 
 
@@ -29,14 +27,8 @@ def number(version: Any) -> Tuple[int, ...]:
     return tuple(int(part) for part in version.split("."))
 
 
-def version_in(manifest: bytes) -> str:
-    version = json.loads(manifest.decode("utf-8"))["human_version"]
-    number(version)
-    return version
-
-
 def mine() -> str:
-    return version_in((Path(__file__).parent / "manifest.json").read_bytes())
+    return json.loads((Path(__file__).parent / "manifest.json").read_text(encoding="utf-8"))["human_version"]
 
 
 def download() -> bytes:
@@ -50,11 +42,11 @@ def download() -> bytes:
         for chunk in answer.iter_content(chunk_size=MAX_BYTES):
             data += chunk
             if len(data) > MAX_BYTES:
-                raise ValueError("too long to be the manifest")
+                raise ValueError("too long to be the list")
         return data
 
 
 def newer() -> str:
     """The newest version, or "" when this is it. Raises when nobody answers."""
-    newest = version_in(download())
+    newest = json.loads(download().decode("utf-8"))[ADDON]
     return newest if number(newest) > number(mine()) else ""

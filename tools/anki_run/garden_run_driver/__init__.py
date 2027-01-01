@@ -1071,7 +1071,7 @@ def settings():
             asked.append(version)
             if version is None:
                 raise OSError("offline")
-            return json.dumps({"human_version": version}).encode()
+            return json.dumps({updates.ADDON: version, "another-add-on": "999.0.0"}).encode()
         return download
 
     updates.download = answer("99.0.0")

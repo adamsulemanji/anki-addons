@@ -2,6 +2,10 @@
 
 What a user would notice, newest first. Versions match `human_version` in the add-on's manifest.
 
+## 1.2.1 (2027-01-01)
+
+- Every version has a page of its own on GitHub, with the file and what is new. "Get version" in the settings opens it.
+
 ## 1.2.0 (2027-01-01)
 
 - "Tell me about new versions", a switch under "More options" in the settings: a link there when a newer version is out.

@@ -22,7 +22,7 @@ A little glasshouse sits above your decks. Open a deck and every pot has a seedl
 
 It isn't on AnkiWeb yet, so there's no code for now.
 
-1. Download [anki-flower-garden.ankiaddon](https://github.com/adamsulemanji/anki-addons/raw/main/anki-flower-garden/anki-flower-garden.ankiaddon).
+1. Download `anki-flower-garden.ankiaddon` from the [releases page](https://github.com/adamsulemanji/anki-addons/releases?q=anki-flower-garden&expanded=true). It's at the bottom of the newest version, under "Assets".
 2. In Anki, choose Tools → Add-ons → Install from file… and pick it.
 3. Restart Anki.
 

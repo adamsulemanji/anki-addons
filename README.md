@@ -63,7 +63,7 @@ answers have earned a pot its water.
 You need Anki 23.10 or later on a computer. Tested on macOS, and with automated tests on
 Windows.
 
-1. Download [anki-flower-garden.ankiaddon](anki-flower-garden.ankiaddon?raw=true).
+1. Download the newest `anki-flower-garden.ankiaddon` from the [releases](https://github.com/adamsulemanji/anki-addons/releases?q=anki-flower-garden&expanded=true).
 2. In Anki, choose Tools → Add-ons → Install from file… and pick the file.
 3. Restart Anki. The glasshouse is now above your decks.
 
