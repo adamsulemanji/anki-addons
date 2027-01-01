@@ -118,6 +118,7 @@ class GardenUI:
         self._told: dict = {}  # whether each page was last told to be awake
         self._awake_due = False
         self._answers_due = False
+        self._rest_due = False  # somebody looks whether the study session is over
         self._unlogged: list = []  # errors from before a profile was open
         self._not_saved: set = set()  # the folders this was said about
 
@@ -307,6 +308,26 @@ class GardenUI:
         state = self._known_state()
         if state is not None:
             self._push(state)
+        self._await_rest()
+
+    def _await_rest(self) -> None:
+        """In a garden that grows with each study session: start again once it is over."""
+        if self._rest_due or self.session is None or self.settings.grow != "session":
+            return
+        left = self.session.service.session_left()
+        if left > 0:
+            self._rest_due = True
+            self.mw.progress.single_shot(int(left * 1000) + 500, self._rested, False)
+
+    @guarded
+    def _rested(self) -> None:
+        self._rest_due = False
+        if self.session is None:
+            return
+        if self.session.service.session_left() > 0:
+            self._await_rest()  # there were more answers
+        else:
+            self.show_known()
 
     # -- awake or asleep ----------------------------------------------------
 

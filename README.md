@@ -114,6 +114,13 @@ your cards has the same pots. Everything is free; studying is what makes it grow
   <img src="docs/media/shop.png" width="640" alt="The flower shop: the garden in full bloom, and beside it shelves of plants to choose from">
 </p>
 
+## Or grow a garden every session
+
+In Tools → Garden settings…, choose "Each study session". Every session starts with seedlings. The longer you study, the
+more they flower, up to full bloom after 15, 30 or 60 minutes. You see it on the shelf below your cards and in the
+glasshouse when you come back. After a break of ten minutes it starts again. Your garden over the weeks is kept, and
+you can switch back at any time.
+
 ## Set your dates
 
 A new garden starts bare. Pick its first plant under the glasshouse: it sprouts on your first day of study and flowers after about four. All the plants take about sixteen weeks. Working toward an exam or a trip? Give it your own dates:

@@ -24,6 +24,7 @@ from aqt.qt import (
     QDate,
     QDialog,
     QDialogButtonBox,
+    QFontMetrics,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -124,6 +125,10 @@ class SettingsDialog(QDialog):
             tab.setCursor(Qt.CursorShape.PointingHandCursor)
             tab.setAutoDefault(False)
         self._own_date = False  # "Pick a date" was clicked
+        self.styles = {name: self._span(label) for name, label in (
+            ("weeks", "Over the weeks"), ("session", "Each study session"))}
+        self.minutes = {n: self._span(f"{n} min") for n in self._minutes_offered()}
+        self._minutes = settings.session_minutes
         self.animate = Switch(
             "Animate the garden", "Bees, a breeze, falling water. Off: a still picture.", look
         )
@@ -192,7 +197,12 @@ class SettingsDialog(QDialog):
         for number, tab in enumerate(self.tabs):
             qconnect(tab.clicked, lambda *_, number=number: self.turn_to(number))
         qconnect(self.bloom.toggled, lambda *_: self._bloom_changed())
-        self._bloom_changed()
+        for name, button in self.styles.items():
+            qconnect(button.clicked, lambda *_, name=name: self._style_picked(name))
+        for n, button in self.minutes.items():
+            qconnect(button.clicked, lambda *_, n=n: self._minutes_picked(n))
+        self._style_picked(settings.grow)
+        self._minutes_picked(self._minutes)
         qconnect(self.outside.currentIndexChanged, lambda *_: self._season_picked())
         qconnect(self.hold.toggled, lambda *_: self._hold_changed())
         qconnect(self.hour.valueChanged, lambda *_: self._hour_picked())
@@ -218,6 +228,19 @@ class SettingsDialog(QDialog):
         link.setToolTip(tip)
         return link
 
+    @staticmethod
+    def _span(text: str) -> QPushButton:
+        button = QPushButton(text)
+        button.setObjectName("span")
+        button.setCheckable(True)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.setAutoDefault(False)  # Enter is OK
+        return button
+
+    def _minutes_offered(self) -> Tuple[int, ...]:
+        """The usual ones, and what somebody wrote into the config."""
+        return tuple(sorted({*shell.SESSION_MINUTES, self._before.session_minutes}))
+
     def _lay_out(self, reset: QPushButton) -> None:
         self.layout_ = page = QVBoxLayout(self)
         page.setContentsMargins(MARGIN, MARGIN, MARGIN, 16)
@@ -240,6 +263,18 @@ class SettingsDialog(QDialog):
         self.pages.addWidget(second)
         self.tabs[0].setChecked(True)
 
+        styles, minutes = QHBoxLayout(), QHBoxLayout()
+        for row, buttons in ((styles, self.styles), (minutes, self.minutes)):
+            row.setSpacing(6)
+            bold = smaller(self.font())
+            bold.setBold(True)  # as it is when chosen
+            for button in buttons.values():
+                button.setFont(smaller(self.font()))
+                button.setMinimumWidth(
+                    QFontMetrics(bold).horizontalAdvance(button.text()) + 24
+                )
+                row.addWidget(button)
+            row.addStretch()
         lengths = QHBoxLayout()
         lengths.setSpacing(6)
         for button in (*self.spans.values(), self.other):
@@ -250,15 +285,32 @@ class SettingsDialog(QDialog):
         cards.setSpacing(12)
         self.first.addLayout(cards)
         season = self._card(cards, "Your garden")
-        season.addWidget(QLabel("Time to fill your garden"))
-        season.addLayout(lengths)
+        season.addWidget(QLabel("How it grows"))
+        season.addLayout(styles)
+        season.addWidget(self._rule())
+        # One of two, in the same room, so that the window stays as it is.
+        self.ways = QStackedWidget()
+        season.addWidget(self.ways)
+        weeks, session = self._way(), self._way()
+        weeks.addWidget(QLabel("Time to fill your garden"))
+        weeks.addLayout(lengths)
         self.end.setAccessibleName("In full bloom on")
-        season.addWidget(self.end)
-        season.addStretch()
-        season.addWidget(self.season)
-        season.addWidget(self.status)
-        season.addWidget(self._muted(self.pace))
-        season.addStretch()
+        weeks.addWidget(self.end)
+        weeks.addStretch()
+        weeks.addWidget(self.season)
+        weeks.addWidget(self.status)
+        weeks.addWidget(self._muted(self.pace))
+        weeks.addStretch()
+        session.addWidget(QLabel("Full bloom after"))
+        session.addLayout(minutes)
+        about = self._muted(QLabel(
+            "You start with seedlings. The longer you study, the more they flower. "
+            "After a break of ten minutes a new garden begins. "
+            "Your garden over the weeks is kept and goes on growing."
+        ))
+        about.setWordWrap(True)
+        session.addWidget(about)
+        session.addStretch()
         for switch in (self.bloom, self.wilt):
             season.addWidget(self._rule())
             season.addWidget(switch)
@@ -288,6 +340,14 @@ class SettingsDialog(QDialog):
         keeps = self.end.sizePolicy()  # its room is there also while it is not
         keeps.setRetainSizeWhenHidden(True)
         self.end.setSizePolicy(keeps)
+
+    def _way(self) -> QVBoxLayout:
+        page = QWidget()
+        inside = QVBoxLayout(page)
+        inside.setContentsMargins(0, 0, 0, 0)
+        inside.setSpacing(8)
+        self.ways.addWidget(page)
+        return inside
 
     def _card(self, cards: QHBoxLayout, name: str, beside: Any = None) -> QVBoxLayout:
         card, title = QFrame(), QLabel(name)
@@ -459,8 +519,20 @@ class SettingsDialog(QDialog):
     # -- the light ----------------------------------------------------------
 
     def _bloom_changed(self) -> None:
-        """A garden that is always full has nothing to lose."""
-        self.wilt.setEnabled(not self.bloom.isChecked())
+        """A garden that is always full has nothing to lose, nor has one of today's seedlings."""
+        self.wilt.setEnabled(not self.bloom.isChecked() and self._grow == "weeks")
+
+    def _style_picked(self, name: str) -> None:
+        self._grow = name
+        for other, button in self.styles.items():
+            button.setChecked(other == name)
+        self.ways.setCurrentIndex(0 if name == "weeks" else 1)
+        self._bloom_changed()
+
+    def _minutes_picked(self, minutes: int) -> None:
+        self._minutes = minutes
+        for n, button in self.minutes.items():
+            button.setChecked(n == minutes)
 
     def _season(self) -> str:
         """The season that the choice comes to today."""
@@ -536,6 +608,8 @@ class SettingsDialog(QDialog):
             show_sill=self.show_sill.isChecked(),
             bloom=self.bloom.isChecked(),
             earn=self._before.earn,  # in the config only
+            grow=self._grow,
+            session_minutes=self._minutes,
             **self._flowers,
             wilt=self.wilt.isChecked(),
             season=self.outside.currentData(),

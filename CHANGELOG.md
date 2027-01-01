@@ -6,6 +6,9 @@ What a user would notice, newest first. Versions match `human_version` in the ad
 
 - One garden instead of two: the glasshouse above your decks is the garden. The separate garden window
   is gone, and so is its item in the Tools menu. A click on the glasshouse opens the flower shop.
+- A second way to play, "Each study session": the glasshouse starts full of seedlings, they grow and flower
+  while you study, and after a ten-minute break it starts again. Full bloom takes 15, 30 or 60 minutes. Your garden over the
+  weeks is kept.
 - A flower shop, the second page of Garden settings, to arrange the glasshouse. Choose a plant and click
   the places for it, as many as you like, or leave places empty. Pots come in four colours. There are
   21 plants, 11 of them in new colours, and everything is free. "Surprise me" mixes a garden, and the

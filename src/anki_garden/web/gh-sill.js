@@ -31,7 +31,7 @@
   const plans = {}; GH.CACHES.push(plans);
   function plan(week) {
     if (plans[week]) return plans[week];
-    const L = SLOTS.map(function (s, i) { return { i: i, x: s[0], sp: s[1], from: s[2], pot: s[3], st: GH.stageAt(week, s[2], s[4], s[5]) }; }).filter(function (q) { return q.from <= week; });
+    const L = SLOTS.map(function (s, i) { return { i: i, x: s[0], sp: s[1], from: s[2], pot: s[3], st: s[6] ? GH.youngAt(week, s[6], s[4]) : GH.stageAt(week, s[2], s[4], s[5]) }; }).filter(function (q) { return q.from <= week; });
     L.slice().sort(function (a, b) { return b.x - a.x; }).forEach(function (q, k) { q.ord = k; }); // the can starts at its own end
     return (plans[week] = L);
   }

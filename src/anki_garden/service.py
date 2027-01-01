@@ -42,7 +42,7 @@ from datetime import date as _date, timedelta
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
-from .collect import DAY_SECS, build_snapshot, day_date
+from .collect import DAY_SECS, SESSION_BREAK_SECS, build_snapshot, day_date, study_session
 from .state import (
     DayState, Snapshot, compute, day_earns, is_overcast, is_raining, quickened, so_far,
 )
@@ -69,6 +69,7 @@ class GardenService:
         # bring the old start date back.
         self._asked: Tuple[Optional[_date], Optional[_date]] = (None, None)
         self._earned, self._wilts = False, True
+        self._studied = (0.0, 0.0)  # the last study session: seconds, and its last answer
         self._lock = threading.RLock()  # guards the garden file; held briefly
         self._refreshing = threading.Lock()  # one refresh at a time
         self._garden_id = 0  # goes up with every new garden
@@ -117,12 +118,18 @@ class GardenService:
                 # The slow part, outside the lock so the main thread never waits.
                 snapshot = build_snapshot(col, epoch, journal)
                 states = compute(snapshot)
+                self._studied = study_session(col, self._clock())
                 with self._lock:
                     if garden_id == self._garden_id:
                         return self._commit(
                             snapshot, states, epoch, journal, animate, hour
                         )
                 # A new garden was started meanwhile: measure again for that one.
+
+    def session_left(self) -> float:
+        """Seconds until the study session is over if nothing is answered; 0 if it is."""
+        length, last = self._studied
+        return max(0.0, last + SESSION_BREAK_SECS - self._clock()) if length else 0.0
 
     # -- what the page reports ----------------------------------------------
 
@@ -451,6 +458,7 @@ class GardenService:
             "day": today.isoformat(),
             "week": week,
             "ahead": ahead,
+            "studied": self._studied[0] if self.session_left() else 0.0,
             "watered": watered,
             "rain": rain,
             "overcast": overcast,
