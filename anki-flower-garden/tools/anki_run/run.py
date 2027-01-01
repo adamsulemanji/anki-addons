@@ -78,6 +78,7 @@ SCENARIOS = {
     "wilt": {"seed": {"full_days": 60, "left": 30, "idle_days": 9}, "config": {"season": "winter", "hour": 12}},
     "bare": {"seed": {**DAY_ONE, "before": 0}, "term": TODAY, "config": {"earn": True}},
     "shop": {"seed": GROWN},
+    "session": {"seed": GROWN, "config": {"grow": "session", "session_minutes": 1}},
     "bloom": {"seed": {"full_days": 60, "left": 30, "idle_days": 18}, "config": {"earn": True, "bloom": True, "season": "autumn"}},
     "lost": {"seed": {"full_days": 60, "left": 30, "idle_days": 18}, "config": {"earn": True}},
     "new-garden": {"seed": GROWN},
@@ -297,7 +298,8 @@ Quit this Anki when you are done, and before you open your own.
 """
 
 
-def play(weeks: float, hour: float | None, day_one: bool, web_from_git: str | None) -> int:
+def play(weeks: float, hour: float | None, day_one: bool, session: int | None,
+         web_from_git: str | None) -> int:
     """Open Anki on a seeded throwaway garden and leave it to the user."""
     refuse_if_running()  # before the last one's folder is replaced
     place = fresh(ROOT / "play")
@@ -307,6 +309,8 @@ def play(weeks: float, hour: float | None, day_one: bool, web_from_git: str | No
     addon = build_addon.build(place / "anki-garden.ankiaddon", web_from_git)
     seed("profile", base=str(base), names=["Garden"])
     config = {"hour": hour, **(term(**TODAY) if day_one else {})}
+    if session:
+        config.update(grow="session", session_minutes=session)
     seed("install", base=str(base), addon=str(addon), config=config, package=PACKAGE)
     seed("collection", quiet=True, base=str(base), name="Garden", **play_seed(weeks, day_one))
     env = {**os.environ, "GARDEN_RUN_BASE": str(base)}
@@ -342,13 +346,16 @@ def main() -> int:
     by_hand.add_argument("--weeks", type=float, help="how old the garden is, 1 to 16 (9)")
     by_hand.add_argument("--hour", type=float, help="the hour of its light, 0 to 24 (the real one)")
     by_hand.add_argument("--day-one", action="store_true", help="a fresh install instead")
+    by_hand.add_argument("--session", type=int, metavar="MINUTES",
+                         help="a garden for each study session, full after so many minutes")
     parser.add_argument("--web-from-git", metavar="REV")
     args = parser.parse_args()
     if args.scenario == ["list"]:
         print("\n".join(SCENARIOS))
         return 0
     names = list(SCENARIOS) if args.scenario == ["all"] else args.scenario
-    if names != ["play"] and (args.weeks is not None or args.hour is not None or args.day_one):
+    if names != ["play"] and (args.weeks is not None or args.hour is not None or args.day_one
+                              or args.session is not None):
         parser.error("--weeks, --hour and --day-one go with play alone")
     if args.day_one and args.weeks is not None:
         parser.error("a garden on its first day has no weeks")
@@ -366,7 +373,7 @@ def main() -> int:
             capture_output=True, encoding="utf-8", check=True,
         ).stdout.strip()
     if names == ["play"]:
-        return play(weeks, args.hour, args.day_one, args.web_from_git)
+        return play(weeks, args.hour, args.day_one, args.session, args.web_from_git)
     results = {name: run(name, args.web_from_git) for name in names}
     print("\n" + "\n".join(f"{'PASS' if ok else 'FAIL'}  {n}" for n, ok in results.items()))
     return 0 if all(results.values()) else 1

@@ -7,7 +7,8 @@
  * GH.PLANTS              what the flower shop has. kind: pot, hang, climb or box.
  * GH.PLACES              the 16 places of the glasshouse, its slots in order and then the climber: { kind, own, pot, where }.
  * GH.fits(id, n)         can this plant grow in place n?
- * GH.choose(spots, pots) spots: { place: plant or 'none' }, pots: { place: glaze }. What is not named is as it was composed, so
+ * GH.choose(spots, pots, young) young: a garden for one study session, in which every place has a seedling from the start.
+ *                        spots: { place: plant or 'none' }, pots: { place: glaze }. What is not named is as it was composed, so
  *                        nothing at all is the usual garden, pixel for pixel. A place keeps its week and its turn with the can.
  *                        Cheap if nothing changed.
  *
@@ -66,7 +67,7 @@
   /* ================= the places ================= */
   const owner = {}; // a name in GH.SET: the plant it belongs to
   PLANTS.forEach(function (p) { if (!p.dye) [p.big, p.small].forEach(function (n) { if (n) owner[n] = p; }); });
-  const X = 0, BASE = 1, SP = 2, WEEK = 3, POT = 4, LAYER = 5, MOST = 6, SMALL = 7, BEST = 8; // columns of GH.strip.SLOTS
+  const X = 0, BASE = 1, SP = 2, WEEK = 3, POT = 4, LAYER = 5, MOST = 6, SMALL = 7, BEST = 8, YOUNG = 9; // columns of GH.strip.SLOTS
   const WHERE = { w: 'on the shelf', a: 'inside the door', d: 'in the doorway', h: 'hanging in the porch', b: 'window box', o: 'outside' };
   const slots = GH.strip ? GH.strip.SLOTS : [], composed = slots.map(function (s) { return s.slice(); }), VINE = composed.length;
   const PLACES = composed.map(function (s) {
@@ -93,7 +94,7 @@
   function reflect(grows) {
     if (GH.sill && GH.sill.SLOTS) GH.sill.SLOTS.forEach(function (s, i) { // [x, species, week, pot, most, week it flourishes]
       const n = ON_SILL[i], from = slots[n], id = grows[n];
-      if (id !== NONE) s[1] = setName(byId[id], 'small'); s[2] = from[WEEK]; s[3] = from[POT]; s[4] = from[MOST]; s[5] = from[BEST];
+      if (id !== NONE) s[1] = setName(byId[id], 'small'); s[2] = from[WEEK]; s[3] = from[POT]; s[4] = from[MOST]; s[5] = from[BEST]; s[6] = from[YOUNG];
     });
     const some = function (list) { return list.some(function (id) { return grows.indexOf(id) >= 0; }); };
     /** What the strip draws without a slot: the climber on its corner, and the tiny plants far inside. */
@@ -102,9 +103,14 @@
     GH.full = grows.filter(function (id) { return id !== NONE; }).length / grows.length;
   }
 
-  let now = '{}|{}';
-  function choose(spots, pots) {
-    const ask = JSON.stringify(spots || {}) + '|' + JSON.stringify(pots || {}); if (ask === now) return; now = ask;
+  /** A plant of a study session: a sprout, a bud half-way to its first flower, in flower from step `opens`, at its best some
+   *  steps later. One after another from left to right would look like a wave, so they take turns in the order of the slots. */
+  GH.youngAt = function (week, opens, most) { return Math.min(most, week >= opens + 5.4 ? 4 : week >= opens ? 3 : week >= opens * 0.5 ? 2 : 1); };
+  const opensAt = function (n) { return 1.5 + n * 0.62; }; // the last is at its best just before 16
+
+  let now = '{}|{}|';
+  function choose(spots, pots, young) {
+    const ask = JSON.stringify(spots || {}) + '|' + JSON.stringify(pots || {}) + '|' + (young ? 'y' : ''); if (ask === now) return; now = ask;
     const t = tidy(spots, pots), all = growsIn(t.spots);
     composed.forEach(function (w, n) {
       const s = slots[n], id = t.spots[n]; s.length = w.length; w.forEach(function (v, k) { s[k] = v; });
@@ -114,9 +120,11 @@
         s[SP] = setName(byId[id], s[SMALL] ? 'small' : 'big'); s[WEEK] = Math.min(s[WEEK], 14); s[MOST] = Math.max(3, s[MOST]);
       }
     });
+    GH.young = !!young;
+    if (young) slots.forEach(function (s, n) { if (s[WEEK] < NEVER) { s[WEEK] = 0; s[YOUNG] = opensAt(n); s[MOST] = s[SMALL] ? 4 : Math.max(3, s[MOST]); } });
     reflect(all);
     GH.CACHES.forEach(function (c) { Object.keys(c).forEach(function (k) { delete c[k]; }); });
-    GH.planting = Object.keys(t.spots).length || Object.keys(t.pots).length ? JSON.stringify(t) : '';
+    GH.planting = Object.keys(t.spots).length || Object.keys(t.pots).length ? JSON.stringify(t) : ''; if (young) GH.planting += 'young';
   }
   /** When each place is planted, opens and is at its best: [[place, week, week or null, week or null]]. Empty ones are left out. */
   function calendar() {

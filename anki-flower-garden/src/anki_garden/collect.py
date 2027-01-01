@@ -86,6 +86,10 @@ from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple
 from .state import USUAL_LOOKBACK_DAYS, DayInput, Snapshot
 from .store import iso_date, number
 
+SESSION_BREAK_SECS = 10 * 60  # a break this long ends a study session
+SESSION_LOOKBACK_SECS = 12 * 3600
+ANSWER_MOST_SECS = 120
+
 DAY_SECS = 86400
 RECOUNT_DAYS = 30
 CLOCK_DAYS = 30  # how far around today to look for a wrong clock...
@@ -216,6 +220,32 @@ def _card_counts(
     )[0]
     waiting = 0 if oldest is None else today.number - oldest
     return due or 0, returning or 0, late or 0, waiting
+
+
+def study_session(col: Any, now: float) -> Tuple[float, float]:
+    """The last study session: how long it is in seconds, and when its last answer was.
+
+    Answers belong together while less than ``SESSION_BREAK_SECS`` lie between
+    them. A long look out of the window counts for ``ANSWER_MOST_SECS`` at most.
+    It comes from the review log alone, so it outlives a restart, and answers
+    from the phone count once they are synced. (0, 0) if there was none lately.
+    """
+    rows = _select(
+        col,
+        f"select id, time from revlog where id > {int((now - SESSION_LOOKBACK_SECS) * 1000)}"
+        f" and id <= {int((now + 60) * 1000)} and ease > 0 order by id desc",
+    )
+    length, later = 0.0, None
+    for answered_ms, took_ms in rows:
+        answered = answered_ms / 1000
+        if later is not None:
+            if later - answered > SESSION_BREAK_SECS:
+                break
+            length += min(ANSWER_MOST_SECS, later - answered)
+        later, first = answered, took_ms / 1000
+    if later is None:
+        return 0.0, 0.0
+    return length + min(ANSWER_MOST_SECS, max(0.0, first)), rows[0][0] / 1000
 
 
 def _asked_now(col: Any, due_ignoring_limits: int) -> int:

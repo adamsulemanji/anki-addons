@@ -71,10 +71,13 @@ PLANTS = (
 FIRST_PLANTS = ("peony", "poppy", "daisy", "lavender", "viola")
 FIRST_PLACE, USUAL_FIRST = 0, "peony"
 GLAZES = ("clay", "teal", "lilac", "cream")
+GROW_STYLES = ("weeks", "session")
+SESSION_MINUTES_RANGE = (1, 600)
 EMPTY = "none"  # a place where nothing grows
 PLACES = 16
 # Early morning, for the picture in the settings.
 PREVIEW_HOURS = {"spring": 6, "summer": 5, "autumn": 6, "winter": 8}
+PERKY = 0.99  # every pot but the last is watered
 MAX_MESSAGE = 300  # a real message is under 100 characters
 MAX_FLOWERS = 3000  # every place with the longest name is under 1,600
 
@@ -98,6 +101,8 @@ class Settings(NamedTuple):
     # From the flower shop: (place, plant) and (place, pot). What is not named is as usual.
     spots: Tuple[Tuple[int, str], ...] = ()
     pots: Tuple[Tuple[int, str], ...] = ()
+    grow: str = "weeks"  # or "session": seedlings that grow while you study, then start again
+    session_minutes: int = 30  # to full bloom
 
 
 def read_settings(config: Any) -> Tuple[Settings, List[str]]:
@@ -116,6 +121,12 @@ def read_settings(config: Any) -> Tuple[Settings, List[str]]:
         elif key in ("start", "end"):
             value = iso_date(value)
             usable = value is not None
+        elif key == "grow":
+            usable = value in GROW_STYLES
+        elif key == "session_minutes":
+            value = _between(value, *SESSION_MINUTES_RANGE)
+            usable = value is not None
+            value = round(value) if usable else value
         elif key == "season":
             usable = value in [name for name, _label in SEASON_CHOICES]
         elif key in ("spots", "pots"):
@@ -147,6 +158,9 @@ def flowers(settings: Settings) -> dict:
         "pots": {str(n): v for n, v in settings.pots},
     }
 
+
+# What the settings offer for the time a study session takes to full bloom.
+SESSION_MINUTES = (15, 30, 60)
 
 # The lengths that the settings dialog offers at one click.
 SPANS: Tuple[Tuple[str, Callable[[_date], _date]], ...] = (
@@ -356,6 +370,8 @@ def room_for_next(state: dict) -> int:
     """How high the line under the strip is, kept from the start."""
     if state.get("week", 0) < 0:
         return 160
+    if state.get("session"):
+        return 24
     return 24 if state.get("ahead") and state["week"] < GARDEN_WEEKS else 0
 
 
@@ -476,10 +492,30 @@ def dressed(state: dict, settings: Settings) -> dict:
         full = float(GARDEN_WEEKS)
         seen = {**(state.get("seen") or {"watered": 0.0}), "week": full}
         state = {**state, "week": full, "thirst": 0.0, "seen": seen, "ahead": []}
+    elif settings.grow == "session":
+        state = in_session(state, settings.session_minutes)
     state = {**state, **{k: v for k, v in flowers(settings).items() if v}}
     return {
         **state, "season": season_on(day, settings.season),
         "thirst": state.get("thirst", 0.0) if settings.wilt else 0.0,
+    }
+
+
+def in_session(state: dict, minutes: int) -> dict:
+    """The garden of this study session: every plant is a seedling at its start and
+    at its best after so many ``minutes``. Nothing is ever thirsty and it does not
+    rain, whatever is left to do; only a finished day turns it to gold, as always."""
+    studied = float(state.get("studied") or 0.0)
+    week = GARDEN_WEEKS * min(1.0, studied / (minutes * 60))
+    event = state.get("event")
+    done = state["watered"] >= 1
+    return {
+        **state, "week": week, "thirst": 0.0, "ahead": [], "rain": False, "overcast": False,
+        "watered": 1.0 if done else PERKY,
+        # Only finishing the day is worth the watering can.
+        "event": {**event, "from": PERKY} if event and done else None,
+        "seen": {"watered": PERKY, "week": week},
+        "session": {"minutes": int(studied // 60), "full": minutes},
     }
 
 

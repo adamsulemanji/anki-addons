@@ -603,6 +603,32 @@ def test_messages_for_others_pass_untouched(desk):
         assert desk.say(message, handled=handled) is handled
 
 
+# -- a garden for each study session ----------------------------------------
+
+
+def test_the_seedlings_come_back_by_themselves_after_a_break(desk):
+    left = [300.0]
+    desk.monkeypatch.setattr(desk.module.GardenService, "session_left", lambda _s: left[0])
+    desk.draw()
+    desk.later = []
+    desk.ui.show_known()
+    checks = len(desk.later)  # a garden that grows over the weeks waits for nothing
+    desk.ui.settings = desk.ui.settings._replace(grow="session")
+    desk.later.clear()
+    desk.ui.show_known()
+    desk.ui.show_known()
+    assert len(desk.later) == 2 * checks + 1 and desk.ui._rest_due  # one wait, however many answers
+    wait = desk.ui._rested
+    desk.later.clear()
+    wait()  # somebody has gone on studying
+    assert desk.ui._rest_due and len(desk.later) == 1
+    left[0] = 0.0
+    desk.mw.web.sent.clear()
+    desk.later.clear()
+    wait()
+    assert desk.mw.web.sent and not desk.ui._rest_due and desk.log == ""
+
+
 # -- a click on the glasshouse ----------------------------------------------
 
 
@@ -808,7 +834,8 @@ class TestSettingsDialog:
         dialog.ok()
         assert dialog.accepted == 1 and not desk.asked
         assert desk.config == {
-            "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {}, "hour": None,
+            "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {},
+            "grow": "weeks", "session_minutes": 30, "hour": None,
             "start": None, "end": None, "other": 1,
         }
         assert not (desk.folder / "garden" / "state.json").exists()  # no dates were chosen

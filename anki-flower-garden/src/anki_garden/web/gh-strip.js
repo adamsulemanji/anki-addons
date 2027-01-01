@@ -190,7 +190,7 @@
     const L = [];
     SLOTS.forEach(function (s, i) {
       if (s[3] > week) return;
-      L.push({ i: i, x: s[0], base: s[1], sp: s[2], st: GH.stageAt(week, s[3], s[6], s[8]), pot: s[4], layer: s[5], small: s[7] });
+      L.push({ i: i, x: s[0], base: s[1], sp: s[2], st: s[9] ? GH.youngAt(week, s[9], s[6]) : GH.stageAt(week, s[3], s[6], s[8]), pot: s[4], layer: s[5], small: s[7] });
     });
     const zone = function (q) { return (q.layer === 'w' || q.layer === 'o') && q.x > 0 ? 3 : ZONE[q.layer]; };
     L.slice().sort(function (a, b) { return zone(a) - zone(b) || a.x - b.x; }).forEach(function (q, k) { q.ord = k; });
@@ -211,7 +211,7 @@
       if (!has(3)) { g.spr(S.packet, 60, BN - 9); g.spr(S.packet2 || S.packet, 71, BN - 9); }
       return;
     }
-    if (week < 3.5 && S.sack) g.spr(S.sack, -90, 69);
+    if (week < 3.5 && S.sack && !GH.young) g.spr(S.sack, -90, 69);
     if (GH.hung) [4, 9].forEach(function (id) { if (!has(id)) { const s = SLOTS[id]; GH.hung(g, s[0], s[1], s[4], null, 'rest', [0, 0, 0], { top: hook(s[0]) }); } });
   }
 
@@ -222,7 +222,9 @@
     [-107, 41, 'HM', 'GS', -5, -5], [-103, 37, 'HL'], [-99, 32, 'HM', 'GF', -9, -5], [-94, 29, 'HL'], [-89, 25, 'HL', 'GS', 1, -4], [-82, 27, 'HM'], [-76, 25, 'HL', 'GF', -2, -7], [-69, 27, 'HM'], [-63, 25, 'HL', 'GB', 4, -3]];
   const ROUTE = [[-108, 84], [-109, 62], [-108, 44], [-93, 29], [-60, 28]];
   const shiver = function (f) { return ((f + 90) % IDLE) >> 1; };
-  function vine(g, f, week, slack, still, pot, bad) { // pot: something stands before its foot, and the two lowest flowers are over
+  function vine(g, f, week, slack, still, pot, bad) {
+    if (GH.young) week = Math.max(week, 3.9); // three leaves to begin with
+    // pot: something stands before its foot, and the two lowest flowers are over
     const n = Math.min(VINE.length, Math.floor((week - 1.5) * 1.32)); if (n < 1 || GH.vine === null) return;
     const top = VINE[n - 1]; // stem as far as the last leaf
     for (let i = 0; i < ROUTE.length - 1; i++) {

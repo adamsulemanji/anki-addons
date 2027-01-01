@@ -753,6 +753,37 @@ def bloom():
     quiet()
 
 
+def session():
+    """A garden for each study session: seedlings, flowers while cards are answered, and seedlings again."""
+    from importlib import import_module
+
+    yield from settled()
+    shown = lambda: (mw.web, "JSON.stringify([Garden.items[0].state.week, GH.strip.plan(Garden.items[0].state.week)"
+                             ".map(q => q.st), document.getElementById('garden-next').textContent])")
+    before = journal()[-1]["week"]
+    start = yield shown()
+    check("it starts with a seedling in every place", start[0] == 0 and start[1] == [1] * 15, start)
+    shot(mw, "seedlings")
+    yield from study(12)
+    if addon().sill is not None:
+        shot(mw, "studying")
+    seen = len(REFRESHES)
+    mw.moveToState("deckBrowser")
+    yield from refreshed(seen)
+    yield 800
+    grown = yield shown()
+    check("studying made them grow", grown[0] > 0.8 and max(grown[1]) >= 2, grown)  # some seconds of study
+    shot(mw, "grown")
+    check("the garden over the weeks is kept", journal()[-1]["week"] >= before, [before, journal()[-1]["week"]])
+    import_module(f"{ADDON}.service").SESSION_BREAK_SECS = 1  # the break is over sooner
+    addon()._rested()
+    yield 800
+    again = yield shown()
+    check("after a break it starts again", again[0] == 0 and again[1] == [1] * 15, again)
+    yield from page_checks()
+    quiet()
+
+
 def shop():
     """The flower shop, the second page of the settings: places are planted, emptied and saved by OK."""
     yield from settled()
@@ -1782,7 +1813,7 @@ SCENARIOS = {
     "scale-ui": scaled,
     "background": background,
     "day-one": day_one, "partial": partial, "review-return": review_return,
-    "caught-up": caught_up, "wilt": wilt, "bare": bare, "shop": shop, "bloom": bloom, "lost": lost, "night": night, "evening": evening,
+    "caught-up": caught_up, "wilt": wilt, "bare": bare, "shop": shop, "session": session, "bloom": bloom, "lost": lost, "night": night, "evening": evening,
     "overcast": overcast, "rain": rain,
  "new-garden": new_garden,
     "sill": sill, "sill-gold": sill, "reinstall": reinstall,

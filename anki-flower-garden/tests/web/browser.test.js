@@ -1371,6 +1371,19 @@ describe('the flower shop', () => {
     expect(await same()).toEqual([]);
     expect((await shown())[1].length).toBe(8);
   });
+  test('a garden of one study session starts with a seedling in every place and ends full', async () => {
+    await visit({ state: S({ animate: false }), kinds: 'strip,sill' });
+    const r = await page.evaluate(() => {
+      const usual = JSON.stringify(GH.strip.SLOTS); GH.choose({ 3: 'none' }, {}, true);
+      const at = (week) => [GH.strip, GH.sill].map((a) => a.plan(week).map((q) => q.st)), out = { start: at(0), end: at(16), falls: 0, steps: 0 };
+      let was = at(0)[0]; for (let w = 0.25; w <= 16; w += 0.25) { const is = at(w)[0]; is.forEach((st, k) => { if (st < was[k]) out.falls++; }); if (is.join() !== was.join()) out.steps++; was = is; }
+      GH.choose({}, {}); out.back = JSON.stringify(GH.strip.SLOTS) === usual; return out;
+    });
+    expect(r.start).toEqual([Array(14).fill(1), Array(8).fill(1)]);
+    expect(Math.min(...r.end.flat())).toBe(3);
+    expect(r.falls).toBe(0); expect(r.steps).toBeGreaterThan(25); // something changes about every minute
+    expect(r.back).toBe(true);
+  });
   test('a page plants what Python sends', async () => {
     await visit({ state: S({ animate: false }), kinds: 'strip' });
     const before = await page.evaluate(() => print());

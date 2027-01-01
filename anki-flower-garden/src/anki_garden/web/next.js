@@ -23,6 +23,10 @@
     return all.length ? { id: all[0].id, what: all[0].what, day: all[0].day } : null;
   }
   function words(s) {
+    if (s.session) {
+      const m = s.session.minutes, n = function (k) { return k + (k === 1 ? ' minute' : ' minutes'); };
+      return s.week <= 0 ? 'Study and your seedlings grow. Full bloom after ' + n(s.session.full) + '.' : s.week >= 16 ? 'In full bloom after ' + n(m) + ' of study.' : m < 1 ? 'Your seedlings have begun to grow.' : n(m) + ' of study so far. Full bloom at ' + s.session.full + '.';
+    }
     if (GH.thirstLeft(s.thirst, s.watered) >= 2) return 'Your plants are thirsty. A little study perks them up.';
     const q = s.ahead.length ? nextUp(s.week, s.ahead) : null; if (!q) return '';
     const name = nameOf(q.id), what = q.what === 'arrives' ? 'a new ' + name + ' arrives' : 'your ' + name + (q.what === 'opens' ? ' opens' : ' is at its best'), What = what[0].toUpperCase() + what.slice(1);
@@ -44,8 +48,8 @@
   }
   let shown = null;
   function show() {
-    box = D.getElementById('garden-next'); const it = window.Garden.items[0]; if (!it || !box) return; const s = it.state, key = JSON.stringify([s.week, s.watered, s.thirst, s.spots, s.ahead]); if (key === shown) return; shown = key;
-    GH.choose(s.spots, s.pots);
+    box = D.getElementById('garden-next'); const it = window.Garden.items[0]; if (!it || !box) return; const s = it.state, key = JSON.stringify([s.week, s.watered, s.thirst, s.spots, s.ahead, s.session]); if (key === shown) return; shown = key;
+    GH.choose(s.spots, s.pots, !!s.session);
     const had = D.activeElement && box.contains(D.activeElement) ? [].indexOf.call(box.querySelectorAll('button'), D.activeElement) : -1;
     box.textContent = ''; if (s.week < 0) pots(s); else { const t = words(s); if (t) box.appendChild(el('p', t)); }
     if (had >= 0 && box.querySelectorAll('button')[had]) box.querySelectorAll('button')[had].focus(); // the row was drawn again under it

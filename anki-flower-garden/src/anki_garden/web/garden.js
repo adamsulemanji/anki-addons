@@ -75,6 +75,7 @@
       spots: s.spots && typeof s.spots === 'object' ? s.spots : {}, // what grows where, from the flower shop; none: as composed
       pots: s.pots && typeof s.pots === 'object' ? s.pots : {},
       ahead: Array.isArray(s.ahead) ? s.ahead.filter(num) : [], // the week after each study day to come, for next.js
+      session: s.session && num(s.session.full) ? { minutes: num(s.session.minutes) ? s.session.minutes : 0, full: s.session.full } : null, // grows with each study session
       animate: s.animate !== false,
       hour: num(s.hour) ? s.hour : null,
     };
@@ -142,7 +143,7 @@
 
   /** The picture in words, for a screen reader: how grown, how watered, and the sky, which a tooltip leaves to the eye. */
   _.label = function (s) {
-    const grown = s.week >= 16 ? 'in full bloom' : s.week >= 5 ? 'filling with flowers' : s.week >= 2 ? 'the first flowers are open' : s.week >= 0.3 ? 'the first plants are coming up' : s.week >= 0 ? 'seeds and empty pots' : 'empty pots, and nothing planted yet';
+    const grown = s.session && s.week < 1.5 ? 'a garden of seedlings' : s.week >= 16 ? 'in full bloom' : s.week >= 5 ? 'filling with flowers' : s.week >= 2 ? 'the first flowers are open' : s.week >= 0.3 ? 'the first plants are coming up' : s.week >= 0 ? 'seeds and empty pots' : 'empty pots, and nothing planted yet';
     const water = s.watered >= 1 ? 'watered, in golden light' : s.watered <= 0 ? 'thirsty' : 'watering';
     const sky = s.watered >= 1 ? '' : s.rain ? (s.season === 'winter' ? ', snow' : ', rain') + ' on the glass' : s.overcast ? ', a grey sky' : '';
     const left = window.GH && s.thirst ? window.GH.thirstLeft(s.thirst, s.watered) : 0, sick = left >= 2 ? window.GH.ailing(30, left) : null; // as poorly as the picture looks
@@ -190,7 +191,7 @@
 
   /** The one place that turns our state into what the art is given. */
   function optsFor(it, still) {
-    if (window.GH.choose) window.GH.choose(it.state.spots, it.state.pots);
+    if (window.GH.choose) window.GH.choose(it.state.spots, it.state.pots, !!it.state.session);
     const s = it.state, o = { hour: hourFor(s), rain: s.rain, overcast: s.overcast, season: s.season, thirst: s.thirst, life: !still, still: !!still };
     if (it.kind !== 'window') {
       o.week = s.week; o.watered = s.watered; o.event = still ? null : it.event || it.after;

@@ -1068,3 +1068,37 @@ def test_snapshot_shape(desk):
     assert [(d.due, d.done, d.overdue) for d in snap.days] == [(None, 0, None), (3, 1, 0)]
     assert list(snap.prior_done) == [0] * 119 + [3]
     assert snap.day_ends == desk.col.sched.day_cutoff
+
+
+# -- one study session ------------------------------------------------------
+
+
+def session_of(*answers, now=1_000_000.0):
+    """``answers``: (seconds before now, milliseconds it took, button)."""
+    import sqlite3
+    from anki_garden.collect import study_session
+
+    db = sqlite3.connect(":memory:")
+    db.execute("create table revlog (id integer primary key, ease integer, time integer)")
+    db.executemany(
+        "insert into revlog values (?, ?, ?)",
+        [(int((now - ago) * 1000), ease, took) for ago, took, ease in answers],
+    )
+    col = type("Col", (), {"db": type("Db", (), {"all": lambda _s, sql: db.execute(sql).fetchall()})()})()
+    return study_session(col, now)
+
+
+def test_a_session_is_the_answers_without_a_break():
+    now = 1_000_000.0
+    assert session_of() == (0.0, 0.0)
+    assert session_of((30, 8000, 3)) == (8.0, now - 30)
+    # Three answers a minute apart; the ones before an eleven-minute break are another session.
+    assert session_of((30, 5000, 3), (90, 5000, 1), (150, 20000, 3), (811, 9000, 3)) == (140.0, now - 30)
+
+
+def test_a_long_look_away_counts_for_two_minutes_and_other_rows_for_nothing():
+    now = 1_000_000.0
+    assert session_of((10, 1000, 3), (510, 600000, 3)) == (240.0, now - 10)
+    assert session_of((10, 1000, 3), (20, 0, 0)) == (1.0, now - 10)  # a card moved by hand
+    assert session_of((-3600, 1000, 3)) == (0.0, 0.0)  # from a clock that is ahead
+    assert session_of((13 * 3600, 1000, 3)) == (0.0, 0.0)
