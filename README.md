@@ -105,7 +105,7 @@ garden.
 
 Click the glasshouse, or open Tools → Garden settings… → Arrange flowers, to arrange it. Choose a plant and click where it
 should grow, as often as you like, or take plants out. A place can be empty, or have an empty pot, basket or box. Pots come in four colours. The shelf below
-your cards has the same pots. Everything is free; studying is what makes it grow.
+your cards has the same pots and the colour of your glasshouse, and one of your decorations stands beside them. Everything is free; studying is what makes it grow.
 
 Besides peonies, poppies, daisies, lavender and violas there are tulips, sunflowers, roses, hydrangeas, orchids,
 strawberries, a fern and a bonsai, many of them in several colours, and cacti and succulents: a barrel cactus, a prickly

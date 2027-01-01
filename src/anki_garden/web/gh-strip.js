@@ -40,7 +40,7 @@
   const P = C.paper, SH = C.glass1;
   /** The paint on the iron: [lit, in shade]. At night each goes down as the house's own colours do, or stays. */
   const PAINTS = { green: [C.leaf3, C.leaf2], white: [C.paper, C.glass1], wood: [C.wood2, C.wood1], rose: [C.rose3, C.rose2], lilac: [C.lav2, C.lav1], plum: [C.lav1, C.plum] };
-  let I1 = C.leaf2, I2 = C.leaf3, painted = 'green';
+  let I1 = C.leaf2, I2 = C.leaf3, painted = 'green'; GH.painted = 'green';
   const inArch = function (dx, y, i) { const a = HX - i, b = SPR - APEX - i, u = dx + 0.5; return y < FLOOR && (y >= SPR ? Math.abs(u) < a : u * u / (a * a) + (y - SPR) * (y - SPR) / (b * b) < 1); };
   const hip = function (y) { return RX + Math.round((y - RIDGE) * (EX - RX) / (EAVE - RIDGE)); };
   const inWing = function (dx, y) { const k = Math.abs(dx + 0.5); return k > HX - 20 && (y >= RIDGE && y < EAVE ? k < hip(y) : y >= EAVE && y < SILL && k < OUT); };
@@ -49,7 +49,7 @@
   function baked(key, fn) { if (!cache[key]) { const s = new PX.Surface(W, H); s.push(M, 0); fn(s); s.pop(); cache[key] = s; } return cache[key]; }
   /** Paints the house. What was drawn in the old colour is drawn again when it is next needed. */
   function paintHouse(name) {
-    name = name || 'green'; if (name === painted) return; painted = name; I2 = PAINTS[name][0]; I1 = PAINTS[name][1];
+    name = name || 'green'; if (name === painted) return; painted = GH.painted = name; I2 = PAINTS[name][0]; I1 = PAINTS[name][1];
     Object.keys(cache).forEach(function (k) { if (/^(shell|front|frame|doors|lantern)/.test(k)) delete cache[k]; });
   }
   function bar(b, x, y0, y1) { b.vline(x, y0, y1 - y0, P); b.vline(x + 1, y0, y1 - y0, SH); }

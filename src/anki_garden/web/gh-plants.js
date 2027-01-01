@@ -104,6 +104,7 @@
       const n = ON_SILL[i], from = slots[n], id = grows[n];
       if (id !== NONE) s[1] = setName(byId[id], 'small'); s[2] = from[WEEK]; s[3] = from[POT]; s[4] = from[MOST]; s[5] = from[BEST]; s[6] = from[YOUNG];
     });
+    if (GH.sill && GH.sill.settle) GH.sill.settle();
     const some = function (list) { return list.some(function (id) { return grows.indexOf(id) >= 0; }); };
     /** What the strip draws without a slot: the climber on its corner, and the tiny plants far inside. */
     GH.vine = grows[VINE] === NONE ? null : grows[VINE]; GH.vineDye = GH.vine ? byId[GH.vine].dye : null;

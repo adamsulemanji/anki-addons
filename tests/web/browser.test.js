@@ -1262,6 +1262,34 @@ describe('the windowsill under the cards', () => {
     await set(S({ week: 2.2, watered: 0.99, session: { done: 2, cards: 10 } })); await page.clock.runFor(1000);
     expect((await it0()).written).toBeGreaterThan(had + 5);
   });
+  test('the shelf has the colour of the house, one decoration, and its pots together in the middle', async () => {
+    await visit({ state: S({ animate: false }), kinds: 'strip,sill' });
+    const r = await page.evaluate(() => {
+      const g = new PX.Surface(336, 50), look = (spots, decor, paint, o) => { GH.choose(spots, {}, false, decor, paint); g.d.fill(0); GH.sill.draw(g, 700, { week: 16, watered: 0.6, hour: 12, event: null, thirst: 0, still: true, ...o }); return g.d.join(); };
+      const at = (week) => GH.sill.plan(week).map((q) => q.x), out = {};
+      out.paints = new Set(Object.keys(GH.PAINTS).map((p) => look({}, {}, p))).size;
+      look({}, {}, 'green'); out.usual = at(16); look({}, { 0: 'cat' }, 'green'); out.beside = [Math.max(...at(16)), GH.sill.friend()];
+      look({}, { 0: 'pond' }, 'green'); out.pond = GH.sill.friend(); look({}, { 3: 'cherry' }, 'green'); out.tree = GH.sill.friend();
+      const some = {}; GH.ON_SILL.forEach((n, k) => { if (k % 3) some[n] = 'none'; }); look(some, {}, 'green'); out.few = at(16);
+      out.hours = new Set([6, 12, 18, 20, 23].map((hour) => look({}, {}, 'green', { hour }))).size; out.themes = look({}, {}, 'green', { theme: 'dark' }) !== look({}, {}, 'green', { theme: 'light' });
+      GH.choose({}, {}); return out;
+    });
+    expect(r.paints).toBe(6); expect(r.hours).toBe(5); expect(r.themes).toBe(true);
+    expect(r.usual[0]).toBe(-150); expect(r.beside[1]).toBe('cat'); expect(r.beside[0]).toBeLessThan(95); expect([r.pond, r.tree]).toEqual([null, null]);
+    expect(r.few).toEqual([-36, -12, 12, 36]);
+  });
+  test('the last card is marked once: every plant perks up, a butterfly calls, and then it is as before', async () => {
+    await visit({ state: S({ week: 15, watered: 0.9, session: { done: 9, cards: 10 } }), kinds: 'sill' }, clock);
+    await page.clock.runFor(2000); const was = (await it0()).written;
+    await set(S({ week: 16, watered: 0.9, session: { done: 10, cards: 10 } })); await page.clock.runFor(8000); const then = (await it0()).written;
+    expect(then - was).toBeGreaterThan(40);
+    await set(S({ week: 16, watered: 0.9, session: { done: 10, cards: 10 } })); await page.clock.runFor(4000); expect((await it0()).written - then).toBeLessThan(25); // not again
+    const r = await page.evaluate(() => { Garden.stopAll(); const ok = new Set(Object.values(GH.C).map(PX.u32)), g = new PX.Surface(336, 50), o = { week: 16, watered: 1, hour: 12, event: null, thirst: 0 }, at = (f, p) => { g.d.fill(0); GH.sill.draw(g, f, { ...o, ...p }); return g.d.slice(); };
+      const finish = { since: 1000 }, out = { off: 0, seen: 0, unseen: 0 }; let last = null;
+      for (let f = 999; f <= 1000 + GH.sill.FINISH; f++) { const now = at(f, { finish }); for (const v of now) if (v && !ok.has(v)) out.off++; if (now.join() !== at(f, {}).join()) out.seen++; if (last && now.some((v, i) => v !== last[i]) && !GH.sill.busy(f - 1, { ...o, finish })) out.unseen++; last = now; }
+      out.after = at(1000 + GH.sill.FINISH, { finish }).join() === at(1000 + GH.sill.FINISH, {}).join(); out.still = at(1040, { finish, still: true }).join() === at(1040, { still: true }).join(); return out; });
+    expect(r).toMatchObject({ off: 0, unseen: 0, after: true, still: true }); expect(r.seen).toBeGreaterThan(50);
+  });
   test('now and then the glasshouse lets one petal go, and busy() knows it', async () => {
     await visit({ state: S(), kinds: 'strip,sill' });
     const r = await page.evaluate(() => {

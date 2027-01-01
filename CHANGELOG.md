@@ -12,6 +12,9 @@ What a user would notice, newest first. Versions match `human_version` in the ad
   while you study, and after a ten-minute break it starts again. They are in full bloom when the
   deck's cards for today are done, so a small deck blooms fast and a big one slowly. Your garden over the
   weeks is kept.
+- The shelf under your cards has the colour of your glasshouse and one of your decorations, its pots stand together when
+  some places are empty, and the light behind them follows the time of day. When the last card is done, the plants perk up
+  together and a butterfly calls, once.
 - Small movements: the pots under the cards sway now and then and sparkle when they grow, the plants in the glasshouse
   sway twice as often, and a petal falls now and then. "Animate the garden" switches them off.
 - Calmer settings: one line for each option, what is rarely needed behind "More options", and the page "Arrange flowers"
