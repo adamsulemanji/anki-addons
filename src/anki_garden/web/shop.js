@@ -134,31 +134,55 @@
   rest.hidden = true; more.setAttribute('aria-expanded', 'false');
   [mix, pick, undo, out, more].forEach(function (b) { acts.appendChild(b); }); [lock, clear, usual].forEach(function (b) { rest.appendChild(b); });
 
-  /* ---- the saved gardens ---- */
-  const shelf = el('div', 'saved'), head = el('div', 'head'), views = {};
-  const keep = button('tool', 'Save this garden', function () { saved.push(copy()); said.textContent = 'Saved. Click its picture to come back to it. OK keeps it.'; tellSaved(); show(); });
-  head.appendChild(el('h2', '', 'Saved gardens')); head.appendChild(keep);
+  /* ---- the saved gardens: a book, with four to an opening ---- */
+  const head = el('div', 'head'), views = {}, PER = 4;
+  const store = function () { saved.push(copy()); gone = null; tellSaved(); };
+  const keep = button('tool', 'Save this garden', function () { store(); said.textContent = 'Saved in your book. OK keeps it.'; show(); });
+  const shut = el('div', 'desk'), book = el('div', 'book'), left = el('div', 'page left'), right = el('div', 'page right'), note = el('p', 'note'), number = el('span', 'number');
+  const opener = button('tool opener', '', function () { turned = 0; shut.hidden = false; side.inert = stall.inert = true; note.textContent = ''; gone = null; shelve(); close.focus(); });
+  const closeBook = function () { shut.hidden = true; side.inert = stall.inert = false; opener.focus(); };
+  const close = button('close', '\u00d7', closeBook), back = button('turn', '\u2039', function () { turn(-1); }), on = button('turn', '\u203a', function () { turn(1); });
+  const again = button('again', 'Put it back', function () { saved.splice(gone[0], 0, gone[1]); gone = null; note.textContent = ''; tellSaved(); show(); });
+  let turned = 0, gone = null; // the opening that is shown; what was torn out last: [where, garden]
+  shut.hidden = true; shut.addEventListener('click', function (e) { if (e.target === shut) closeBook(); });
+  book.setAttribute('role', 'dialog'); book.setAttribute('aria-modal', 'true'); book.setAttribute('aria-label', 'Saved gardens'); note.setAttribute('role', 'status');
+  close.setAttribute('aria-label', 'Close the book'); back.setAttribute('aria-label', 'Previous pages'); on.setAttribute('aria-label', 'Next pages');
+  const foot = el('div', 'foot'); [back, number, on, note, again].forEach(function (e) { foot.appendChild(e); });
+  [left, right, close, foot].forEach(function (e) { book.appendChild(e); }); shut.appendChild(book); head.appendChild(keep); head.appendChild(opener);
   function tellSaved() { if (typeof window.pycmd === 'function') window.pycmd('garden:saved:' + JSON.stringify({ gardens: saved })); }
   const playing = start.playing ? GH.tidy(start.playing.spots, start.playing.pots, start.playing.decor, start.playing.paint) : null;
+  const openings = function () { return Math.ceil(((playing ? 1 : 0) + saved.length + (saved.length < MOST ? 1 : 0)) / PER); };
+  function turn(way) {
+    turned += way; shelve(); if (document.activeElement !== back && document.activeElement !== on || document.activeElement.disabled) (way > 0 ? back : on).focus();
+    const page = way > 0 ? right : left; page.classList.remove('turning'); void page.offsetWidth; page.classList.add('turning');
+  }
   let shelved = '';
   function shelve() {
-    const mine = JSON.stringify(t), key = JSON.stringify(saved); keep.disabled = saved.length >= MOST || saved.some(function (s) { return JSON.stringify(s) === mine; });
+    const mine = JSON.stringify(t), known = saved.some(function (s) { return JSON.stringify(s) === mine; }); keep.disabled = saved.length >= MOST || known;
     keep.title = saved.length >= MOST ? 'There is room for ' + MOST + '. Remove one first.' : '';
+    opener.textContent = 'Saved gardens' + (saved.length ? ' (' + saved.length + ')' : '');
+    turned = Math.max(0, Math.min(openings() - 1, turned)); back.disabled = turned === 0; on.disabled = turned >= openings() - 1;
+    back.hidden = on.hidden = openings() < 2; number.textContent = openings() < 2 ? '' : (turned + 1) + ' of ' + openings(); again.hidden = !gone || saved.length >= MOST;
+    const key = JSON.stringify([saved, turned, known]);
     if (key !== shelved) {
-      shelved = key; shelf.textContent = '';
-      const card = function (s, name, k) {
-        const box = el('div', 'keep'), id = JSON.stringify(s), b = button('use', '', function () { change(JSON.parse(id), name + ' is back.'); });
-        if (!views[id]) { const v = sheet(GH.strip, 0.45); GH.choose(s.spots, s.pots, false, s.decor, s.paint); paintOn(v); views[id] = v.canvas; }
-        const c = D.createElement('canvas'); c.width = views[id].width; c.height = views[id].height; c.style.width = '118px'; c.style.height = '39px'; c.getContext('2d').drawImage(views[id], 0, 0);
+      shelved = key; left.textContent = right.textContent = ''; left.appendChild(el('h2', '', 'My gardens'));
+      const cards = [], card = function (s, name, k) {
+        const box = el('div', 'keep'), id = JSON.stringify(s), b = button('use', '', function () { change(JSON.parse(id), name + ' is back.'); if (!shut.hidden) closeBook(); });
+        if (!views[id]) { const v = sheet(GH.strip, 1); GH.choose(s.spots, s.pots, false, s.decor, s.paint); paintOn(v); views[id] = v.canvas; }
+        const c = D.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(views[id], 0, 0);
         b.appendChild(c); b.appendChild(el('small', '', name)); b.setAttribute('aria-label', 'Use ' + name); b.dataset.garden = id; box.appendChild(b);
-        if (k >= 0) { const x = button('drop', '\u00d7', function () { saved.splice(k, 1); said.textContent = name + ' removed.'; tellSaved(); show(); }); x.setAttribute('aria-label', 'Remove ' + name); box.appendChild(x); }
-        shelf.appendChild(box);
+        if (k >= 0) { const x = button('drop', '\u00d7', function () { gone = [k, saved.splice(k, 1)[0]]; note.textContent = name + ' removed.'; tellSaved(); show(); again.focus(); }); x.setAttribute('aria-label', 'Remove ' + name); box.appendChild(x); }
+        return box;
       };
-      if (playing) card(playing, 'This session', -1);
-      saved.forEach(function (s, k) { card(s, 'Garden ' + (k + 1), k); });
-      if (!shelf.firstChild) shelf.appendChild(el('span', 'label none', 'Save this garden to come back to it later.'));
+      if (playing) cards.push(function () { return card(playing, 'This session', -1); });
+      saved.forEach(function (s, k) { cards.push(function () { return card(s, 'Garden ' + (k + 1), k); }); });
+      if (saved.length < MOST) cards.push(function () {
+        const b = button('blank', known ? 'Room for another garden' : '+ Save the garden you have now', function () { store(); note.textContent = 'Saved.'; show(); close.focus(); }); b.disabled = known; return b;
+      });
+      cards.slice(turned * PER, turned * PER + PER).forEach(function (make, k) { (k < PER / 2 ? left : right).appendChild(make()); });
+      if (!right.firstChild) { const c = canvas(34, 44, 4, function (g) { GH.potted(g, 17, 42, GH.SET.ssunflower[4], 'rest', { small: 1, noShadow: 1 }); }); c.className = 'drawn'; right.appendChild(c); }
     }
-    [].forEach.call(shelf.querySelectorAll('.use'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.garden === mine)); });
+    [].forEach.call(book.querySelectorAll('.use'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.garden === mine)); });
   }
 
   const tiles = {}, shelves = [], bar = el('div', 'bar'), goods = el('div', 'goods'); stall.appendChild(bar); stall.appendChild(goods);
@@ -201,9 +225,15 @@
       v.canvas.getContext('2d').putImageData(v.g.img, 0, 0);
   }
   // Before Anki's own listener on the document, for which Escape closes the window.
-  window.addEventListener('keydown', function (e) { if (e.key === 'Escape' && (tool || place >= 0)) { tool = null; place = -1; said.textContent = ''; show(); e.preventDefault(); e.stopPropagation(); } }, true);
+  window.addEventListener('keydown', function (e) {
+    if (!shut.hidden) {
+      const go = { ArrowLeft: back, ArrowRight: on }[e.key]; if (e.key === 'Escape') closeBook(); else if (go && !go.disabled && !go.hidden) go.click(); else return;
+      e.preventDefault(); e.stopPropagation(); return;
+    }
+    if (e.key === 'Escape' && (tool || place >= 0)) { tool = null; place = -1; said.textContent = ''; show(); e.preventDefault(); e.stopPropagation(); }
+  }, true);
 
-  [frame, said, acts, styles, rest, head, shelf].forEach(function (e) { side.appendChild(e); });
-  root.appendChild(side); root.appendChild(stall); show();
+  [frame, said, acts, styles, rest, head].forEach(function (e) { side.appendChild(e); });
+  root.appendChild(side); root.appendChild(stall); root.appendChild(shut); show();
   window.Shop = { state: function () { return copy(); }, use: use, take: take };
 })();

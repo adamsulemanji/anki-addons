@@ -17,7 +17,7 @@ What a user would notice, newest first. Versions match `human_version` in the ad
 - Calmer settings: one line for each option, what is rarely needed behind "More options", and the page "Arrange flowers"
   shows one group at a time: plants, trees, decorations, pots or the house.
 - Each session grows your own garden or a random one: two buttons in the settings.
-- Saved gardens: up to eight, as small pictures on the page "Arrange flowers". A random garden that you like can be kept.
+- Saved gardens: up to eight, in a book that opens on the page "Arrange flowers". A random garden that you like can be kept.
 - The glasshouse comes in six colours, and "Lock" keeps a place as it is when "Surprise me" mixes the rest.
 - "Surprise me" and the random garden of a session have themes, such as a cottage, a Japanese or a moonlight garden.
   The button "Themes" shows all eight to choose from.

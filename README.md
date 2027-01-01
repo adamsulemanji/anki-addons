@@ -119,7 +119,7 @@ glasshouse itself comes in six colours. Everything is there from the start.
 
 "Surprise me" mixes a whole new garden, often with a theme: a Japanese garden, a desert, a kitchen garden, one by moonlight.
 "Themes" lets you choose which. "Lock" the places that it should leave alone, and press "Save this garden" when you
-like one: up to eight are kept, and a click on its picture brings a garden back.
+like one: a book keeps up to eight, and a click on its picture brings a garden back.
 
 <p align="center">
   <img src="docs/media/shop.png" width="640" alt="Arranging the flowers: the garden in full bloom, and beside it shelves of plants to choose from">

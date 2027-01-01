@@ -884,6 +884,9 @@ def shop():
     check("the usual garden comes back at one click", usual == {"spots": {}, "pots": {}, "decor": {}}
           and config()["spots"] == {} and config()["paint"] == "green", usual)
     dialog = yield from opened()
+    yield (dialog.shop, "document.querySelector('.opener').click()")
+    yield 600
+    shot(dialog, "book")
     back = yield (dialog.shop, press("document.querySelector('.keep .use').click()"))
     check("and the saved one at another", back["spots"] == wanted and back["paint"] == "rose", back)
     dialog.reject()
