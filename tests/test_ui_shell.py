@@ -1,6 +1,7 @@
 """shell.py: messages, settings, page HTML, refresh coalescing, the error log."""
 
 import json
+from pathlib import Path
 import re
 from random import Random
 import signal
@@ -95,7 +96,7 @@ def test_anything_else_is_ignored(text):
     ],
 )
 def test_settings_survive_whatever_was_typed(config, expected):
-    assert tuple(shell.read_settings(config)[0]) == (*expected, None, None, True)
+    assert tuple(shell.read_settings(config)[0]) == (*expected, None, None, True, True, "auto")
 
 
 JUNK = [
@@ -111,7 +112,8 @@ def test_a_bad_setting_spoils_only_itself_and_is_named(key, junk):
     settings, bad = shell.read_settings({**typed, key: junk})
     fine = {
         "animate": isinstance(junk, bool), "show_strip": isinstance(junk, bool),
-        "show_sill": isinstance(junk, bool), "hour": junk is None or junk is JUNK[3],
+        "show_sill": isinstance(junk, bool), "wilt": isinstance(junk, bool),
+        "season": False, "hour": junk is None or junk is JUNK[3],
     }.get(key, junk is None)
     assert bad == ([] if fine else [key])
     for other in set(typed) - {key}:
@@ -133,7 +135,8 @@ def test_a_config_is_written_as_it_is_read():
     settings = shell.Settings(False, True, 6.5, date(2026, 8, 17), None)
     config = shell.new_config({"hour": 3, "other": 1}, settings)
     assert config == {"animate": False, "show_strip": True, "hour": 6.5,
-                      "start": "2026-08-17", "end": None, "show_sill": True, "other": 1}
+                      "start": "2026-08-17", "end": None, "show_sill": True, "wilt": True,
+                      "season": "auto", "other": 1}
     assert shell.read_settings(json.loads(json.dumps(config))) == (settings, [])
     assert shell.new_config(None, shell.Settings())["start"] is None
 
@@ -478,3 +481,45 @@ def test_the_picture_in_the_settings_is_a_full_house_in_the_early_morning():
     assert shell.preview_state(False, 0) == {**picture, "animate": False, "hour": 0}
     assert "pointer-events:none" in shell.preview_head(picture, "#fff", "#000")
     assert shell.preview_html("pkg").count("<canvas") == 1
+
+
+# -- seasons and thirst -----------------------------------------------------
+
+
+@pytest.mark.parametrize("month, north", [
+    (1, "winter"), (2, "winter"), (3, "spring"), (5, "spring"), (6, "summer"),
+    (8, "summer"), (9, "autumn"), (11, "autumn"), (12, "winter"),
+])
+def test_the_calendar_has_a_season_and_the_south_the_other(month, north):
+    day, names = date(2026, month, 15), shell.SEASONS
+    assert shell.season_on(day) == north
+    assert shell.season_on(day, "auto-south") == names[(names.index(north) + 2) % 4]
+    assert shell.season_on(day, "summer") == "summer"
+
+
+def test_a_state_is_dressed_as_the_settings_say():
+    state = {"day": "2026-12-31", "thirst": 4.0}
+    assert shell.dressed(state, shell.Settings()) == {**state, "season": "winter"}
+    off = shell.dressed(state, shell.Settings(wilt=False, season="spring"))
+    assert off == {"day": "2026-12-31", "thirst": 0.0, "season": "spring"}
+
+
+def test_python_and_the_art_agree_on_daylight_and_thirst():
+    from anki_garden import state
+
+    art = (Path(shell.__file__).parent / "web" / "gh-art.js").read_text(encoding="utf-8")
+    sun = re.search(r"const SUN = \{(.*)\};", art).group(1)
+    found = {
+        name: tuple(float(n) for n in hours.split(","))
+        for name, hours in re.findall(r"(\w+): \[([^\]]*)\]", sun)
+    }
+    assert found == shell.SUN
+    assert float(re.search(r"const QUENCH = (\d+)", art).group(1)) == state.THIRST_QUENCH
+    assert float(re.search(r"AILING = .*most: (\d+)", art).group(1)) == state.THIRST_MOST
+
+
+@pytest.mark.parametrize("season", shell.SEASONS)
+def test_every_hour_has_one_light_and_the_picture_is_early(season):
+    for half in range(49):
+        shell.light_name(half / 2, season)
+    assert shell.light_name(shell.preview_state(True, None, season)["hour"], season) == "early morning"

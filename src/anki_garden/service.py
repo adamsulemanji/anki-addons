@@ -43,7 +43,9 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 from .collect import DAY_SECS, build_snapshot, day_date
-from .state import DayState, Snapshot, compute, is_overcast, is_raining
+from .state import (
+    DayState, Snapshot, compute, is_overcast, is_raining, thirst_before,
+)
 from .store import GardenFile, GardenStore, iso_date, number
 from .term import Term, follow, resolve, standard, usable_end
 
@@ -340,6 +342,21 @@ class GardenService:
             "week": term.week(snapshot.today),
             "term": [garden.term_start, garden.term_end],
         }
+        corrected = _corrected(journal, states[:-1])
+        old = next((r for r in journal if r["date"] == today), {})
+        # Answering takes the oldest cards away, and what they showed with them.
+        record["waited"] = max(
+            snapshot.days[-1].waiting_days, int(number(old.get("waited")))
+        )
+        record["thirst"] = thirst_before(
+            {
+                **_thirst_lines([*journal, *corrected, record]),
+                # Days that only the phone saw have no line, but have answers.
+                **{s.date: (s.due, s.care, 0) for s in states[:-1] if s.done > 0},
+            },
+            snapshot.today,
+            iso_date(garden.epoch) or snapshot.epoch,
+        )
 
         if state.watered > garden.shown + _EPS:
             garden.event = {
@@ -349,7 +366,7 @@ class GardenService:
             }
         records = []
         if not before_epoch and iso_date(today):  # not a clock at 1970
-            records = _corrected(journal, states[:-1]) + [record]
+            records = corrected + [record]
         self._save(garden, records)
         return self._view(garden, record, animate, hour, snapshot.today)
 
@@ -396,8 +413,10 @@ class GardenService:
         watered = _care(record) if measured else 0.0
         if measured:
             rain, overcast = bool(record.get("rain")), bool(record.get("overcast"))
+            thirst = number(record.get("thirst"))
         else:
             rain, overcast = self._weather_ahead(record, today)
+            thirst = self._thirst_ahead(garden, record, today)
         return {
             "v": CONTRACT_VERSION,
             "day": today.isoformat(),
@@ -405,6 +424,7 @@ class GardenService:
             "watered": watered,
             "rain": rain,
             "overcast": overcast,
+            "thirst": thirst,
             "event": garden.event if same_day else None,
             "seen": {
                 "watered": garden.seen_watered if same_day else 0.0,
@@ -413,6 +433,18 @@ class GardenService:
             "animate": bool(animate),
             "hour": hour,
         }
+
+    def _thirst_ahead(self, garden: GardenFile, record: dict, today: _date) -> float:
+        """The same for thirst."""
+        epoch, day = iso_date(garden.epoch), iso_date(record.get("date"))
+        if epoch is None or day is None or day >= today:
+            return 0.0
+        try:
+            lines = _thirst_lines(self._read_journal())
+        except OSError:
+            return 0.0
+        left_some = number(record.get("K")) > 0 or _left(record) > 0
+        return thirst_before(lines, today, epoch, left_some)
 
     def _weather_ahead(self, record: dict, today: _date) -> Tuple[bool, bool]:
         """Rain and overcast on a new day nobody has measured yet, from the last
@@ -461,6 +493,15 @@ def _corrected(journal: Sequence[dict], states: Sequence[DayState]) -> List[dict
         ):
             out.append({"overcast": False, **old, **{k: new[k] for k in ("done", "c", "G", "streak")}})
     return out
+
+
+def _thirst_lines(records: Sequence[dict]) -> Dict[_date, Tuple[float, float, int]]:
+    """Journal lines, as ``thirst_before`` reads them."""
+    days = ((iso_date(r.get("date")), r) for r in records)
+    return {
+        day: (number(r.get("due")), _care(r), int(number(r.get("waited"))))
+        for day, r in days if day
+    }
 
 
 def _care(record: dict) -> float:

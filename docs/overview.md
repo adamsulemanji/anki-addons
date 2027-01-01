@@ -177,6 +177,12 @@ Two views: the **strip** on the deck screen and the **garden window** one click 
   centred above the deck list. Always visible. Clicking it opens the garden window.
 - **The garden window.** The inside of the glasshouse, 320×180 art pixels at the largest
   whole-number scale that fits (4× on a 1280×720 window). Also opens from Tools → Garden.
+- **Thirst.** `thirst` in the state is how dry the garden was when today began, 0 to 10, in missed
+  days (`state.thirst_before`, from the journal). The art takes 3 × `watered` off it
+  (`GH.thirstLeft`), so plants get up while the day is being done. A day nobody saw counts as missed
+  if a card was waiting since then when Anki was next opened; each line keeps that as `waited`.
+- **Season.** `season` in the state is one of the four names. `GH.SUN` and `shell.SUN` hold the hours
+  of light for each, and a test keeps them equal.
 - **The windowsill.** A shelf with up to nine small pots, 264×46 art pixels at 1×, half the strip's size, between the card
   and the answer buttons. It is a web view of its own, so a card's style and scripts cannot reach
   it, nor it the card. It comes with the first card, stays on the deck's page after the last one,
@@ -320,6 +326,8 @@ way cannot bring back the start date from before a new garden.
 | `animate` | `true` | motion (§6) |
 | `show_strip` | `true` | the glasshouse above the deck list |
 | `show_sill` | `true` | the windowsill under the cards |
+| `wilt` | `true` | plants wilt after missed days; off sends the page a thirst of 0 |
+| `season` | `"auto"` | the calendar's, `"auto-south"`, or one of the four |
 | `hour` | `null` | 0–24 holds the light at that hour (screenshots) |
 | `start`, `end` | `null` | `"YYYY-MM-DD"`, or `null` for "choose for me" (§2) |
 

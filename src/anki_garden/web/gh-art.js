@@ -829,6 +829,36 @@
   SET.speony = [SEED_S, SP1, frames(PEONY_SMALL), frames(PEONY_SMALL), frames(PEONY_SMALL)];
   const FADE = { e: C.glass2, d: C.glass1, t: C.lav3, s: C.lav2, r: C.rose2, y: C.ochre };
   const wiltSpr = function (g) { return spr(g, FADE); };
+  /* ================= a plant that has gone without =================
+   * Missed days add up to a thirst (state.py), and a day of study takes QUENCH of it away again, from the first answer on. One
+   * missed day shows nothing but a grey sky. Then plants wilt, from the far end of the watering order, and in the end they
+   * wither: brown and sunk. They are never gone: the same plant gets up again, and the last one standing only wilts. */
+  const QUENCH = 3, AILING = { from: 1, most: 10 };
+  const thirstLeft = function (thirst, watered) { return Math.max(0, (thirst || 0) - QUENCH * (watered > 0 ? watered : 0)); };
+  /** How many of n plants are poorly: { ill: wilted or worse, dead: withered }. */
+  function ailing(n, thirst) {
+    const x = Math.max(0, Math.min(1, (thirst - AILING.from) / (AILING.most - AILING.from)));
+    return { ill: Math.min(n, x > 0 ? Math.max(thirst >= 2 ? 1 : 0, Math.round(n * Math.min(1, x * 1.8))) : 0), dead: Math.min(Math.max(0, n - 1), Math.round(n * Math.max(0, (x - 0.25) / 0.75))) };
+  }
+  /** 0 well, 1 wilted, 2 withered: the plant at place `ord` of n in the watering order. */
+  function healthOf(ord, n, thirst) { if (!(thirst > AILING.from)) return 0; const a = ailing(n, thirst), k = n - 1 - ord; return k < a.dead ? 2 : k < a.ill ? 1 : 0; }
+  const fadeMap = function (text) { const m = new Map(); text.split(' ').forEach(function (p) { const q = p.split('>'); m.set(PX.u32(C[q[0]]), PX.u32(C[q[1]])); }); return m; };
+  const AILS = [null,
+    fadeMap('leaf5>butter leaf4>ochre leaf3>leaf4 leaf2>leaf3 leaf1>leaf2 rose4>lav3 rose3>rose2 rose2>rose1 lav3>lav2 lav2>lav1 lav1>plum poppy>terra2 butter>ochre paper>cream cream>terra4'),
+    fadeMap('leaf5>wood3 leaf4>wood3 leaf3>wood2 leaf2>wood1 leaf1>wood1 rose4>terra3 rose3>terra2 rose2>terra1 rose1>terra1 plum>dark lav3>wood3 lav2>wood2 lav1>wood1 poppy>terra1 butter>wood2 ochre>wood2 paper>terra4 cream>wood3 gold>wood3')];
+  const ailed = [null, new WeakMap(), new WeakMap()];
+  /** A sprite in poor health. sink: a withered one that stands loses a few rows of stem, and its head comes down. */
+  function ail(sp, k, sink) {
+    if (!k || !sp) return sp;
+    let o = ailed[k].get(sp); if (o) return o;
+    const m = AILS[k]; let data = sp.data.map(function (v) { const c = m.get(v); return c === undefined ? v : c; });
+    if (k === 2 && sink && sp.h > 14) {
+      const out = new data.constructor(data.length), gone = [0.5, 0.62, 0.74, 0.86].map(function (p) { return Math.round(sp.h * p); }); let to = sp.h - 1;
+      for (let y = sp.h - 1; y >= 0; y--) { if (gone.indexOf(y) >= 0) continue; out.set(data.subarray(y * sp.w, (y + 1) * sp.w), to * sp.w); to--; }
+      data = out;
+    }
+    o = { w: sp.w, h: sp.h, data: data }; ailed[k].set(sp, o); return o;
+  }
   const SPARK = [grid('...\n.W.\n...'), grid('.W.\nWyW\n.W.'), grid('..W..\n.....\nW.y.W\n.....\n..W..'), grid('W...W\n.....\n.....\n.....\nW...W')].map(function (x) { return spr(x); });
   /* ---- thirsty poses for the bench row: heads nod and drop, leaves splay over the rim ---- */
   const DLEAF_S = grid(`
@@ -1613,7 +1643,46 @@
   const ROSY = {}; ROSY[C.glass4] = C.rose4; ROSY[C.glass3] = C.lav3; ROSY[C.glass2] = C.glass3; // early morning: a pink sky, the far garden still lavender, mist close by
   const MIDLIGHT = {}; MIDLIGHT[C.glass3] = C.terra4; MIDLIGHT[C.glass2] = C.terra3; MIDLIGHT[C.glass1] = C.wood3; // late afternoon: peach, never the cream and gold of caught up
   const RAIN = {}; RAIN[C.glass4] = C.glass3; RAIN[C.glass3] = C.glass2; RAIN[C.glass2] = C.glass1; RAIN[C.paper] = C.glass4;
-  function garden(g, w, h) { // the soft garden beyond the glass
+  /* ================= the season outside =================
+   * Painted into the garden beyond the glass: [far trees, near trees, the light on their tops, specks in them]. By day only. After
+   * dark the trees are shapes, and only their tone changes: NEARDARK. Without a season it is the plain mist garden. */
+  const SEASONS = {
+    spring: { far: 'glass3', near: 'glass2', top: 'rose4', speck: 'paper', much: 0.5 },
+    summer: { far: 'glass2', near: 'leaf5', top: 'butter', speck: 'glass2', much: 0.1 },
+    autumn: { far: 'terra4', near: 'terra3', top: 'ochre', speck: 'butter', much: 0.5 },
+    winter: { far: 'lav3', near: 'paper', top: 'glass4', speck: 'glass3', much: 0.2 },
+  };
+  const NEARDARK = { autumn: { 5: 'terra1', 6: 'wood1' }, winter: { 5: 'lav2', 6: 'lav1' } };
+  function seasoned(g, w, h, name) {
+    const s = SEASONS[name]; if (!s) return;
+    const near = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = g.get(x, y); near[y * w + x] = c === C.glass2 ? 2 : c === C.glass3 ? 1 : 0; }
+    for (let x = 0; x < w; x++) {
+      let top = h; for (let y = 0; y < h; y++) if (near[y * w + x] === 2) { top = y; break; }
+      for (let y = 0; y < h; y++) {
+        const k = near[y * w + x]; if (!k) continue;
+        if (k === 1) { g.px(x, y, C[s.far]); continue; }
+        const d = y - top, clump = PX.hash(x >> 1, y >> 1, 31); // clumps of 2 x 2, thinning out downwards
+        g.px(x, y, d < 9 && clump < s.much * (1 - d / 12) ? C[d < 4 && clump < s.much / 3 ? s.speck : s.top] : C[s.near]);
+      }
+    }
+    if (name === 'winter') for (let n = 0; n < w / 22; n++) { // bare trees against the snow
+      const x = Math.round(8 + n * 22 + PX.hash(n, 3) * 9), y = Math.round(h * (0.5 + PX.hash(n, 4) * 0.08)), e = Math.round(h * 0.86);
+      g.vline(x, y, e - y, C.lav2);
+      [[-5, 2, 9], [5, 4, 12], [-4, 10, 15], [4, 13, 18]].forEach(function (b) { g.line(x + b[0], y + b[1] - 3, x, y + b[2], C.lav2); });
+    }
+  }
+  /** Where the flakes are: one of two sizes, drifting a pixel to and fro. fall: how high the sky is. */
+  function flakes(f, w, fall, n, put) {
+    for (let i = 0; i < n; i++) {
+      const sp = 2 + (i & 1), y = (Math.floor(PX.hash(i, 5) * fall) + Math.floor(f / sp)) % fall, x = Math.floor((i + PX.hash(i, 3)) * w / n) + [0, 1, 1, 0][((y >> 2) + i) & 3];
+      put(x, y, i % 3 === 0);
+    }
+  }
+  function garden(g, w, h, season) { // the soft garden beyond the glass
+    mistGarden(g, w, h); if (season) seasoned(g, w, h, season);
+  }
+  function mistGarden(g, w, h) {
     g.rect(0, 0, w, h, C.glass4);
     g.gradient(0, 0, w, Math.round(h * 0.5), [C.glass4, C.glass4], 0);
     [[-6, 62, 30], [30, 50, 18], [58, 66, 22], [92, 74, 20], [128, 78, 22], [160, 70, 18], [188, 58, 22], [222, 48, 24], [262, 58, 26], [292, 60, 24], [330, 66, 26]].forEach(function (b) {
@@ -1625,7 +1694,7 @@
   }
   /** A light shaft: everything inside it steps one tone up, with a dithered pixel or two at each edge. */
   function shaft(g, x, wd, y0, y1) {
-    const up = {}; up[C.glass2] = C.glass3; up[C.glass3] = C.glass4;
+    const up = {}; up[C.glass2] = C.glass3; up[C.glass3] = C.glass4; up[C.lav3] = C.glass4;
     for (let y = y0; y < y1; y++) for (let k = 0; k < wd; k++) {
       const xx = x + ((y * 3) >> 2) + k, edge = Math.min(k, wd - 1 - k);
       if (edge < 3 && ((xx + y) & 1) === 0) continue;
@@ -1644,10 +1713,10 @@
   }
   function bracket(g, x, y) { g.vline(x, y, 9, C.wood1); g.vline(x + 1, y, 7, C.wood2); g.line(x + 2, y + 5, x + 6, y, C.wood1); }
   const RAIL_Y = -7;
-  function bake(light) {
+  function bake(light, season) {
     const g = new PX.Surface(W, H);
     g.push(0, OY); g.rect(0, -OY, W, OY, C.glass4);
-    garden(g, W, 118);
+    garden(g, W, 118, season); const beyond = season ? g.d.slice() : null;
     if (light !== 3 && light < 5) { shaft(g, -34, 24, 0, 118); shaft(g, 54, 30, 0, 118); shaft(g, 146, 20, 0, 118); shaft(g, 232, 22, 0, 118); }
     // glazing: thin bars, two posts, a transom with fanlights
     [20, 41, 99, 137, 175, 236, 258, 302].forEach(function (x) { bar(g, x, -OY, 116, 3); });
@@ -1658,7 +1727,9 @@
     // the iron rail everything hangs from
     g.hline(0, RAIL_Y, W, C.wood1); g.hline(0, RAIL_Y + 1, W, C.dark);
     [62, 215, 284].forEach(function (x) { g.vline(x, RAIL_Y - 2, 6, C.dark); g.px(x - 1, RAIL_Y + 3, C.dark); g.px(x + 1, RAIL_Y - 2, C.dark); });
+    if (season === 'winter') for (let x = 0; x < W; x++) { const n = Math.round(2.5 + 1.8 * Math.sin(x / 9) + 1.2 * Math.sin(x / 3.7)); g.vline(x, 113 - n, n, C.paper); if (x % 3 === 0) g.px(x, 30, C.paper); } // drifts against the glass
     g.rect(0, 113, W, 3, C.paper); g.hline(0, 116, W, C.glass1);
+    if (beyond) { g.open = new Uint8Array(W * H); for (let i = 0; i < beyond.length; i++) g.open[i] = beyond[i] === g.d[i] ? 1 : 0; }
     if (light && light < 5) g.remap(0, -OY, W, H, [null, MIDLIGHT, GOLDEN, RAIN, ROSY][light]);
     // knee wall
     const E = 286; // the bench stops here; the floor carries on
@@ -1676,14 +1747,18 @@
     for (let x = 30; x < E - 17; x += 61) g.hline(x, 135, 17, C.wood1);
     [22, 275].forEach(function (x) { g.rect(x, 139, 6, 29, C.wood2); g.vline(x, 139, 29, C.wood3); g.vline(x + 5, 139, 29, C.dark); });
     g.rect(0, 163, E - 4, 2, C.wood3); g.rect(0, 165, E - 4, 2, C.wood2); g.hline(0, 167, E - 4, C.dark); g.vline(E - 4, 163, 5, C.dark); g.rect(E - 3, 143, 3, 25, C.dark);
+    const panes = g.open ? g.d.slice() : null;
     // side shelves
     [[0, 58], [218, 62]].forEach(function (s) { [SH1, SH2].forEach(function (y) { plank(g, s[0], y, s[1], 4); }); });
     [[6, SH1], [48, SH1], [6, SH2], [48, SH2], [224, SH1], [268, SH1], [224, SH2], [268, SH2]].forEach(function (b) { bracket(g, b[0], b[1] + 4); });
     if (light === 2) { const m = {}; m[C.wood3] = C.gold; m[C.terra4] = C.cream; m[C.glass2] = C.terra4; m[C.glass1] = C.wood3; g.remap(0, 117, W, H, m); }
+    if (panes) for (let i = 0; i < panes.length; i++) if (panes[i] !== g.d[i] || i >= W * (OY + 112)) g.open[i] = 0;
     g.pop();
     return g;
   }
-  const BG = [bake(0), bake(1), bake(2), bake(3), bake(4)];
+  const BG = [bake(0), bake(1), bake(2), bake(3), bake(4)], BGS = {};
+  /** The day house in a season, made the first time it is seen. */
+  const houseIn = function (light, season) { if (!SEASONS[season]) return BG[light]; const k = season + light; return BGS[k] || (BGS[k] = bake(light, season)); };
   // The rain day's glass, over the overcast one: another step down, so white rain shows on it. The nearest trees go to lavender, past the end of the glass ramp.
   const WETTER = {}; WETTER[C.glass3] = C.glass2; WETTER[C.glass2] = C.glass1; WETTER[C.glass1] = C.lav2;
   const RAINING = {}; Object.keys(RAIN).forEach(function (k) { RAINING[k] = WETTER[RAIN[k]] || RAIN[k]; }); RAINING[C.glass1] = C.lav2; // both at once, from the day's colours
@@ -1693,27 +1768,30 @@
       const v = Math.max(0, y - q[1]), u = x - q[0]; if (u * u + v * v * 2 < q[2] * q[2] && g.get(x, y) === C.glass2) g.px(x, y, C.glass1);
     } });
   }
-  let rainBG = null;
+  const rainBGs = {};
   /** The rain day's house: the overcast one with the cloud come down and drops standing on the glass. Made the first time it rains. */
-  function rainHouse() {
-    if (rainBG) return rainBG;
-    const g = new PX.Surface(W, H); g.d.set(BG[3].d); g.push(0, OY); g.remap(0, -OY, W, OY + 117, WETTER);
+  function rainHouse(season) {
+    const key = season || '', from = houseIn(3, season); if (rainBGs[key]) return rainBGs[key];
+    const g = new PX.Surface(W, H); g.d.set(from.d); g.open = from.open; g.push(0, OY); g.remap(0, -OY, W, OY + 117, WETTER);
     cloud(g, [[4, 27, 24], [40, 34, 22], [76, 28, 24], [112, 36, 24], [150, 29, 24], [186, 35, 22], [222, 28, 24], [258, 36, 24], [298, 29, 28]]);
     const glass = [C.glass2, C.glass1, C.lav2];
     for (let n = 0; n < 70; n++) {
       const x = Math.floor(PX.hash(n, 21) * W), y = Math.floor(PX.hash(n, 22) * 110);
       if (glass.indexOf(g.get(x, y)) >= 0 && glass.indexOf(g.get(x, y + 1)) >= 0) { g.px(x, y, C.paper); g.px(x, y + 1, C.lav1); }
     }
-    g.pop(); return (rainBG = g);
+    g.pop(); return (rainBGs[key] = g);
   }
 
   /* ================= which light it is ================= */
   const LIGHT = { DAY: 0, WARM: 1, GOLD: 2, RAINDAY: 3, EARLY: 4, EVENING: 5, NIGHT: 6 };
-  /** The light at a local hour (0..24, fractions welcome). Caught up is gold, whatever the hour. */
-  function lightFor(hour, caughtUp) {
+  /** When early, day, warm, evening and night begin. shell.py has the same hours, for the settings. */
+  const SUN = { spring: [5, 8, 17, 19, 21], summer: [4, 6.5, 18.5, 20.5, 22], autumn: [5, 8, 17, 19, 21], winter: [6.5, 9, 15.5, 17, 18.5] };
+  /** The light at a local hour (0..24, fractions welcome). Caught up is gold, whatever the hour. Without a season, spring's hours. */
+  function lightFor(hour, caughtUp, season) {
     if (caughtUp) return LIGHT.GOLD;
     const h = typeof hour === 'number' && isFinite(hour) ? ((hour % 24) + 24) % 24 : 12;
-    return h < 5 ? LIGHT.NIGHT : h < 8 ? LIGHT.EARLY : h < 17 ? LIGHT.DAY : h < 19 ? LIGHT.WARM : h < 21 ? LIGHT.EVENING : LIGHT.NIGHT;
+    const s = SUN[season] || SUN.spring;
+    return h < s[0] ? LIGHT.NIGHT : h < s[1] ? LIGHT.EARLY : h < s[2] ? LIGHT.DAY : h < s[3] ? LIGHT.WARM : h < s[4] ? LIGHT.EVENING : LIGHT.NIGHT;
   }
   /* The turn to gold passes through in-between lights, never a daytime one after dark: [light, ticks].
    * 7 (the lamps coming up) and 8 (nearly gold) exist only for this; lightFor never returns them. */
@@ -1796,9 +1874,9 @@
   const MAPS = {}; [5, 6, 7, 8].forEach(function (l) { MAPS[l] = THINGS[l].map(asMap); });
   const heldCache = {};
   /** The house painted for a held light, and what the last pass needs to finish a frame. Rain hides the moon and the stars. */
-  function heldFor(light, wet) {
-    const name = light + (wet ? 'r' : ''); if (heldCache[name]) return heldCache[name];
-    const day = bake(5), pic = new PX.Surface(W, H), key = new Uint32Array(W * H), zone = new Uint8Array(W * H), open = new Uint8Array(W * H), G = GLASS[light], T = THINGS[light], night = light === 6;
+  function heldFor(light, wet, season) {
+    const nd = (NEARDARK[season] || {})[light], name = light + (wet ? 'r' : '') + (nd ? season : ''); if (heldCache[name]) return heldCache[name];
+    const day = bake(5), pic = new PX.Surface(W, H), key = new Uint32Array(W * H), zone = new Uint8Array(W * H), open = new Uint8Array(W * H), G = nd ? GLASS[light].map(function (r) { return [r[0], r[1], nd, r[3], r[4]]; }) : GLASS[light], T = THINGS[light], night = light === 6;
     const kind = {}, tree = []; kind[C.glass4] = 0; kind[C.glass3] = 1; kind[C.glass2] = 2; kind[C.paper] = 3; kind[C.glass1] = 4;
     day.push(0, OY); pic.push(0, OY);
     for (let y = -OY; y < H - OY; y++) for (let x = 0; x < W; x++) {
@@ -1810,7 +1888,7 @@
       const nook = night && y > SH2 && y < SH2 + 16 && (x < 59 || x > 217 && x < 282); if (nook && k === 1) k = 2; // under a low shelf only the near trees show: slivers of the far ones read as dirt
       const under = y > 132 && y < 163, lx = x + 0.5 - LAMP.x, ly = y + 0.5 - LAMP.y, l = Math.sqrt(lx * lx + ly * ly);
       let out = k !== undefined ? C[G[k > 2 ? barZone(x) : z][k]] : T[under && z === 0 && night ? 1 : z][c] || c; // the bench keeps the lamp off the wall under it
-      if (night && !nook && k === 2 && y > 30 && kind[day.get(x, y - 1)] < 2) out = C.leaf2; // moonlight along the top of the near trees, or the two rows merge
+      if (night && !nook && k === 2 && y > 30 && kind[day.get(x, y - 1)] < 2) out = season === 'winter' ? C.lav3 : C.leaf2; // moonlight along the top of the near trees, or the two rows merge
       if (night && under && c === C.dark && y > 144) out = C.plum; // the slats of the knee wall
       if (night && k < 3) { // the lamp's own glow on the pane, the moon and a few stars
         const mx = x + 0.5 - MOON.x, my = y + 0.5 - MOON.y, m = Math.sqrt(mx * mx + my * my);
@@ -1835,6 +1913,7 @@
   const STREAK = { 2: ['paper', 'cream'], 3: ['paper', 'glass4'], 5: ['paper', 'lav2'], 6: ['lav3', 'lav2'], 7: ['paper', 'cream'], 8: ['paper', 'cream'] }; // foot of a streak, then its tail
   const FALLS = 100, FALL = 8;
   /** Rain beyond the glass: long leaning streaks, one to a column so a still frame shows them everywhere. at(x, y) says where the open glass is. */
+  function snow(g, f, at, c) { flakes(f, W, 124, 190, function (x, y, big) { y -= OY; [[0, 0], [1, 0], [0, 1], [1, 1]].slice(0, big ? 4 : 1).forEach(function (q) { if (at(x + q[0], y + q[1])) g.px(x + q[0], y + q[1], c); }); }); }
   function streaks(g, f, light, at) {
     const c = STREAK[light], foot = C[c[0]], tail = C[c[1]];
     for (let i = 0; i < FALLS; i++) {
@@ -1843,11 +1922,12 @@
     }
   }
   /** The last pass of a held light: house from its own picture, things down their ramps. */
-  function settleDark(g, h, light, rainF) {
+  function settleDark(g, h, light, rainF, season) {
     const d = g.d;
     if (rainF !== null) { // the plants are in, so the tag says which glass is still open. 253 marks a pixel that is finished
       const wet = new PX.Surface(W, H), n = PX.u32(C.paper) >>> 24; wet.push(0, OY);
-      streaks(wet, rainF, light, function (x, y) { const i = (y + OY) * W + x; return y + OY < H && h.open[i] && d[i] >>> 24 === 254; });
+      const at = function (x, y) { const i = (y + OY) * W + x; return x >= 0 && x < W && y + OY >= 0 && y + OY < H && h.open[i] && d[i] >>> 24 === 254; };
+      if (season === 'winter') snow(wet, rainF, at, light === 6 ? C.lav3 : C.paper); else streaks(wet, rainF, light, at);
       for (let i = 0; i < d.length; i++) if (wet.d[i] >>> 24 === n) d[i] = (wet.d[i] & 0xfdffffff) >>> 0;
     }
     for (let i = 0; i < d.length; i++) {
@@ -2107,7 +2187,11 @@
       g.spr(S.fly[(a[1] === b[1] ? (t >> 3) : (t >> 1)) & 1], x, y);
     }
   }
-  function rain(g, f) { // the rain day: only where there is open glass
+  function rain(g, f, season, open) { // the rain day: only where there is open glass
+    if (open) {
+      const at = function (x, y) { return x >= 0 && x < W && y >= -OY && open[(y + OY) * W + x]; };
+      if (season === 'winter') snow(g, f, at, C.paper); else streaks(g, f, 3, at); return;
+    }
     streaks(g, f, 3, function (x, y) { if (y >= 112) return false; const c = g.get(x, y); return c === C.glass2 || c === C.glass1 || c === C.lav2; });
   }
   function canAt(g, x, y, k) { g.spr(S.can[k || 0], x - 4, y - 6 - 16); }
@@ -2184,12 +2268,12 @@
       if (!still && (q.settleStart === null || f < q.settleStart)) N.level = ev.from;
       else if (!still && f < q.settleEnd) { N.ev = settlePlan(o.week, sceneWet(o.week, ev.from), sceneWet(o.week, ev.to), ev.to >= 1 && !(ev.from >= 1) ? 1 : 0); N.et = f - q.settleStart; N.level = ev.from; }
     }
-    N.list = planted(N.week); N.wet = N.ev ? N.ev.a : sceneWet(N.week, N.level);
+    N.thirst = thirstLeft(o.thirst, N.level); N.list = planted(N.week); N.wet = N.ev ? N.ev.a : sceneWet(N.week, N.level);
     return N;
   }
   /** What the options add up to: { light, wet: rain or not }. An explicit light wins over the hour. With N, the light of that tick. */
   function lightOf(o, N) {
-    const level = N ? N.level : o.watered; let light = given(o.light) ? o.light : given(o.hour) || given(level) ? lightFor(o.hour, level >= 1) : 0; const wet = !!o.rain || light === 3;
+    const level = N ? N.level : o.watered; let light = given(o.light) ? o.light : given(o.hour) || given(level) ? lightFor(o.hour, level >= 1, o.season) : 0; const wet = !!o.rain || light === 3;
     if (N && N.ev && N.ev.gold && N.et >= N.ev.turn && !given(o.light)) light = turnToGold(light, N.et - N.ev.turn);
     // overcast: yesterday was missed and today is not half watered. The grey glass of a rain day with no rain; after dark it shows nothing.
     return { light: (wet || o.overcast) && dayish(light) ? 3 : light, wet: wet };
@@ -2203,7 +2287,12 @@
     const s = SLOTS[i], k = CONT[s[4]], hang = !!(k && k.hang), rest = o.still && !o.loop; let st = stAt(i, N.week), g = N.gr && N.gr.by[i], u = g ? N.gt - g.t : 0;
     if (g && (u < 0 || !g.quick && u < 3)) st = g.old;
     if (st < 0) return null;
-    const n = N.list.indexOf(i), T = N.ev, w = T && T.land[i] !== undefined ? N.et - T.land[i] : null; let wet = n < N.wet, set = setOf(i, st), soil = 'moist', frame = null, d = null, dx = 0, dy = 0;
+    const n = N.list.indexOf(i), T = N.ev, bad = n < 0 || st < 1 ? 0 : healthOf(n, N.list.length, N.thirst);
+    if (bad) { // it hangs its head, watered or not, until there has been enough study to get it up
+      const own = setOf(i, st), sp = ail(own.dry || own.slack || own.rest, bad, !hang);
+      return { set: { rest: sp, dry: sp }, frame: 'dry', soil: n < N.wet || T && T.land[i] !== undefined && N.et >= T.land[i] ? 'wet' : 'dry', d: hang ? STILL : null, dx: 0, dy: 0, bad: bad };
+    }
+    const w = T && T.land[i] !== undefined ? N.et - T.land[i] : null; let wet = n < N.wet, set = setOf(i, st), soil = 'moist', frame = null, d = null, dx = 0, dy = 0;
     if (w !== null) { wet = w >= WAKEN; if (w < 0) wet = false; else if (w < WAKEN) { frame = PX.seq(w, (hang ? WAKEH : WAKE).concat([['rest', 9]]), false); if (!set[frame]) frame = frame === 'rise' ? 'slack' : 'rest'; soil = 'wet'; } if (hang && w >= 0 && w < 36) d = PUSH[w >> 2]; }
     if (!frame) { if (!wet) { soil = 'dry'; frame = 'dry'; } else frame = rest || held || w !== null && w < 24 ? 'rest' : idleFrame(set, i, f, o.idle || SLOW); }
     if (g && !g.quick && u >= 3 && u < 13) {
@@ -2229,7 +2318,10 @@
   function lifeAt(f, o, N, light) {
     const life = o.life && !(o.still) && window.GH.life; if (!life) return null;
     if (o.water) return life.ambient(f, anchors(o.week), { mode: 'garden', light: light });
-    const at = function (week, level) { return anchors(week, given(level) || o.event ? sceneWet(week, level) : undefined); }, opt = { mode: 'garden', light: light };
+    const at = function (week, level) { // nobody visits a plant that is poorly
+      const n = planted(week).length, well = n - ailing(n, thirstLeft(o.thirst, level)).ill, wet = given(level) || o.event ? sceneWet(week, level) : undefined;
+      return anchors(week, well < n ? Math.min(well, wet === undefined ? n : wet) : wet);
+    }, opt = { mode: 'garden', light: light };
     if (!(f >= N.S && f < N.E + SCENE_TAIL)) return life.ambient(f, at(N.week, N.level), opt);
     opt.window = { start: N.S, end: N.E, before: at(N.was, N.from), light: lightOf(o, { level: N.from }).light };
     return life.ambient(f, at(N.props === undefined ? N.week : N.props, o.event ? o.event.to : o.watered), opt);
@@ -2273,13 +2365,14 @@
    *   loop, idle, water, behind, bare: for the scripted scenes below */
   function scene(g, f, o) {
     if (o.still && !o.loop) f = 0;
-    const N = nowOf(f, o), wk = N.props === undefined ? N.week : N.props, lit = lightOf(o, N), light = lit.light, held5 = light > 4 ? heldFor(light, lit.wet) : null;
-    g.d.set(held5 ? held5.key : light === 3 && lit.wet ? rainHouse().d : BG[light].d);
+    const N = nowOf(f, o), wk = N.props === undefined ? N.week : N.props, lit = lightOf(o, N), light = lit.light, held5 = light > 4 ? heldFor(light, lit.wet, o.season) : null, house = held5 ? null : light === 3 && lit.wet ? rainHouse(o.season) : houseIn(light, o.season);
+    g.d.set(held5 ? held5.key : house.d);
     g.push(0, OY);
     // the shaft creeps 1px at a time and back
     const creep = creepAt(f, o);
-    if (light === 3 && lit.wet) rain(g, f);
-    if (light === 2 && lit.wet) streaks(g, f, 2, function (x, y) { const c = g.get(x, y); return c === C.gold || c === C.terra4 || c === C.wood3; });
+    if (light === 3 && lit.wet) rain(g, f, o.season, house.open);
+    if (light === 2 && lit.wet && o.season === 'winter') snow(g, f, function (x, y) { return x >= 0 && x < W && y >= -OY && house.open[(y + OY) * W + x]; }, C.paper);
+    else if (light === 2 && lit.wet) streaks(g, f, 2, function (x, y) { const c = g.get(x, y); return c === C.gold || c === C.terra4 || c === C.wood3; });
     if (light < 2 || light === 4) for (let y = 32; y < 112; y++) { // only the shaft's leading edge moves
       const x = 84 + ((y * 3) >> 2);
       for (let k = -3; k < creep; k++) { const c = g.get(x + k, y), up = light === 4 ? (c === C.glass3 ? C.lav3 : c === C.lav3 ? C.rose4 : null) : c === C.glass3 ? C.glass4 : c === C.glass2 ? C.glass3 : null; if (up) g.px(x + k, y, up); } // one tone up the hour's own ramp
@@ -2328,7 +2421,7 @@
     if (N.gr) sparkles(g, N, light);
     if (N.ev) drawSettle(g, N.ev, N.et, o.week);
     if (light === 2) { const m = {}; m[C.leaf5] = C.gold; g.remap(0, -OY, W, H, m); }
-    if (held5) settleDark(g, held5, light, lit.wet ? f : null);
+    if (held5) settleDark(g, held5, light, lit.wet ? f : null, o.season);
     g.pop();
   }
   /** False only when scene(f + 1) is the same picture as scene(f). Compares what each tick is made of, so it may say true for two equal pictures. */
@@ -2680,7 +2773,7 @@
   };
   const SIZE = { w: W, h: H };
   /* Everything above, exported for the strip, the life layer and the mockup page. Add names; never rename or remove one. */
-  window.GH = { C: C, L: L, DRY: DRY, WET: WET, grid: grid, DARKER: DARKER, compose: compose, spr: spr, bend: bend, POT: POT, LFB: LFB, PNA: PNA, PNB: PNB, PNC: PNC, PNO1: PNO1, PNO2: PNO2, PNW: PNW, PNL: PNL, PNM: PNM, PNL_S: PNL_S, PNM_S: PNM_S, PEONY_BLOOM: PEONY_BLOOM, PEONY_FLOURISH: PEONY_FLOURISH, PEONY_BUD: PEONY_BUD, SPROUT: SPROUT, SPROUT2: SPROUT2, MOUND: MOUND, MARKER: MARKER, DH: DH, DT: DT, DB: DB, DLEAF: DLEAF, DAISY_BLOOM: DAISY_BLOOM, DAISY_FLOURISH: DAISY_FLOURISH, DAISY_SMALL: DAISY_SMALL, DAISY_BUD: DAISY_BUD, PH: PH, PC: PC, PB: PB, PLEAF: PLEAF, POPPY_BLOOM: POPPY_BLOOM, POPPY_FLOURISH: POPPY_FLOURISH, POPPY_BUD: POPPY_BUD, POPPY_SMALL: POPPY_SMALL, LS1: LS1, LS2: LS2, LS3: LS3, LMOUND: LMOUND, LAV_BLOOM: LAV_BLOOM, LAV_FLOURISH: LAV_FLOURISH, LAV_BUD: LAV_BUD, LAV_SMALL: LAV_SMALL, GF: GF, GS: GS, GB: GB, HL: HL, HM: HM, GLORY_BLOOM: GLORY_BLOOM, GLORY_BUD: GLORY_BUD, BASKET: BASKET, TRAIL1: TRAIL1, TRAIL2: TRAIL2, TRAIL3: TRAIL3, POTS: POTS, EMPTY: EMPTY, TRAY: TRAY, PACKET: PACKET, SACK: SACK, CRATE: CRATE, BULBS: BULBS, TROWEL: TROWEL, TAG0: TAG0, TAG1: TAG1, CAN: CAN, CAN1: CAN1, CAN2: CAN2, CANS: CANS, WEED: WEED, TUFT: TUFT, LITTER: LITTER, FLY: FLY, cut: cut, frames: frames, peonyHero: peonyHero, HEROF: HEROF, PLANTED: PLANTED, SP1: SP1, SEED_S: SEED_S, SET: SET, PEONY_SMALL: PEONY_SMALL, FADE: FADE, wiltSpr: wiltSpr, SPARK: SPARK, DLEAF_S: DLEAF_S, PLEAF_S: PLEAF_S, LMOUND_S: LMOUND_S, SPROUT_S: SPROUT_S, DAISY_S: DAISY_S, LAV_S: LAV_S, POPPY_S: POPPY_S, thirsty: thirsty, TRAILS: TRAILS, GLAZE: GLAZE, potSet: potSet, POTB: POTB, S: S, W: W, GOLDEN: GOLDEN, ROSY: ROSY, MIDLIGHT: MIDLIGHT, RAIN: RAIN, garden: garden, shaft: shaft, arch: arch, bar: bar, plank: plank, bracket: bracket, bake: bake, BG: BG, SLOTS: SLOTS, HERO: HERO, stageOf: stageOf, stageAt: stageAt, LOOP: LOOP, swayFrame: swayFrame, potted: potted, dropOnGlass: dropOnGlass, butterfly: butterfly, rain: rain, cloud: cloud, RAINING: RAINING, canAt: canAt, scene: scene, FLYPATH: FLYPATH, hero: hero, TL: TL, RIDE: RIDE, ROUND: ROUND, tipOf: tipOf, TIP2: TIP2, RIM: RIM, CANT: CANT, WT: WT, HEROW: HEROW, lightAt: lightAt, watering: watering, studies: studies, study: study, label: label, growth: growth, species: species, states: states, sill: sill, rainDay: rainDay, ROLES: ROLES, SIZE: SIZE, SP2: SP2, POTSM: POTSM, recol: recol, tweak: tweak, FUA: FUA, FUB: FUB, FUS: FUS, FUD: FUD, FLA: FLA, FLB: FLB, FLC: FLC, FLIMP: FLIMP, FUCH_SPROUT: FUCH_SPROUT, FUCH_BUD: FUCH_BUD, FUCH_BLOOM: FUCH_BLOOM, FUCH_FLOURISH: FUCH_FLOURISH, VF: VF, VT: VT, VB: VB, VPALE: VPALE, VF2: VF2, VT2: VT2, VB2: VB2, VLA: VLA, VLB: VLB, VLIMP: VLIMP, VIO_SPROUT: VIO_SPROUT, VIO_BUD: VIO_BUD, VIO_BLOOM: VIO_BLOOM, VIO_FLOURISH: VIO_FLOURISH, PEA: PEA, PEB: PEB, PEC: PEC, PEALILAC: PEALILAC, PEAWHITE: PEAWHITE, PEA2: PEA2, PEB2: PEB2, PEA3: PEA3, PEB3: PEB3, PEC2: PEC2, PLA: PLA, PLB: PLB, CURL: CURL, PLIMP: PLIMP, PEA_SPROUT: PEA_SPROUT, PEA_BUD: PEA_BUD, PEA_BLOOM: PEA_BLOOM, PEA_FLOURISH: PEA_FLOURISH, LEA: LEA, LEB: LEB, LED: LED, LEMON: LEMON, LEMON2: LEMON2, LGREEN: LGREEN, LBL: LBL, LBB: LBB, LELIMP: LELIMP, TRUNK: TRUNK, LCORE: LCORE, LEM_SPROUT: LEM_SPROUT, LEM_BUD: LEM_BUD, LEM_BLOOM: LEM_BLOOM, LEM_FLOURISH: LEM_FLOURISH, MOSSB: MOSSB, MOSS: MOSS, ROPES: ROPES, RINGARM: RINGARM, CUP: CUP, JUG: JUG, DOME: DOME, ZINC: ZINC, TUB: TUB, soils: soils, ROPEPOT: ROPEPOT, CONT: CONT, TRO_SPROUT: TRO_SPROUT, TRO_BUD: TRO_BUD, TRO_BLOOM: TRO_BLOOM, TRO_FLOURISH: TRO_FLOURISH, limp: limp, idle: idle, chain: chain, low: low, P1: P1, NOD: NOD, FL: FL, PHF: PHF, PHG: PHG, PCF: PCF, flut: flut, partsOf: partsOf, set5: set5, FWHITE: FWHITE, tint: tint, FPARTS: FPARTS, FUCHS: FUCHS, bells: bells, VLS: VLS, faces: faces, VIOS: VIOS, TROS: TROS, PEAS: PEAS, LEMS: LEMS, at: at, mv: mv, PEND: PEND, MOSS_S: MOSS_S, WICK_S: WICK_S, FUCH_MINI: FUCH_MINI, TRAIL_MINI: TRAIL_MINI, MINI: MINI, H: H, OY: OY, BENCH: BENCH, STEP: STEP, SH1: SH1, SH2: SH2, FLOOR: FLOOR, RAIL_Y: RAIL_Y, RAIL: RAIL, TRAILBUD: TRAILBUD, GH1: GH1, redraw: redraw, IDLE: IDLE, phase: phase, idleFrame: idleFrame, banded: banded, STILL: STILL, swingAt: swingAt, hung: hung, VISIT: VISIT, anchorCache: anchorCache, anchors: anchors, GAP: GAP, UPS: UPS, PARK: PARK, GOLD: GOLD, MORNING: MORNING, NEXT: NEXT, DAWN: DAWN, arcOf: arcOf, pour: pour, SPLASH: SPLASH, DRIPS: DRIPS, drips: drips, PUSH: PUSH, nightMap: nightMap, DUSK: DUSK, NIGHT: NIGHT, GROW: GROW, growOff: growOff, growthMoment: growthMoment, wallStudy: wallStudy, TIDY: TIDY, contSheet: contSheet, STG: STG, stageSheet: stageSheet };
+  window.GH = { SUN: SUN, SEASONS: Object.keys(SEASONS), flakes: flakes, thirstLeft: thirstLeft, ailing: ailing, healthOf: healthOf, ail: ail, AILS: AILS, C: C, L: L, DRY: DRY, WET: WET, grid: grid, DARKER: DARKER, compose: compose, spr: spr, bend: bend, POT: POT, LFB: LFB, PNA: PNA, PNB: PNB, PNC: PNC, PNO1: PNO1, PNO2: PNO2, PNW: PNW, PNL: PNL, PNM: PNM, PNL_S: PNL_S, PNM_S: PNM_S, PEONY_BLOOM: PEONY_BLOOM, PEONY_FLOURISH: PEONY_FLOURISH, PEONY_BUD: PEONY_BUD, SPROUT: SPROUT, SPROUT2: SPROUT2, MOUND: MOUND, MARKER: MARKER, DH: DH, DT: DT, DB: DB, DLEAF: DLEAF, DAISY_BLOOM: DAISY_BLOOM, DAISY_FLOURISH: DAISY_FLOURISH, DAISY_SMALL: DAISY_SMALL, DAISY_BUD: DAISY_BUD, PH: PH, PC: PC, PB: PB, PLEAF: PLEAF, POPPY_BLOOM: POPPY_BLOOM, POPPY_FLOURISH: POPPY_FLOURISH, POPPY_BUD: POPPY_BUD, POPPY_SMALL: POPPY_SMALL, LS1: LS1, LS2: LS2, LS3: LS3, LMOUND: LMOUND, LAV_BLOOM: LAV_BLOOM, LAV_FLOURISH: LAV_FLOURISH, LAV_BUD: LAV_BUD, LAV_SMALL: LAV_SMALL, GF: GF, GS: GS, GB: GB, HL: HL, HM: HM, GLORY_BLOOM: GLORY_BLOOM, GLORY_BUD: GLORY_BUD, BASKET: BASKET, TRAIL1: TRAIL1, TRAIL2: TRAIL2, TRAIL3: TRAIL3, POTS: POTS, EMPTY: EMPTY, TRAY: TRAY, PACKET: PACKET, SACK: SACK, CRATE: CRATE, BULBS: BULBS, TROWEL: TROWEL, TAG0: TAG0, TAG1: TAG1, CAN: CAN, CAN1: CAN1, CAN2: CAN2, CANS: CANS, WEED: WEED, TUFT: TUFT, LITTER: LITTER, FLY: FLY, cut: cut, frames: frames, peonyHero: peonyHero, HEROF: HEROF, PLANTED: PLANTED, SP1: SP1, SEED_S: SEED_S, SET: SET, PEONY_SMALL: PEONY_SMALL, FADE: FADE, wiltSpr: wiltSpr, SPARK: SPARK, DLEAF_S: DLEAF_S, PLEAF_S: PLEAF_S, LMOUND_S: LMOUND_S, SPROUT_S: SPROUT_S, DAISY_S: DAISY_S, LAV_S: LAV_S, POPPY_S: POPPY_S, thirsty: thirsty, TRAILS: TRAILS, GLAZE: GLAZE, potSet: potSet, POTB: POTB, S: S, W: W, GOLDEN: GOLDEN, ROSY: ROSY, MIDLIGHT: MIDLIGHT, RAIN: RAIN, garden: garden, shaft: shaft, arch: arch, bar: bar, plank: plank, bracket: bracket, bake: bake, BG: BG, SLOTS: SLOTS, HERO: HERO, stageOf: stageOf, stageAt: stageAt, LOOP: LOOP, swayFrame: swayFrame, potted: potted, dropOnGlass: dropOnGlass, butterfly: butterfly, rain: rain, cloud: cloud, RAINING: RAINING, canAt: canAt, scene: scene, FLYPATH: FLYPATH, hero: hero, TL: TL, RIDE: RIDE, ROUND: ROUND, tipOf: tipOf, TIP2: TIP2, RIM: RIM, CANT: CANT, WT: WT, HEROW: HEROW, lightAt: lightAt, watering: watering, studies: studies, study: study, label: label, growth: growth, species: species, states: states, sill: sill, rainDay: rainDay, ROLES: ROLES, SIZE: SIZE, SP2: SP2, POTSM: POTSM, recol: recol, tweak: tweak, FUA: FUA, FUB: FUB, FUS: FUS, FUD: FUD, FLA: FLA, FLB: FLB, FLC: FLC, FLIMP: FLIMP, FUCH_SPROUT: FUCH_SPROUT, FUCH_BUD: FUCH_BUD, FUCH_BLOOM: FUCH_BLOOM, FUCH_FLOURISH: FUCH_FLOURISH, VF: VF, VT: VT, VB: VB, VPALE: VPALE, VF2: VF2, VT2: VT2, VB2: VB2, VLA: VLA, VLB: VLB, VLIMP: VLIMP, VIO_SPROUT: VIO_SPROUT, VIO_BUD: VIO_BUD, VIO_BLOOM: VIO_BLOOM, VIO_FLOURISH: VIO_FLOURISH, PEA: PEA, PEB: PEB, PEC: PEC, PEALILAC: PEALILAC, PEAWHITE: PEAWHITE, PEA2: PEA2, PEB2: PEB2, PEA3: PEA3, PEB3: PEB3, PEC2: PEC2, PLA: PLA, PLB: PLB, CURL: CURL, PLIMP: PLIMP, PEA_SPROUT: PEA_SPROUT, PEA_BUD: PEA_BUD, PEA_BLOOM: PEA_BLOOM, PEA_FLOURISH: PEA_FLOURISH, LEA: LEA, LEB: LEB, LED: LED, LEMON: LEMON, LEMON2: LEMON2, LGREEN: LGREEN, LBL: LBL, LBB: LBB, LELIMP: LELIMP, TRUNK: TRUNK, LCORE: LCORE, LEM_SPROUT: LEM_SPROUT, LEM_BUD: LEM_BUD, LEM_BLOOM: LEM_BLOOM, LEM_FLOURISH: LEM_FLOURISH, MOSSB: MOSSB, MOSS: MOSS, ROPES: ROPES, RINGARM: RINGARM, CUP: CUP, JUG: JUG, DOME: DOME, ZINC: ZINC, TUB: TUB, soils: soils, ROPEPOT: ROPEPOT, CONT: CONT, TRO_SPROUT: TRO_SPROUT, TRO_BUD: TRO_BUD, TRO_BLOOM: TRO_BLOOM, TRO_FLOURISH: TRO_FLOURISH, limp: limp, idle: idle, chain: chain, low: low, P1: P1, NOD: NOD, FL: FL, PHF: PHF, PHG: PHG, PCF: PCF, flut: flut, partsOf: partsOf, set5: set5, FWHITE: FWHITE, tint: tint, FPARTS: FPARTS, FUCHS: FUCHS, bells: bells, VLS: VLS, faces: faces, VIOS: VIOS, TROS: TROS, PEAS: PEAS, LEMS: LEMS, at: at, mv: mv, PEND: PEND, MOSS_S: MOSS_S, WICK_S: WICK_S, FUCH_MINI: FUCH_MINI, TRAIL_MINI: TRAIL_MINI, MINI: MINI, H: H, OY: OY, BENCH: BENCH, STEP: STEP, SH1: SH1, SH2: SH2, FLOOR: FLOOR, RAIL_Y: RAIL_Y, RAIL: RAIL, TRAILBUD: TRAILBUD, GH1: GH1, redraw: redraw, IDLE: IDLE, phase: phase, idleFrame: idleFrame, banded: banded, STILL: STILL, swingAt: swingAt, hung: hung, VISIT: VISIT, anchorCache: anchorCache, anchors: anchors, GAP: GAP, UPS: UPS, PARK: PARK, GOLD: GOLD, MORNING: MORNING, NEXT: NEXT, DAWN: DAWN, arcOf: arcOf, pour: pour, SPLASH: SPLASH, DRIPS: DRIPS, drips: drips, PUSH: PUSH, nightMap: nightMap, DUSK: DUSK, NIGHT: NIGHT, GROW: GROW, growOff: growOff, growthMoment: growthMoment, wallStudy: wallStudy, TIDY: TIDY, contSheet: contSheet, STG: STG, stageSheet: stageSheet };
   Object.assign(window.GH, { LIGHT: LIGHT, lightFor: lightFor, TURN: TURN, turnToGold: turnToGold, sceneBusy: sceneBusy, lightOf: lightOf, ramp: ramp, THINGS: THINGS, GLASS: GLASS, STREAK: STREAK, asMap: asMap,
     ORDER: ORDER, sceneWet: sceneWet, sceneEventLength: sceneEventLength, sceneGrowLength: sceneGrowLength, sceneSequence: sceneSequence, SCENE_TAIL: SCENE_TAIL, sceneHit: sceneHit });
 

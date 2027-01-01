@@ -317,3 +317,41 @@ class TestCompute:
     def test_needs_a_day(self):
         with pytest.raises(ValueError):
             ag.compute(ag.Snapshot(EPOCH, []))
+
+
+class TestThirst:
+    TODAY = EPOCH + timedelta(days=20)
+
+    def before(self, *days, left_some=False, waited=0):
+        """days: (due, care) for the latest days up to yesterday; None was never seen."""
+        first = self.TODAY - timedelta(days=len(days))
+        lines = {first + timedelta(days=i): (*d, 0) for i, d in enumerate(days) if d}
+        if waited is not None:
+            lines[self.TODAY] = (30, 0.0, waited)
+        return ag.thirst_before(lines, self.TODAY, EPOCH, left_some)
+
+    def test_missed_days_add_up_and_study_makes_up_for_three(self):
+        assert self.before((30, 1.0), (30, 0.0), (30, 0.0)) == 2.0
+        assert self.before(*[(30, 0.0)] * 4, (30, 1.0)) == 1.0
+        assert self.before((30, 0.0), (30, 1.0)) == 0.0
+        assert self.before(*[(30, 0.0)] * 15) == ag.THIRST_MOST
+
+    def test_less_than_half_a_day_is_not_enough(self):
+        assert self.before((30, 0.0), (30, 0.4)) == pytest.approx(1.6)
+        assert self.before((30, 0.0), (30, 0.5)) == 0.0
+
+    def test_a_day_that_asked_for_nothing_changes_nothing(self):
+        assert self.before((30, 0.0), (0, 0.0), (0, 0.0)) == 1.0
+
+    def test_a_day_nobody_saw_was_missed_only_if_a_card_was_waiting(self):
+        assert self.before((30, 1.0), None, None, None, waited=3) == 3.0
+        assert self.before((30, 1.0), None, None, None, waited=1) == 1.0
+        assert self.before((30, 1.0), None, None, None, waited=0) == 0.0
+
+    def test_without_a_later_line_what_was_left_decides(self):
+        assert self.before((30, 1.0), None, None, left_some=True, waited=None) == 2.0
+        assert self.before((30, 1.0), None, None, waited=None) == 0.0
+
+    def test_nothing_before_the_garden_counts(self):
+        lines = {EPOCH - timedelta(days=i): (30, 0.0, 9) for i in range(1, 9)}
+        assert ag.thirst_before(lines, EPOCH, EPOCH) == 0.0

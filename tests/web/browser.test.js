@@ -1274,3 +1274,40 @@ describe('the windowsill under the cards', () => {
     expect(r).toMatchObject({ off: 0, worse: 0, late: 0, home: 0 });
   });
 });
+
+describe('seasons and thirst', () => {
+  test('every season draws in every light, wet and dry, from the palette alone, and the same each time', async () => {
+    await visit({ state: S() });
+    const bad = await page.evaluate(() => {
+      const ok = new Set(Object.values(GH.C).map((c) => PX.u32(c))), out = [];
+      const pics = { scene: [GH.W, GH.H, GH.scene], strip: [GH.strip.w, GH.strip.h, GH.strip.draw] };
+      for (const [name, [w, h, fn]] of Object.entries(pics)) for (const season of [null, ...GH.SEASONS]) for (const hour of [7, 12, 16, 18, 23]) for (const rain of [false, true]) for (const thirst of [0, 5]) {
+        const o = { week: 14, watered: 0.5, hour, rain, season, thirst, life: false };
+        const [a, b] = [0, 1].map(() => { const g = new PX.Surface(w, h); fn(g, 30, o); return g.d; });
+        if (!a.every((v, i) => v === b[i])) out.push([name, season, hour, rain, 'differs']);
+        if (!a.every((v) => !v || ok.has(v))) out.push([name, season, hour, rain, 'colour']);
+      }
+      return out;
+    });
+    expect(bad).toEqual([]);
+  }, 60000);
+  test('plants ail from the far end, one always holds out, and study gets them up', async () => {
+    await visit({ state: S() });
+    const got = await page.evaluate(() => {
+      const at = (t) => Array.from({ length: 10 }, (_, i) => GH.healthOf(i, 10, t));
+      return { one: at(1), two: at(2), most: at(10), studied: at(GH.thirstLeft(3, 1)), half: GH.thirstLeft(4, 0.5), few: GH.healthOf(0, 1, 10) };
+    });
+    expect(got.one).toEqual(Array(10).fill(0));
+    expect(got.two.filter(Boolean).length).toBe(2);
+    expect(got.two[9]).toBe(1);
+    expect(got.most).toEqual([1, ...Array(9).fill(2)]);
+    expect(got.studied).toEqual(Array(10).fill(0));
+    expect([got.half, got.few]).toEqual([2.5, 1]);
+  });
+  test('the page says it in words, and a wrong season is no season', async () => {
+    await visit({ state: S() }); const c = page.locator('canvas[data-garden=strip]').first();
+    const say = (o) => page.evaluate((s) => Garden.setState({ ...GARDEN_STATE, event: null, watered: 0, rain: true, ...s }), o).then(() => c.getAttribute('aria-label'));
+    expect(await say({ season: 'winter', thirst: 9 })).toContain('snow on the glass, most plants have withered, winter');
+    expect(await say({ season: 'nonsense', thirst: 0 })).toMatch(/rain on the glass$/);
+  });
+});

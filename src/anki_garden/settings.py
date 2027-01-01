@@ -18,6 +18,7 @@ from typing import Any, Callable, Tuple
 from aqt import gui_hooks
 from aqt.qt import (
     QColor,
+    QComboBox,
     QDate,
     QDialog,
     QDialogButtonBox,
@@ -112,12 +113,20 @@ class SettingsDialog(QDialog):
         self.show_sill = Switch(
             "Windowsill below the cards", "A few small pots, watered as you study.", look
         )
+        self.wilt = Switch(
+            "Plants wilt when you miss days", "Studying brings them back. Growth is never lost.",
+            look,
+        )
+        self.outside = QComboBox()
+        self.outside.setAccessibleName("Season outside")
+        for name, label in shell.SEASON_CHOICES:
+            self.outside.addItem(label, name)
         self.hold = Switch(
             "Hold the light at one hour", "Off lets it follow your clock.", look
         )
         self.hour, self.light = HourSlider(look), QLabel()
         self._drawn = (self.start, self.end, self.season, self.animate, self.show_strip,
-                       self.show_sill, self.hold, self.hour)
+                       self.show_sill, self.wilt, self.hold, self.hour)
         reset = self._link(
             "Reset progress\u2026", "Start again from today. The garden you have now is archived."
         )
@@ -138,6 +147,8 @@ class SettingsDialog(QDialog):
         self.animate.setChecked(settings.animate)
         self.show_strip.setChecked(settings.show_strip)
         self.show_sill.setChecked(settings.show_sill)
+        self.wilt.setChecked(settings.wilt)
+        self.outside.setCurrentIndex(self.outside.findData(settings.season))
         self.hold.setChecked(settings.hour is not None)
         self.hour.setValue(round((_now() if settings.hour is None else settings.hour) * 2))
         self._hour_shown = self.hour.value()
@@ -155,6 +166,7 @@ class SettingsDialog(QDialog):
         for name, button in self.spans.items():
             qconnect(button.clicked, lambda *_, name=name: self._span_picked(name))
         qconnect(self.animate.toggled, lambda *_: self._draw())
+        qconnect(self.outside.currentIndexChanged, lambda *_: self._season_picked())
         qconnect(self.hold.toggled, lambda *_: self._hold_changed())
         qconnect(self.hour.valueChanged, lambda *_: self._hour_picked())
         qconnect(self.hour.sliderMoved, lambda *_: self._hour_picked())
@@ -192,7 +204,7 @@ class SettingsDialog(QDialog):
         cards = QHBoxLayout()
         cards.setSpacing(12)
         page.addLayout(cards)
-        season = self._card(cards, "Your season", lengths)
+        season = self._card(cards, "Your garden", lengths)
         dates = QHBoxLayout()
         dates.setSpacing(16)
         for name, field in (("Starts on", self.start), ("In full bloom on", self.end)):
@@ -210,16 +222,19 @@ class SettingsDialog(QDialog):
         season.addWidget(self.status)
         season.addWidget(self._muted(self.pace))
         season.addStretch()
-        about = self._muted(QLabel(
-            "The garden grows with the calendar, whatever you do. Your reviews water it."
-        ))
-        about.setWordWrap(True)
-        season.addWidget(about)
+        season.addWidget(self._rule())
+        season.addWidget(self.wilt)
 
         view = self._card(cards, "The view")
         for switch in (self.show_strip, self.show_sill, self.animate):
             view.addWidget(switch)
             view.addWidget(self._rule())
+        outside = QHBoxLayout()
+        outside.addWidget(QLabel("Season outside"))
+        outside.addStretch()
+        outside.addWidget(self.outside)
+        view.addLayout(outside)
+        view.addWidget(self._rule())
         view.addWidget(self.hold)
         view.addWidget(self.hour)
         view.addWidget(self._muted(self.light))
@@ -300,7 +315,7 @@ class SettingsDialog(QDialog):
 
     def _picture(self) -> dict:
         hour = self.hour.value() / 2 if self._try_hour else None
-        return shell.preview_state(self.animate.isChecked(), hour)
+        return shell.preview_state(self.animate.isChecked(), hour, self._season())
 
     def _draw(self) -> None:
         if self.web is None:
@@ -349,6 +364,14 @@ class SettingsDialog(QDialog):
 
     # -- the light ----------------------------------------------------------
 
+    def _season(self) -> str:
+        """The season that the choice comes to today."""
+        return shell.season_on(self._dates()[1], self.outside.currentData())
+
+    def _season_picked(self) -> None:
+        self._show_light()
+        self._draw()
+
     def _hour_picked(self) -> None:
         """Moving the slider is asking for that hour."""
         if self._showing:
@@ -372,7 +395,8 @@ class SettingsDialog(QDialog):
         held, half = self.hold.isChecked(), self.hour.value()
         time = QTime(half // 2 % 24, half % 2 * 30)
         clock = QLocale().toString(time, QLocale.FormatType.ShortFormat)
-        light = shell.light_name(half / 2)
+        self.hour.season = self._season()
+        light = shell.light_name(half / 2, self.hour.season)
         self.light.setText(
             f"Held at {clock}, {light}" if held else f"Following your clock, now {light}"
         )
@@ -410,6 +434,8 @@ class SettingsDialog(QDialog):
             animate=self.animate.isChecked(),
             show_strip=self.show_strip.isChecked(),
             show_sill=self.show_sill.isChecked(),
+            wilt=self.wilt.isChecked(),
+            season=self.outside.currentData(),
             hour=hour,
             start=self.form.chosen_start,
             end=self.form.chosen_end,

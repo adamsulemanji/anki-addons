@@ -48,12 +48,20 @@ GARDEN_BACKDROP = "#1f434d"  # GH.C.leaf1: what garden.js puts around the pictur
 
 TICKS_PER_DAY = 86400 * 12
 WEEKS = 16
-# GH.lightFor in gh-art.js, by the clock alone. The night goes over midnight.
-LIGHTS = (
-    (5, 8, "early morning"), (8, 17, "day"), (17, 19, "late afternoon"),
-    (19, 21, "evening"), (21, 29, "night"),
+LIGHT_NAMES = ("early morning", "day", "late afternoon", "evening", "night")
+# When each of them begins: GH.SUN in gh-art.js. The night goes over midnight.
+SUN = {
+    "spring": (5, 8, 17, 19, 21), "summer": (4, 6.5, 18.5, 20.5, 22),
+    "autumn": (5, 8, 17, 19, 21), "winter": (6.5, 9, 15.5, 17, 18.5),
+}
+SEASONS = tuple(SUN)
+# The setting, and what the dialog calls it. South of the equator it is the other half.
+SEASON_CHOICES = (
+    ("auto", "Follow the calendar"), ("auto-south", "Follow the calendar (southern half)"),
+    ("spring", "Spring"), ("summer", "Summer"), ("autumn", "Autumn"), ("winter", "Winter"),
 )
-PREVIEW_HOUR = 6  # early morning, for the picture in the settings
+# Early morning, for the picture in the settings.
+PREVIEW_HOURS = {"spring": 6, "summer": 5, "autumn": 6, "winter": 8}
 MAX_MESSAGE = 300  # a real message is under 100 characters
 
 
@@ -69,6 +77,8 @@ class Settings(NamedTuple):
     start: Optional[_date] = None  # None: choose for me
     end: Optional[_date] = None
     show_sill: bool = True
+    wilt: bool = True
+    season: str = "auto"
 
 
 def read_settings(config: Any) -> Tuple[Settings, List[str]]:
@@ -87,6 +97,8 @@ def read_settings(config: Any) -> Tuple[Settings, List[str]]:
         elif key in ("start", "end"):
             value = iso_date(value)
             usable = value is not None
+        elif key == "season":
+            usable = value in [name for name, _label in SEASON_CHOICES]
         else:
             usable = isinstance(value, bool)
         if usable:
@@ -331,9 +343,32 @@ def sill_head(state: dict, awake: bool = True) -> str:
     return "<style>html,body{margin:0;overflow:hidden}</style>" + state_head(state, awake)
 
 
-def light_name(hour: float) -> str:
-    hour = hour if hour >= LIGHTS[0][0] else hour + 24
-    return next(name for first, last, name in LIGHTS if first <= hour < last)
+def season_on(day: _date, choice: str = "auto") -> str:
+    """The season to show: the one that was chosen, or the calendar's. Whole
+    months, as the weather has it: winter is December to February."""
+    if choice in SEASONS:
+        return choice
+    return SEASONS[(day.month // 3 + (1 if choice == "auto-south" else 3)) % 4]
+
+
+def dressed(state: dict, settings: Settings) -> dict:
+    """A state as the settings want it shown."""
+    day = iso_date(state.get("day")) or _date.today()
+    return {
+        **state, "season": season_on(day, settings.season),
+        "thirst": state.get("thirst", 0.0) if settings.wilt else 0.0,
+    }
+
+
+def lights(season: str) -> Tuple[Tuple[float, float, str], ...]:
+    """When each light begins and ends."""
+    sun = SUN[season]
+    return tuple(zip(sun, (*sun[1:], sun[0] + 24), LIGHT_NAMES))
+
+
+def light_name(hour: float, season: str = "spring") -> str:
+    hour = hour if hour >= SUN[season][0] else hour + 24
+    return next(name for first, last, name in lights(season) if first <= hour < last)
 
 
 def preview_html(package: str) -> str:
@@ -353,12 +388,14 @@ def preview_head(state: dict, day: str, night: str) -> str:
     )
 
 
-def preview_state(animate: bool, hour: Optional[float] = None) -> dict:
+def preview_state(
+    animate: bool, hour: Optional[float] = None, season: str = "spring"
+) -> dict:
     """The full glasshouse in the early morning, or at an hour somebody tries.
     Just short of all watered: that would turn it gold at any hour."""
     return {
         "week": GARDEN_WEEKS, "watered": 0.99, "animate": animate,
-        "hour": PREVIEW_HOUR if hour is None else hour,
+        "hour": PREVIEW_HOURS[season] if hour is None else hour, "season": season,
     }
 
 

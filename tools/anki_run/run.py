@@ -77,6 +77,7 @@ SCENARIOS = {
     "evening": {"seed": GROWN, "config": {"hour": 20}},
     "overcast": {"seed": {"full_days": 30, "left": 40, "idle_days": 1, "new": 10}},
     "rain": {"seed": {"full_days": 30, "left": 70, "idle_days": 4, "new": 25}},
+    "wilt": {"seed": {"full_days": 60, "left": 30, "idle_days": 9}, "config": {"season": "winter", "hour": 12}},
     "window": {"seed": GROWN},
     "window-grow": {"seed": {"full_days": 30, "left": 0, "done": 36, "settled": True, "away": 12}},
     "new-garden": {"seed": GROWN},
@@ -236,7 +237,7 @@ def run(name: str, web_from_git: str | None) -> bool:
     out.mkdir()
     addon = build_addon.build(place / "anki-garden.ankiaddon", web_from_git)
     # A fixed hour keeps the light the same whenever this runs.
-    config = {"hour": 14, **spec.get("config", {}), **term(**spec.get("term", {}))}
+    config = {"hour": 14, "season": "spring", **spec.get("config", {}), **term(**spec.get("term", {}))}
     seed("profile", base=str(base), names=["Garden"] + ["Second"] * ("second" in spec),
          ui_scale=spec.get("ui_scale", 1))
     install(base, addon, config, package)

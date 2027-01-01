@@ -90,8 +90,8 @@ def world(tmp_path, monkeypatch):
 def test_day_one_with_no_file(world):
     assert world.service.cached_state() == {
         "v": 1, "day": "2026-07-01", "week": 0.0, "watered": 0.0, "rain": False,
-        "overcast": False, "event": None, "seen": {"watered": 0.0, "week": 0.0},
-        "animate": True, "hour": None,
+        "overcast": False, "thirst": 0.0, "event": None,
+        "seen": {"watered": 0.0, "week": 0.0}, "animate": True, "hour": None,
     }
     assert list(world.folder.iterdir()) == []
 
@@ -704,3 +704,38 @@ class TestBringBack:
         monkeypatch.setattr(os, "replace", real)
         assert world.service.cached_state() == before == world.rebuilt()
         assert world.service.can_bring_back() and world.service.bring_back()["watered"] == 1
+
+
+class TestThirst:
+    def test_missed_days_are_foreseen_and_then_measured(self, world):
+        world.do(20)
+        world.next_day()
+        world.do(0)
+        for _ in range(3):
+            world.next_day()
+        assert world.service.cached_state()["thirst"] == 3.0  # nobody has looked yet
+        assert world.do(0, waiting_days=3)["thirst"] == 3.0
+        assert world.rebuilt()["thirst"] == world.lines[-1]["thirst"] == 3.0
+        assert world.do(5, waiting_days=0)["thirst"] == 3.0  # the old cards went first
+
+    def test_study_quenches_it_for_the_next_day_and_growth_stays(self, world):
+        world.do(20)
+        for _ in range(2):
+            world.next_day()
+            world.do(0)
+        world.next_day()
+        before = world.do(0)
+        assert before["thirst"] == 2.0
+        after = world.do(20)
+        assert after["thirst"] == 2.0 and after["watered"] == 1.0  # the page does the sum
+        assert after["week"] == before["week"]
+        world.next_day()
+        assert world.do(0)["thirst"] == 0.0
+
+    def test_a_new_garden_is_not_thirsty(self, world):
+        world.do(20)
+        for _ in range(4):
+            world.next_day()
+            world.do(0)
+        assert world.service.new_garden()["thirst"] == 0.0
+        assert world.do(0)["thirst"] == 0.0

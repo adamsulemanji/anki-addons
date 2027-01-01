@@ -93,6 +93,7 @@ printed with each scenario.
 `ankiweb` installs the file into a folder named by a number, as AnkiWeb does.
 `two-copies` has both, and only one may run. `doze` waits until the garden stands
 still because nobody touches it; everywhere else the driver turns that off.
+`wilt` opens a garden after nine missed days in winter, and studies.
 `sill` answers cards above the windowsill, and `sill-gold` finishes the day there.
 `study-beside` answers cards with the garden window open next to them.
 `read-only` takes away the right to write in the garden's folder, and gives it back.

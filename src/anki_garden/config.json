@@ -2,6 +2,8 @@
     "animate": true,
     "show_strip": true,
     "show_sill": true,
+    "wilt": true,
+    "season": "auto",
     "hour": null,
     "start": null,
     "end": null

@@ -68,6 +68,8 @@
       watered: num(s.watered) ? clamp(s.watered, 0, 1) : 0,
       rain: !!s.rain,
       overcast: !!s.overcast,
+      thirst: num(s.thirst) ? clamp(s.thirst, 0, 10) : 0,
+      season: typeof s.season === 'string' && window.GH && window.GH.SEASONS.indexOf(s.season) >= 0 ? s.season : null,
       event: ev && num(ev.from) && num(ev.to) ? { from: ev.from, to: ev.to, since: num(ev.since) ? ev.since : null } : null,
       seen: seen && num(seen.watered) ? { watered: seen.watered, week: num(seen.week) ? seen.week : null } : null,
       animate: s.animate !== false,
@@ -132,15 +134,16 @@
 
   /** Design guide §5. */
   _.tooltip = function (s) {
-    return s.watered >= 1 ? 'watered' : s.rain ? 'rain on the glass' : s.watered <= 0 ? 'the garden is thirsty' : 'watering';
+    return s.watered >= 1 ? 'watered' : s.rain ? (s.season === 'winter' ? 'snow' : 'rain') + ' on the glass' : s.watered <= 0 ? 'the garden is thirsty' : 'watering';
   };
 
   /** The picture in words, for a screen reader: how grown, how watered, and the sky, which a tooltip leaves to the eye. */
   _.label = function (s) {
     const grown = s.week >= 16 ? 'in full bloom' : s.week >= 5 ? 'filling with flowers' : s.week >= 2 ? 'the first flowers are open' : s.week >= 0.3 ? 'the first plants are coming up' : 'seeds and empty pots';
     const water = s.watered >= 1 ? 'watered, in golden light' : s.watered <= 0 ? 'thirsty' : 'watering';
-    const sky = s.watered >= 1 ? '' : s.rain ? ', rain on the glass' : s.overcast ? ', a grey sky' : '';
-    return grown + ', ' + water + sky;
+    const sky = s.watered >= 1 ? '' : s.rain ? (s.season === 'winter' ? ', snow' : ', rain') + ' on the glass' : s.overcast ? ', a grey sky' : '';
+    const left = window.GH && s.thirst ? window.GH.thirstLeft(s.thirst, s.watered) : 0, sick = left >= 2 ? window.GH.ailing(30, left) : null; // as poorly as the picture looks
+    return grown + ', ' + water + sky + (!sick ? '' : sick.dead > 15 ? ', most plants have withered' : sick.dead ? ', some plants have withered' : ', some plants are wilting') + (s.season ? ', ' + s.season : '');
   };
 
   /* ================= talking to Python ================= */
@@ -179,12 +182,12 @@
   /** The light on tick f. Until a beat or a settle is over it is the light from before; the art stages the turn to gold itself. */
   function lightOf(it, f) {
     const p = it.play, v = it.kind !== 'window' ? (it.event ? it.event.from : it.state.watered) : p && p.event && f < p.end ? p.event.from : it.view.watered;
-    return window.GH.lightFor(hourFor(it.state), v >= 1);
+    return window.GH.lightFor(hourFor(it.state), v >= 1, it.state.season);
   }
 
   /** The one place that turns our state into what the art is given. */
   function optsFor(it, still) {
-    const s = it.state, o = { hour: hourFor(s), rain: s.rain, overcast: s.overcast, life: !still, still: !!still };
+    const s = it.state, o = { hour: hourFor(s), rain: s.rain, overcast: s.overcast, season: s.season, thirst: s.thirst, life: !still, still: !!still };
     if (it.kind !== 'window') {
       o.week = s.week; o.watered = s.watered; o.event = still ? null : it.event || it.after;
       // with motion off the pointer's answer is its last frame, held

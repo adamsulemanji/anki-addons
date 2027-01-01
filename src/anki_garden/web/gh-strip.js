@@ -27,7 +27,7 @@
   'use strict';
   const GH = window.GH, C = GH.C, SET = GH.SET, S = GH.S;
   const W = 264, H = 88, M = 132, EVENT = 48, HOVER = 6;
-  const DEF = { watered: 0, light: 'auto', hour: 12, rain: false, still: false, week: 9, theme: 'light', event: null, hover: null, left: null, life: true };
+  const DEF = { watered: 0, light: 'auto', hour: 12, rain: false, still: false, week: 9, theme: 'light', event: null, hover: null, left: null, life: true, season: null, thirst: 0 };
   const state = function (o) { return Object.assign({}, DEF, o); };
   const POTSM = GH.POTSM || GH.potSet(GH.POTS), CONT = GH.CONT || {};
   const MAPS = [null, GH.MIDLIGHT, GH.GOLDEN, GH.RAIN, GH.ROSY], IDLE = 480;
@@ -46,8 +46,8 @@
   function baked(key, fn) { if (!cache[key]) { const s = new PX.Surface(W, H); s.push(M, 0); fn(s); s.pop(); cache[key] = s; } return cache[key]; }
   function bar(b, x, y0, y1) { b.vline(x, y0, y1 - y0, P); b.vline(x + 1, y0, y1 - y0, SH); }
   /** What is seen through the panes with nothing planted: the mist garden, the far bench, the floor, the white bars. */
-  function roomBack(b, map, late) {
-    b.push(-M, 0); GH.garden(b, W, 84); b.pop();
+  function roomBack(b, map, late, season) {
+    b.push(-M, 0); GH.garden(b, W, 84, late ? null : season); b.pop();
     if (late) { for (let x = -M; x < M; x++) for (let y = 0, t = 0; y < 84; y++) { const c = b.get(x, y); if (c !== C.glass4) t = 1; else if (t) b.px(x, y, C.glass3); } } // after dark: no shafts, and no holes in the trees
     else { GH.shaft(b, -98, 18, 0, 70); GH.shaft(b, -34, 24, 0, 66); GH.shaft(b, 52, 20, 0, 70); }
     // the far wall, seen through the open door: thinner bars, no lit side
@@ -138,7 +138,11 @@
     ivy: ['.hg.gh.', 'hggdggh', '.uuuuv.', 'g.uuv.g', 'h.uuv.h', 'g.....g'],
     seed: ['...h...', '..hg...', '...d...', '.ppppq.', '..ppq..', '..ppq..'],
   };
-  function mini(b, name, x, base) { const G = MINI[name]; G.forEach(function (r, y) { for (let i = 0; i < r.length; i++) if (r[i] !== '.') b.px(x - 3 + i, base - G.length + 1 + y, ML[r[i]]); }); }
+  const POTTED = 'pqtTcyuv'; // the letters that can be a pot, which does not wither
+  function mini(b, name, x, base, bad) {
+    const G = MINI[name], m = GH.AILS[bad];
+    G.forEach(function (r, y) { for (let i = 0; i < r.length; i++) if (r[i] !== '.') { const c = PX.u32(ML[r[i]]), pot = y >= G.length - 3 && POTTED.indexOf(r[i]) >= 0; b.px(x - 3 + i, base - G.length + 1 + y, m && !pot && m.has(c) ? PX.hexOf(m.get(c)) : ML[r[i]]); } });
+  }
   // [x, base, what, week it appears]
   const SHELF = [[-96, 53, 'laven', 3.5], [-86, 53, 'seed', 4], [-77, 53, 'tulip', 6], [-67, 53, 'fern', 16], [-41, 59, 'fern', 2], [-27, 59, 'daisy', 5], [-15, 59, 'laven', 8], [15, 59, 'tulip', 7], [26, 59, 'ivy', 12], [39, 59, 'daisy', 14], [57, 67, 'fern', 5]];
 
@@ -217,7 +221,7 @@
     [-107, 41, 'HM', 'GS', -5, -5], [-103, 37, 'HL'], [-99, 32, 'HM', 'GF', -9, -5], [-94, 29, 'HL'], [-89, 25, 'HL', 'GS', 1, -4], [-82, 27, 'HM'], [-76, 25, 'HL', 'GF', -2, -7], [-69, 27, 'HM'], [-63, 25, 'HL', 'GB', 4, -3]];
   const ROUTE = [[-108, 84], [-109, 62], [-108, 44], [-93, 29], [-60, 28]];
   const shiver = function (f) { return ((f + 90) % IDLE) >> 1; };
-  function vine(g, f, week, slack, still, pot) { // pot: something stands before its foot, and the two lowest flowers are over
+  function vine(g, f, week, slack, still, pot, bad) { // pot: something stands before its foot, and the two lowest flowers are over
     const n = Math.min(VINE.length, Math.floor((week - 1.5) * 1.32)); if (n < 1) return;
     const top = VINE[n - 1]; // stem as far as the last leaf
     for (let i = 0; i < ROUTE.length - 1; i++) {
@@ -225,9 +229,9 @@
       const k = Math.max(0, Math.min(1, up ? (a[1] - top[1] - 3) / (a[1] - b[1]) : (top[0] + 3 - a[0]) / (b[0] - a[0])));
       const x = Math.round(a[0] + (b[0] - a[0]) * k), y = Math.round(a[1] + (b[1] - a[1]) * k); g.line(a[0], a[1], x, y, C.leaf2);
     }
-    const t = still ? -9 : shiver(f); // a shiver that climbs one leaf every 2 ticks
-    for (let i = 0; i < n; i++) { const v = VINE[i], d = !slack && (t === i || t === i + 1) ? 1 : 0; g.spr(V[v[2]], v[0] - 3, v[1] - 3 + d + (slack && i % 2 ? 1 : 0)); }
-    for (let i = 0; i < n; i++) { const v = VINE[i], age = n - i; if (v[3] && age > 2 && !(pot && i < 7)) g.spr(V[age < 5 || slack && v[3] === 'GF' ? 'GS' : v[3]], v[0] + v[4], v[1] + v[5]); }
+    const leaf = function (k) { return GH.ail(V[k], bad); }, t = still || bad ? -9 : shiver(f); // a shiver that climbs one leaf every 2 ticks
+    for (let i = 0; i < n; i++) { const v = VINE[i], d = !slack && (t === i || t === i + 1) ? 1 : 0; g.spr(leaf(v[2]), v[0] - 3, v[1] - 3 + d + (slack && i % 2 ? 1 : 0)); }
+    for (let i = 0; i < n; i++) { const v = VINE[i], age = n - i; if (v[3] && age > 2 && !(pot && i < 7)) g.spr(leaf(age < 5 || (slack || bad) && v[3] === 'GF' ? 'GS' : v[3]), v[0] + v[4], v[1] + v[5]); }
   }
 
   /* ================= plants ================= */
@@ -235,6 +239,7 @@
   const swing = function (i, f) { return GH.swingAt ? GH.swingAt(i, f, IDLE) : null; };
   const PUSH = [[1, 0, 0], [1, 1, 0], [0, 1, 1], [-1, 0, 1], [0, -1, 0], [0, 0, 0]];
   function frameOf(q, f, now) {
+    if (now.bad(q)) return 'slack';
     if (now.hold.indexOf(q.i) >= 0) return 'rest';
     if (now.still) return now.wetAt(q) < 0 ? 'slack' : 'rest';
     const w = now.wetAt(q); // ticks since this pot was watered; negative: still dry
@@ -244,9 +249,9 @@
     return GH.idleFrame ? GH.idleFrame(set, q.i, f, IDLE) : GH.swayFrame(q.i, f, 240);
   }
   function stand(g, q, f, now) {
-    const set = setOf(q.sp, q.st), fr = set[frameOf(q, f, now)] || set.rest, wet = now.wetAt(q) >= 0, soil = wet ? 'wet' : 'dry';
+    const set = setOf(q.sp, q.st), fr = GH.ail(set[frameOf(q, f, now)] || set.rest, now.bad(q), q.layer !== 'h'), wet = now.wetAt(q) >= 0, soil = wet ? 'wet' : 'dry';
     if (q.layer === 'h') return hang(g, q, fr, soil, f, now);
-    if (q.layer === 'b') return box(g, q, fr, soil);
+    if (q.layer === 'b') return box(g, q, fr, soil, now.bad(q));
     const pots = q.small ? POTSM : GH.POTB, pot = pots[q.pot][soil];
     if (q.layer !== 'w' && q.layer !== 'o') g.hline(q.x - (q.small ? 4 : 6), q.base, q.small ? 13 : 19, C.wood1);
     g.spr(pot, q.x, q.base, { anchor: 'bc' }); g.spr(fr, q.x, q.base - pot.h + 3, { anchor: 'bc' });
@@ -255,18 +260,18 @@
   const tops = new Map();
   function heads(g, q, f, now) {
     if (q.st < 2) return;
-    const set = setOf(q.sp, q.st), sp = set[frameOf(q, f, now)] || set.rest, n = q.sp === 'vio' ? sp.h - 5 : 17;
+    const set = setOf(q.sp, q.st), sp = GH.ail(set[frameOf(q, f, now)] || set.rest, now.bad(q), true), n = q.sp === 'vio' ? sp.h - 5 : 17;
     if (!tops.has(sp)) tops.set(sp, { w: sp.w, h: n, data: sp.data.slice(0, n * sp.w) });
     g.spr(tops.get(sp), q.x, q.base - 12 + 3 - (sp.h - n), { anchor: 'bc' });
   }
   function hang(g, q, fr, soil, f, now) {
-    const w = now.wetAt(q), still = now.still || now.hold.indexOf(q.i) >= 0, d = still ? null : w >= 0 && w < 12 ? PUSH[w >> 1] : swing(q.i, f), top = hook(q.x);
+    const w = now.wetAt(q), still = now.still || now.hold.indexOf(q.i) >= 0 || now.bad(q) > 0, d = still ? null : w >= 0 && w < 12 ? PUSH[w >> 1] : swing(q.i, f), top = hook(q.x);
     if (GH.hung && CONT[q.pot]) { GH.hung(g, q.x, q.base, q.pot, { rest: fr }, 'rest', d || [0, 0, 0], { top: top, soil: soil }); return; }
     g.vline(q.x, top, Math.max(1, q.base - top - 4), C.wood1); g.spr(LOW, q.x - 11, q.base - 6); g.spr(fr, q.x - (fr.w >> 1), q.base - 2);
   }
   function hook(x) { let y = 8; while (!inArch(x, y, 3)) y++; return y; } // the iron it hangs from
   const LOW = GH.spr(GH.BASKET.slice(4));
-  function box(g, q, fr, soil) { // the window box on the right wing, with its spill
+  function box(g, q, fr, soil, bad) { // the window box on the right wing, with its spill
     [q.x - 18, q.x + 16].forEach(function (x) { g.vline(x, q.base, 6, I1); g.vline(x + 1, q.base, 6, I2); });
     if (CONT.zinc) { const pot = CONT.zinc.spr[soil]; g.spr(fr, q.x, q.base - pot.h + CONT.zinc.seat, { anchor: 'bc' }); g.spr(pot, q.x, q.base, { anchor: 'bc' }); }
     else {
@@ -275,8 +280,8 @@
     }
     if (q.st < 2) return;
     const n = q.st - 1, drop = soil === 'dry' ? 1 : 0; // ivy over the front edge, longer as the box fills
-    [[-24, 3], [-19, 2], [2, 2], [18, 3], [23, 2]].forEach(function (s, k) { for (let y = 0; y < Math.min(s[1], n); y++) g.spr(V[(k + y) & 1 ? 'HL' : 'HM'], q.x + s[0] - 3 + (y & 1), q.base - 11 + y * 4 + drop); });
-    if (n > 2) { g.spr(V.GS, q.x - 28, q.base - 8 + drop); g.spr(V.GB, q.x + 19, q.base - 1 + drop); }
+    [[-24, 3], [-19, 2], [2, 2], [18, 3], [23, 2]].forEach(function (s, k) { for (let y = 0; y < Math.min(s[1], n); y++) g.spr(GH.ail(V[(k + y) & 1 ? 'HL' : 'HM'], bad), q.x + s[0] - 3 + (y & 1), q.base - 11 + y * 4 + drop); });
+    if (n > 2) { g.spr(GH.ail(V.GS, bad), q.x - 28, q.base - 8 + drop); g.spr(GH.ail(V.GB, bad), q.x + 19, q.base - 1 + drop); }
   }
 
   /* ================= the student just came back: the can goes out, waters what was earned, goes home ================= */
@@ -356,7 +361,7 @@
   function resolve(f, st) {
     const L = plan(st.week), n = L.length, ev = eventOf(st), t = ev ? ev.sinceTick === null ? -1 : f - ev.sinceTick : -1, on = ev && t < EVENT, wet = !!st.rain || st.light === 'rain';
     const now = { L: L, t: t, on: !!on, hold: [], can: null, trip: null, still: !!st.still };
-    const auto = function (w) { const l = NAMES[st.light] === undefined ? GH.lightFor(st.hour, w >= 1) : NAMES[st.light]; return (wet || st.overcast) && (l < 2 || l === 4) ? 3 : l; };
+    const auto = function (w) { const l = NAMES[st.light] === undefined ? GH.lightFor(st.hour, w >= 1, st.season) : NAMES[st.light]; return (wet || st.overcast) && (l < 2 || l === 4) ? 3 : l; };
     if (ev) {
       const a = wetCount(ev.wateredFrom, n), b = wetCount(ev.wateredTo, n), T = trip(L, a, b, [st.week, a, b].join()), tt = Math.max(0, t);
       now.trip = T; now.done = t >= EVENT;
@@ -369,17 +374,24 @@
       const b = wetCount(st.watered, n); now.wetAt = function (q) { return q.ord < b ? 999 : -1; }; now.light = auto(st.watered); now.watered = st.watered;
     }
     now.rain = wet;
+    const left = GH.thirstLeft(st.thirst, now.watered), sick = GH.ailing(n, left);
+    now.bad = function (q) { return q.st < 1 ? 0 : GH.healthOf(q.ord, n, left); };
+    now.all = sick.dead > n / 2 ? 2 : sick.ill > n / 2 ? 1 : 0; // the climber and the far shelf go with the most of them
     // pointer: 0 none, 1 stirring, 2 open
     const h = st.hover === null || st.hover === undefined ? -1 : f - st.hover, l = st.left === null || st.left === undefined ? -1 : f - st.left;
     now.open = h < 0 ? 0 : l >= 0 ? (l < 2 ? 1 : 0) : h < 3 ? 1 : 2; now.hop = h >= 1 && h < 5 && l < 0 ? 1 : 0;
     now.cue = null;
     if (GH.life && st.life && !on && !now.rain && !st.still) {
-      now.cue = ambient(ev ? f - ev.sinceTick - EVENT : f, anchors(st), now.light);
+      now.cue = ambient(ev ? f - ev.sinceTick - EVENT : f, sick.ill ? wellOnly(anchors(st), L, now) : anchors(st), now.light);
       now.hold = now.cue.hold;
     }
     return now;
   }
 
+  function wellOnly(A, L, now) { // nobody visits a plant that is poorly
+    const ok = function (a) { return L.some(function (q) { return q.i === a.plant && !now.bad(q); }); };
+    return Object.assign({}, A, { flowers: A.flowers.filter(ok), rims: A.rims.filter(ok), drips: A.drips.filter(ok) });
+  }
   /** The life layer's own cast, except that once in three minutes a bird on the ridge takes the place of the second glint. */
   function ambient(f, A, light) {
     const loop = GH.life.MIN * 3, u = ((f % loop) + loop) % loop - GH.life.MIN - BIRD_AT;
@@ -407,6 +419,35 @@
   /** Grass for the night and for the lamps coming up: one step up its ramp before the night takes it down, so its tips still show on a dark page. */
   const UP = {}; ['leaf1', 'leaf2', 'leaf3', 'leaf4'].forEach(function (k, i) { UP[C[k]] = C['leaf' + (i + 2)]; });
   const TUFTN = [GH.TUFT, GH.bend ? GH.bend(GH.TUFT, [[2, 1]]) : GH.TUFT].map(function (t) { const m = {}; Object.keys(GH.L).forEach(function (k) { m[k] = UP[GH.L[k]] || GH.L[k]; }); return GH.spr(t, m); });
+  /* ---- the season out of doors: on the grass, the step and the roof ---- */
+  const TINT = { summer: { leaf2: 'leaf3', leaf3: 'leaf4', leaf4: 'leaf5' }, autumn: { leaf2: 'wood2', leaf3: 'ochre', leaf4: 'terra4', leaf5: 'butter' }, winter: { leaf3: 'glass1', leaf4: 'glass4', leaf5: 'paper' } }, tufts = {};
+  function tuft(season, dark) {
+    const t = TINT[season]; if (!t) return dark ? TUFTN : TUFT;
+    return tufts[season] || (tufts[season] = [GH.TUFT, GH.bend ? GH.bend(GH.TUFT, [[2, 1]]) : GH.TUFT].map(function (u) { const m = {}; Object.keys(GH.L).forEach(function (k) { const n = Object.keys(t).find(function (c) { return C[c] === GH.L[k]; }); m[k] = n ? C[t[n]] : GH.L[k]; }); return GH.spr(u, m); }));
+  }
+  const LEAVES = [[-122, 87], [-104, 86], [-92, 87], [-70, 87], [-59, 85], [-44, 87], [-24, 84], [-13, 87], [19, 83], [28, 87], [47, 85], [64, 87], [84, 86], [99, 87], [109, 86], [123, 87]];
+  function ground(g, season) {
+    if (season === 'autumn') LEAVES.forEach(function (p, i) { const c = [[C.terra3, C.terra2], [C.butter, C.ochre], [C.poppy, C.terra2]][i % 3]; g.px(p[0], p[1], c[0]); g.px(p[0] + 1, p[1], c[1]); g.px(p[0] + (i & 1), p[1] - 1, c[0]); });
+    if (season === 'spring') [[-119, 80], [-97, 82], [-58, 81], [62, 81], [75, 82], [106, 80]].forEach(function (p, i) { const c = i & 1 ? C.butter : C.rose4, e = i & 1 ? C.ochre : C.butter; g.px(p[0] - 1, p[1], c); g.px(p[0] + 1, p[1], c); g.px(p[0], p[1] - 1, c); g.px(p[0], p[1] + 1, c); g.px(p[0], p[1], e); });
+    if (season === 'winter') { // banks against the wall, and a little on each end of the step
+      for (let x = -124; x < 125; x++) { const k = Math.abs(x); if (k < 54) continue; const n = Math.round(1.6 + 1.4 * Math.sin(x / 7) + Math.sin(x / 2.9)); if (n > 0) g.vline(x, H - n, n, C.paper); if (n > 1 && x % 5 === 0) g.px(x, H - 1, C.glass4); }
+      [[-54, 13], [43, 11]].forEach(function (p) { g.hline(p[0], FLOOR - 1, p[1], C.paper); g.hline(p[0] + 2, FLOOR - 2, p[1] - 5, C.paper); });
+    }
+  }
+  /** Snow on the roof: along both ridges, down the hips, over the arch and on the sills. */
+  function snowed(g) {
+    [-1, 1].forEach(function (s) {
+      const at = function (k) { return s < 0 ? -k - 1 : k; };
+      for (let k = 41; k < RX - 1; k++) { const n = k % 9 < 6 ? 3 : 2; for (let y = 0; y < n; y++) g.px(at(k), RIDGE - 1 - y, C.paper); if (k % 11 === 4) { g.px(at(k), RIDGE, C.paper); g.px(at(k), RIDGE + 1, C.glass4); } }
+      for (let y = RIDGE; y < EAVE; y++) { g.px(at(hip(y) - 1), y, C.paper); g.px(at(hip(y)), y, y & 1 ? C.glass4 : C.paper); }
+      for (let k = HX; k < EX + 1; k++) { g.px(at(k), EAVE, C.paper); if (k % 7 === 3) g.vline(at(k), EAVE + 2, 2 + (k % 3), C.glass4); } // icicles
+      for (let k = HX + 1; k < OUT + 1; k++) { g.px(at(k), SILL, C.paper); if (k % 8 < 5) g.px(at(k), SILL - 1, C.paper); }
+    });
+    for (let dx = -43; dx < 43; dx++) { let y = 0; while (y < SPR && !inArch(dx, y, 0)) y++; if (Math.abs(dx) < 4) continue; const n = Math.abs(dx) < 30 ? 3 : 2; for (let k = 0; k < n; k++) g.px(dx, y + 1 - k, k === 0 && dx % 4 === 0 ? C.glass4 : C.paper); }
+  }
+  function snow(g, f, x0, c) { // before the house, as the rain is
+    const big = c ? c[1] : C.paper; GH.flakes(f, 218, 96, 120, function (x, y, two) { const X = x0 + 24 + x; y -= 4; if (g.get(X, y)) g.px(X, y, big); if (two && g.get(X + 1, y)) g.px(X + 1, y, big); if (two && g.get(X, y + 1)) g.px(X, y + 1, big); });
+  }
   const room = new PX.Surface(W, H), shellS = baked('shell', shell), frontS = baked('front', front);
   /* ---- evening and night ----
    * As in GH.scene: everything is drawn in day colours, the house itself tagged (alpha 254), and one last pass turns the
@@ -457,11 +498,11 @@
     st = state(st);
     const now = resolve(f, st), L = now.L, cx = g.w >> 1, x0 = cx - M, warm = now.light === 2, late = now.light > 4, lit = warm || now.light === 8, wetDay = now.light === 3 && now.rain, map = wetDay ? GH.RAINING : MAPS[now.light]; // gold and cream on glass, doors and step mean caught up, and nothing else brings them
     room.ox = room.oy = 0; room._stack.length = 0;
-    room.d.set(late ? housePart('room late', function (b) { roomBack(b, null, 1); }).d : baked('room' + now.light + (wetDay ? 'r' : ''), function (b) { roomBack(b, map); if (wetDay) GH.cloud(b, CLOUD); }).d);
+    room.d.set(late ? housePart('room late', function (b) { roomBack(b, null, 1); }).d : baked('room' + now.light + (wetDay ? 'r' : '') + (st.season || ''), function (b) { roomBack(b, map, 0, st.season); if (wetDay) GH.cloud(b, CLOUD); }).d);
     room.push(M, 0);
     if (now.open && now.light === 6) glow(room, now.open);
     if (st.week >= 3.5) { room.hline(-OUT, 54, OUT - 60, C.terra4); room.hline(-OUT, 55, OUT - 60, C.wood3); }
-    SHELF.forEach(function (s) { if (s[3] <= st.week) mini(room, s[2], s[0], s[1]); });
+    SHELF.forEach(function (s) { if (s[3] <= st.week) mini(room, s[2], s[0], s[1], now.all); });
     room.rect(-OUT, SILL - 1, OUT - HX + 4, 1, C.wood3); room.rect(HX - 4, SILL - 1, OUT - HX + 4, 1, C.wood3);
     const layer = function (g, k) { L.forEach(function (q) { if (k.indexOf(q.layer) >= 0) stand(g, q, f, now); }); };
     const indoors = function (id) { return L.some(function (q) { return q.i === id && 'wa'.indexOf(q.layer) >= 0; }); };
@@ -486,23 +527,26 @@
       g.push(cx, 0); doorFrame(g); g.pop(); over(g, frontS, x0); g.push(cx, 0);
       doors(g, [6, 8, 11][now.open], map); step(g, lit); lantern(g, lit || now.open === 2);
     }
-    vine(g, f, st.week, !L.some(function (q) { return now.wetAt(q) >= 0; }), now.still, L.some(function (q) { return q.i === 12; }));
+    if (st.season === 'winter') snowed(g);
+    vine(g, f, st.week, !L.some(function (q) { return now.wetAt(q) >= 0; }), now.still, L.some(function (q) { return q.i === 12; }), now.all);
     props(g, 'o', st.week, L);
     if (now.can && now.can.lay === 'm') { // in front of the house, behind everything that flowers: a petal seen through the glass is put back over it
       const was = g.d.slice(); drawCan(g, now.can);
       if (now.t > 1 && now.t < now.trip.T.length) for (let y = 30; y < SILL; y++) for (let x = 0; x < W; x++) { const X = x0 + x, i = y * g.w + X; if (X >= 0 && X < g.w && g.d[i] !== was[i] && PETAL.has(was[i]) && was[i] === room.d[y * W + x]) g.d[i] = was[i]; }
     }
     layer(g, 'h'); layer(g, 'b'); layer(g, 'd');
-    const grass = function (p) { g.spr((now.light === 6 || now.light === 7 ? TUFTN : TUFT)[p[2]], p[0], p[1], { anchor: 'bc' }); };
+    const grass = function (p) { g.spr(tuft(st.season, now.light === 6 || now.light === 7)[p[2]], p[0], p[1], { anchor: 'bc' }); };
     grass(TUFTS[4]); grass(TUFTS[1]);
     layer(g, 'o');
     if (!now.can) GH.canAt(g, CAN[0], CAN[1] - now.hop, 0);
     TUFTS.forEach(function (p, k) { if (k !== 4 && k !== 1) grass(p); });
+    ground(g, st.season);
     if (now.can && now.can.lay === 'm') drawWater(g, now.can, now.t);
     g.pop();
-    if (now.rain && !late) rain(g, now.still ? 0 : f, x0);
+    const fall = st.season === 'winter' ? snow : rain;
+    if (now.rain && !late) fall(g, now.still ? 0 : f, x0);
     if (now.cue) { g.push(x0, 0); GH.life.applyNudges(g, now.cue.nudges.filter(function (n) { return !indoors(n.plant); })); GH.life.paint(g, now.cue, 'front'); if (now.cue.bird) birdOut(g, now.cue.bird); g.pop(); }
-    if (late) { settleDark(g, x0, now.light); if (now.rain) rain(g, now.still ? 0 : f, x0, now.light === 6 ? [C.lav2, C.lav3, C.lav1] : [C.glass4, P, C.lav3]); }
+    if (late) { settleDark(g, x0, now.light); if (now.rain) fall(g, now.still ? 0 : f, x0, now.light === 6 ? [C.lav2, C.lav3, C.lav1] : [C.glass4, P, C.lav3]); }
   }
   /** The pointer at night: the doorway glass comes up to amber in two swaps. Never gold or cream: those mean caught up.
    *  By day and in the evening the pointer changes no light at all; the doors, the can and (by day) the lantern answer it. */

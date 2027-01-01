@@ -3,7 +3,7 @@
  * Load after gh-strip.js, whose can and water it borrows. The pots, plants and colours are the garden's own.
  *
  * GH.sill = { w, h, draw(g, f, state), busy(f, state), wet(week, watered), plan(week), EVENT, HOVER }, used like GH.strip.
- *   state: week, watered, hour, event, still. There is no weather, no creature and no pointer here.
+ *   state: week, watered, hour, event, still, season (for the hours of its light), thirst. There is no weather, no creature and no pointer here.
  *
  * It stands next to something that is being read, so NOTHING MOVES on it, except that the can comes out when an answer has
  * earned another pot its water. That is once in several cards, and at most once for each pot in a day.
@@ -85,14 +85,15 @@
   const late = {}; [5, 6].forEach(function (l) { late[l] = GH.asMap(GH.THINGS[l][1]); });
 
   function draw(g, f, st) {
-    const now = resolve(f, st), light = GH.lightFor(st.hour, now.watered >= 1);
+    const now = resolve(f, st), light = GH.lightFor(st.hour, now.watered >= 1, st.season), left = GH.thirstLeft(st.thirst, now.watered);
     g.push(g.w >> 1, 0);
     shelf(g, light === 2);
     const next = SLOTS.find(function (s) { return s[2] > st.week; }); // a packet of seeds waits where the next pot will stand
     if (next) g.spr(S.packet, next[0], BASE, { anchor: 'bc' });
     now.L.forEach(function (q) {
       const t = now.since(q), set = (GH.SET[q.sp] || GH.SET.sdaisy)[q.st], pot = GH.POTSM[q.pot][t < 0 ? 'dry' : 'wet'];
-      const fr = set[t < 0 ? 'slack' : t < PLEN ? PX.seq(t, PERK) : 'rest'] || set.rest;
+      const bad = q.st < 1 ? 0 : GH.healthOf(q.ord, now.L.length, left);
+      const fr = bad ? GH.ail(set.slack, bad, true) : set[t < 0 ? 'slack' : t < PLEN ? PX.seq(t, PERK) : 'rest'] || set.rest;
       g.spr(pot, q.x, BASE, { anchor: 'bc' }); g.spr(fr, q.x, BASE - pot.h + 3, { anchor: 'bc' });
     });
     GH.strip.drawCan(g, now.can || REST);

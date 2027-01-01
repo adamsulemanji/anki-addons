@@ -679,6 +679,27 @@ def test_answers_water_an_open_window_but_not_one_refresh_each(desk):
     assert not desk.ops and not desk.ui._answers_due and desk.log == ""
 
 
+def test_the_strip_waits_until_every_answer_is_counted(desk):
+    """A refresh in the middle of studying must not cost the strip its one moment."""
+    desk.draw()
+    desk.run_op()
+    session, owed = desk.ui.session, {"from": 0.25, "to": 0.5, "since": None}
+    state = {"day": "2026-07-01", "week": 3.0, "watered": 0.5, "event": owed}
+    assert desk.ui._strip_state(state) is state
+    desk.hooks.reviewer_did_answer_card(object(), object(), 3)
+    held = desk.ui._strip_state(state)
+    assert (held["watered"], held["event"]) == (0.25, None)
+    playing = {**state, "event": {**owed, "since": 12}}
+    assert desk.ui._strip_state(playing) is playing  # one that began goes on
+    desk.ui.refresh()
+    desk.hooks.reviewer_did_answer_card(object(), object(), 3)  # while it reads
+    desk.run_op()
+    assert desk.ui._strip_state(state) is not state
+    desk.ui.refresh()
+    desk.run_op()
+    assert desk.ui._strip_state(state) is state and session.counted == 2
+
+
 # -- the windowsill ---------------------------------------------------------
 
 
@@ -776,7 +797,8 @@ def test_new_garden_asks_first(desk):
     desk.monkeypatch.setattr(
         desk.module.GardenService,
         "new_garden",
-        lambda s, animate, hour: made.append(1) or {"week": 0, "day": "2026-07-01"},
+        lambda s, animate, hour: made.append(1)
+        or {"week": 0, "day": "2026-07-01", "watered": 0.0, "event": None},
     )
     desk.menu("Reset progress")
     text, answer = desk.asked[0]
@@ -868,7 +890,7 @@ class TestSettingsDialog:
         dialog.ok()
         assert dialog.accepted == 1 and not desk.asked
         assert desk.config == {
-            "animate": False, "show_strip": True, "show_sill": True, "hour": None,
+            "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "hour": None,
             "start": None, "end": None, "other": 1,
         }
         assert not (desk.folder / "garden" / "state.json").exists()  # no dates were chosen

@@ -4,6 +4,10 @@ What a user would notice, newest first. Versions match `human_version` in the ad
 
 ## Unreleased
 
+- Plants wilt when you miss days that had reviews, and wither if you stay away. Studying brings them
+  back, from the first cards on, and no growth is ever lost. A switch in the settings turns it off.
+- Seasons: blossom, green trees, autumn leaves, or snow on the roof, by the calendar or as you
+  choose. Rain falls as snow in winter, days are short in winter and long in summer.
 - A windowsill below the cards while you review: a low shelf with some of your plants. The can
   comes out when your answers have earned a pot its water, and the shelf turns gold with the last
   card. Nothing else on it moves, and it takes no clicks or keys. A switch in the settings hides it.

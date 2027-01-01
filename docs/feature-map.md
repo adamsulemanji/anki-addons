@@ -12,7 +12,7 @@ concept in [brief.md](brief.md).
 uv run --python 3.12 --with pytest --with anki pytest     # engine, service, shell
 bun run test:web                                          # runtime and art, headless Chrome
 uv run --python 3.12 python tools/build_addon.py          # dist/anki-flower-garden.ankiaddon
-tools/anki_run/run.sh all                                 # 35 scenarios in a real Anki, throwaway profile
+tools/anki_run/run.sh all                                 # 36 scenarios in a real Anki, throwaway profile
 tools/anki_run/run.sh play                                # a week-9 garden to try by hand, throwaway profile
 ```
 
@@ -109,3 +109,6 @@ fauna · calendar seasons · sound · day-one script · congratulations screen �
 | 2026-12-31 | **Bring back the last garden**: the way back from a reset changes places with the last archive, so nothing is lost either way. Only the last one: a list of gardens is another feature |
 | 2026-12-31 | Answers water an open garden window, one refresh per 1.5 s at most, and keep it from dozing. The strip's return beat is as before |
 | 2026-12-31 | **The windowsill**: the garden is in the review screen too, as a page of its own between the card and the buttons and never inside the card's page. It moves only to water, and it is not a button: a stray click must not open a window in the middle of a review |
+| 2026-12-31 | **Plants wilt** (replaces "neglect never kills"): missed days that had work add up to a thirst of at most 10, a full day of study takes 3 away, from the first answer on. Wilting starts at 2. Plants go in the reverse of the watering order, and one always holds out. Can be switched off |
+| 2026-12-31 | **Seasons**: by the calendar (either half of the world) or chosen. They change what is beyond the glass, the roof, the grass, rain to snow, and the hours of the light. Gold on glass still means caught up and nothing else |
+| 2026-12-31 | The strip holds its old level until every answer is counted, or a refresh in the middle of studying would split its one beat in two |

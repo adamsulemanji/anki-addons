@@ -28,7 +28,7 @@ from aqt.qt import (
     QWidget,
 )
 
-from .shell import LIGHTS
+from .shell import lights
 
 PX = 2  # one art pixel, in points
 
@@ -236,7 +236,7 @@ class HourSlider(QSlider):
 
     def __init__(self, look: Look) -> None:
         super().__init__(Qt.Orientation.Horizontal)
-        self.look, self.steady = look, False
+        self.look, self.steady, self.season = look, False, "spring"
         self.setRange(0, self.STEPS)
         self.setPageStep(4)
         self.setFixedHeight(30)
@@ -274,7 +274,7 @@ class HourSlider(QSlider):
         painter, look = QPainter(self), self.look
         band = QRect(0, 10, self.width(), 10)
         slab(painter, band, LIGHT_INK["night"])
-        for first, last, name in LIGHTS:
+        for first, last, name in lights(self.season):
             if name != "night":
                 left, right = self._x(first * 2), self._x(last * 2)
                 painter.fillRect(left, band.y(), right - left, band.height(), QColor(LIGHT_INK[name]))
@@ -326,6 +326,12 @@ QPushButton#link:hover {{ text-decoration: underline; }}
 QPushButton#link:focus {{ border-color: {look.accent}; }}
 QPushButton#span {{ padding: 2px 9px; min-width: 0; color: {look.muted}; }}
 QPushButton#span:checked {{ border-color: {look.accent}; color: {look.accent}; font-weight: 600; }}
+QComboBox {{ background: {look.field}; color: {look.ink}; border: 1px solid {look.line};
+  border-radius: 4px; padding: 5px 10px; min-height: 20px; }}
+QComboBox:hover {{ border-color: {look.muted}; }}
+QComboBox:focus {{ border-color: {look.accent}; }}
+QComboBox QAbstractItemView {{ background: {look.card}; color: {look.ink};
+  selection-background-color: {look.accent}; selection-color: {look.on_accent}; }}
 QCalendarWidget QWidget {{ background: {look.card}; color: {look.ink};
   alternate-background-color: {look.back}; }}
 QCalendarWidget {{ border: 1px solid {look.muted}; }}

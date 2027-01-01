@@ -35,7 +35,8 @@ any stretch from two weeks to a year. On day one it's seeds and empty pots. It f
 weeks go by, and it's in full bloom when you reach your date.
 
 You look after it by studying. Your reviews water the plants, and when you finish for the day,
-the whole glasshouse turns gold. If you miss a few days, nothing dies. Come back, do some
+the whole glasshouse turns gold. If you miss a few days, plants begin to wilt, and after a
+long break most have withered. They are not gone, and nothing they have grown is lost. Come back, do some
 reviews, and carry on.
 
 <table>

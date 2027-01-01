@@ -33,7 +33,8 @@ Two views, and a windowsill of the same plants under the cards while you review.
 2. The calendar grows the garden; study keeps it. Care counts from install day, and the past is
    never replayed.
 3. You cannot cram a garden: care caps daily.
-4. Neglect greys the sky and brings rain. It never slows the garden or undoes growth.
+4. Neglect greys the sky, brings rain and lets plants wilt, then wither. Study brings them all back.
+   It never slows the garden or undoes growth.
 5. No numbers or dashboards in the garden.
 6. The garden survives add-on reinstalls (its file lives in the profile folder).
 7. The add-on never writes to the collection, and uses no network.

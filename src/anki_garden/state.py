@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from datetime import date as _date, timedelta
 from statistics import median
-from typing import List, Optional, Sequence, Tuple
+from typing import List, Mapping, Optional, Sequence, Tuple
 
 # ---------------------------------------------------------------------------
 # Constants (tune on tools/simulate.py)
@@ -37,6 +37,11 @@ RAIN_STOPS_AT = 0.5  # ...until this much of today is watered
 
 OVERCAST_BELOW = 0.5  # less care than this yesterday makes today overcast
 OVERCAST_CLEARS_AT = 0.5  # ...until this much of today is watered
+
+# Thirst is counted in missed days. Gh-art.js turns it into wilted plants.
+THIRST_MOST = 10.0  # as bad as it gets
+THIRST_QUENCH = 3.0  # a full day of study makes up for this many missed ones
+THIRST_LOOKBACK_DAYS = 60  # older days have no say
 
 RETURNING_CREDIT = 0.5  # an answered card that Anki is still asking for
 
@@ -104,6 +109,51 @@ def is_overcast(missed: Optional[float], watered: float, raining: bool) -> bool:
     if raining or watered >= OVERCAST_CLEARS_AT:
         return False
     return missed is not None and missed < OVERCAST_BELOW
+
+
+def next_thirst(thirst: float, care: float, had_work: bool) -> float:
+    """Thirst after a day, from what it was before it.
+
+    Half a day or more is study, and makes up for missed days; less than that
+    lets the garden dry out further. A day that asked for nothing changes nothing.
+    """
+    if care >= OVERCAST_BELOW:
+        return max(0.0, thirst - THIRST_QUENCH * care)
+    return min(THIRST_MOST, thirst + 1.0 - care) if had_work else thirst
+
+
+def thirst_before(
+    lines: Mapping[_date, Tuple[float, float, int]],
+    today: _date,
+    epoch: _date,
+    left_some: bool = False,
+) -> float:
+    """How thirsty the garden is as ``today`` begins.
+
+    ``lines``: for each day that was seen, what was due, the care, and how many
+    days the oldest card had been waiting. JUDGMENT: a day that was never seen
+    was missed if a card was waiting since then when Anki was next opened. For
+    days that no later line can speak for, ``left_some`` does.
+    """
+    first = max(epoch, today - timedelta(days=THIRST_LOOKBACK_DAYS))
+    days = [first + timedelta(days=i) for i in range((today - first).days)]
+    missed, later = {}, lines.get(today)
+    seen = today
+    for day in reversed(days):
+        if day in lines:
+            seen, later = day, lines[day]
+        elif later is None:
+            missed[day] = left_some
+        else:
+            missed[day] = later[2] >= (seen - day).days
+    thirst = 0.0
+    for day in days:
+        if day in lines:
+            due, care, _waited = lines[day]
+            thirst = next_thirst(thirst, care, due > 0)
+        elif any(d < day for d in lines):  # nothing is known from before the first
+            thirst = next_thirst(thirst, 0.0, missed[day])
+    return thirst
 
 
 # ---------------------------------------------------------------------------

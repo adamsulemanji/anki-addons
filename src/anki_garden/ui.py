@@ -107,6 +107,7 @@ class Session:
         self.service = GardenService(folder)
         self.service.configure(ui.settings.start, ui.settings.end)
         self.errors = shell.ErrorLog(folder)
+        self.answers = self.counted = 0  # cards answered, and how many a refresh has seen
         self.refresher = shell.Coalescer(lambda: ui._start_refresh(self))
         self.day_ends: Optional[float] = None  # known once a refresh has run
 
@@ -222,7 +223,19 @@ class GardenUI:
         session = self.current()
         if session is None:
             return None
-        return session.service.cached_state(self.settings.animate, self.settings.hour)
+        state = session.service.cached_state(self.settings.animate, self.settings.hour)
+        return shell.dressed(state, self.settings)
+
+    def _strip_state(self, state: dict) -> dict:
+        """What the strip may show. Answers that no refresh has counted yet would
+        give it a second moment right after its first, so until they are counted
+        it keeps the level from before."""
+        session, owed = self.session, state["event"]
+        if session is None or session.counted == session.answers:
+            return state
+        if not owed or owed["since"] is not None:
+            return state
+        return {**state, "watered": owed["from"], "event": None}
 
     @guarded
     def on_page_content(self, content: Any, context: Any) -> None:
@@ -231,7 +244,7 @@ class GardenUI:
         state = self._known_state()
         if state is not None:
             awake = self._told["strip"] = self._is_awake(self.mw)
-            head = shell.strip_head(self.package, state, awake)
+            head = shell.strip_head(self.package, self._strip_state(state), awake)
             body = shell.with_strip(content.body)
             content.head, content.body = content.head + head, body
 
@@ -249,7 +262,12 @@ class GardenUI:
     def _push(self, state: dict) -> None:
         """Show a state on whatever is open."""
         for name in self._pages():
-            self._send(name, "state", shell.push_js(state), PUSH_TRIES)
+            self._send_state(name, state, PUSH_TRIES)
+
+    def _send_state(self, name: str, state: dict, tries: int) -> None:
+        if name == "strip":
+            state = self._strip_state(state)
+        self._send(name, "state", shell.push_js(state), tries)
 
     def _send(self, name: str, what: str, js: str, tries: int) -> None:
         """Hand a state, or "awake", to one page, and see that it arrives.
@@ -289,7 +307,7 @@ class GardenUI:
             return
         state = self._known_state()
         if state is not None:
-            self._send(name, what, shell.push_js(state), tries)
+            self._send_state(name, state, tries)
 
     @guarded
     def show_known(self) -> None:
@@ -365,6 +383,8 @@ class GardenUI:
         """A card was answered. The windowsill shows that now, and the garden
         window if it is open; the strip has its moment on the way back to the
         deck list."""
+        if self.session is not None:
+            self.session.answers += 1
         if (self.sill is None and self.window is None) or self._answers_due:
             return
         self._answers_due = True
@@ -424,6 +444,7 @@ class GardenUI:
         ):
             return False
         animate, hour = self.settings.animate, self.settings.hour
+        answers = session.answers
 
         def read(current_col: Any) -> float:
             if current_col is not col:  # another profile was opened meanwhile
@@ -444,7 +465,7 @@ class GardenUI:
 
         def done(day_ends: float) -> None:
             def show() -> None:
-                session.day_ends = day_ends
+                session.day_ends, session.counted = day_ends, answers
                 self._aim_day_timer()
                 self.show_known()
                 self._tell_if_not_saved(session)
@@ -613,7 +634,7 @@ class GardenUI:
         if state is None:  # the archive has gone since the button was drawn
             tooltip(sorry, parent=self.mw)
         else:
-            self._push(state)
+            self._push(shell.dressed(state, self.settings))
             self._request()
         if dialog is not None and dialog is self.settings_dialog:
             dialog.load_dates(self._garden_settings(session))

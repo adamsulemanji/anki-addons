@@ -691,6 +691,36 @@ def rain():
     quiet()
 
 
+def wilt():
+    """Nine missed days in winter, and then somebody studies."""
+    yield from settled()
+    thirst = journal()[-1]["thirst"]
+    check("the missed days have added up", thirst >= 8, journal()[-1])
+    state = yield (mw.web, "JSON.stringify(GARDEN_STATE)")
+    check("the page was told", state["thirst"] == thirst and state["season"] == "winter", state)
+    words = yield (mw.web, "document.querySelector('canvas[data-garden]').getAttribute('aria-label')")
+    check("it says so in words", "withered" in words and "winter" in words, words)
+    shot(mw, "deck")
+    menu("Garden").trigger()
+    yield from until(lambda: said("seen"))
+    yield 2500
+    shot(addon().window, "window")
+    addon().window.reject()
+    week = journal()[-1]["week"]
+    seen = len(REFRESHES)
+    yield from study(30)
+    mw.moveToState("deckBrowser")
+    yield from refreshed(seen)
+    yield BEAT_MS + 1500
+    check("studying did not cost any growth", journal()[-1]["week"] == week)
+    better = yield (mw.web, "JSON.stringify((() => { const s = GARDEN_STATE, t = GH.thirstLeft(s.thirst, s.watered);"
+                            " return [GH.ailing(30, s.thirst), GH.ailing(30, t)]; })())")
+    check("and plants have got up again", better[1]["dead"] < better[0]["dead"], better)
+    shot(mw, "after-study")
+    yield from page_checks()
+    quiet("GardenWindow")
+
+
 def play_through(win, name: str):
     """Watch the open garden window play what it owes, to the end."""
     first = (yield from debug(win.web))["items"][0]
@@ -1887,7 +1917,7 @@ SCENARIOS = {
     "scale-ui": scaled,
     "background": background,
     "day-one": day_one, "partial": partial, "review-return": review_return,
-    "caught-up": caught_up, "night": night, "evening": evening,
+    "caught-up": caught_up, "wilt": wilt, "night": night, "evening": evening,
     "overcast": overcast, "rain": rain,
     "window": window, "window-grow": window_grow, "new-garden": new_garden,
     "sill": sill, "sill-gold": sill, "study-beside": study_beside, "reinstall": reinstall,

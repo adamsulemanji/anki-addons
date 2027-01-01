@@ -10,6 +10,11 @@ Anki and the window is back. Changes take effect as soon as you press OK.
   Tools > Garden still opens the garden.
 - **show_sill**: `true` shows a windowsill with some of your plants below the cards while you
   review. The can waters it as you answer, and nothing else on it moves. `false` hides it.
+- **wilt**: `true` lets plants wilt when you miss days that had reviews, and wither if you stay
+  away. Studying brings them back, and nothing they have grown is lost. `false` keeps them well.
+- **season**: what it looks like outside. `"auto"` follows the calendar, and `"auto-south"` does
+  so for the southern half of the world. `"spring"`, `"summer"`, `"autumn"` or `"winter"` keeps
+  it at that. The season also decides when it gets light and dark.
 - **hour**: `null` lets the light follow your computer's clock. A number from 0 to 24 holds
   the garden at that hour, for example `20` for evening. This is mostly for screenshots.
 - **start**: the day your garden begins, written like `"2027-01-04"`, or `null` to let the
@@ -20,7 +25,7 @@ Anki and the window is back. Changes take effect as soon as you press OK.
 
 The garden fills up in sixteen even steps between those two dates, however much you study: a
 step is a week in a season of sixteen weeks, and about 23 days in one of a year. Your
-reviews decide how it is doing: watered, golden, or in the rain.
+reviews decide how it is doing: watered, golden, in the rain, or wilting.
 
 When the garden chooses, it starts on the day you install it and is full after sixteen weeks.
 Once your garden has its dates, `null` keeps them. To start again from today, use **Reset
