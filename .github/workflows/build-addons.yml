@@ -1,0 +1,34 @@
+# After every push: build each add-on and put the file in its folder, as <folder>/<folder>.ankiaddon.
+# A new add-on needs nothing here. A folder with a manifest.json is found by tools/build_addons.py.
+name: Build add-ons
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # the "Run workflow" button
+
+permissions:
+  contents: write # to commit the files
+
+concurrency: # one after another, never two commits at once
+  group: build-addons
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main # the newest, also when this run had to wait
+      - name: Build
+        run: python3 tools/build_addons.py
+      - name: Commit what changed
+        if: ${{ !cancelled() }} # one broken add-on does not hold back the others
+        run: |
+          find . -mindepth 2 -maxdepth 2 -name '*.ankiaddon' -exec git add -f {} +
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update the .ankiaddon files"
+          git pull --rebase origin main # somebody may have pushed meanwhile
+          git push origin HEAD:main
