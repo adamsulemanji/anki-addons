@@ -830,11 +830,12 @@ def shop():
               + "[...document.querySelectorAll('.tool')].find(b => b.textContent === 'Take out').click();"
               + spot % 4 + spot % 5 + spot % 6
               + tile % "Garden gnome" + spot % 16 + tile % "Cherry tree" + spot % 19
+              + tile % "Tulip" + spot % 21 + tile % "Empty pot" + spot % 2
               + "document.querySelector('.glaze[title=teacup]').click();" + spot % 0
               + "document.querySelector('.house[title=rose]').click();"
               + "document.querySelector('.head .tool').click();")
-    yard = {"0": "gnome", "3": "cherry"}
-    wanted = {"0": "white-peony", "1": "white-peony", "4": "none", "5": "none", "6": "none",
+    yard = {"0": "gnome", "3": "cherry", "5": "tulip"}
+    wanted = {"0": "white-peony", "1": "white-peony", "2": "empty-pot", "4": "none", "5": "none", "6": "none",
               "8": "yellow-poppy", "15": "pink-climbing-glory"}
     dialog = yield from opened()
     shot(dialog, "usual")
@@ -843,6 +844,15 @@ def shop():
           and said_["pots"] == {"0": "teacup"} and said_["paint"] == "rose", said_)
     yield 500
     shot(dialog, "chosen")
+    hidden = yield (dialog.shop, """(() => {
+        const press = (what) => [...document.querySelectorAll('.tool')].find(b => b.textContent === what).click();
+        document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); press('Clear');
+        const out = [...document.querySelectorAll('.spot')].filter(e => {
+            const r = e.getBoundingClientRect();
+            return document.elementFromPoint(r.left + r.width / 2, r.bottom - 12) !== e;
+        }).map(e => e.getAttribute('aria-label'));
+        press('Undo'); return JSON.stringify(out); })()""")
+    check("with everything out, the plus of each place can be clicked", hidden == [], hidden)
     dialog.reject()
     yield 300
     check("Cancel keeps the old garden", config()["spots"] == {}, config()["spots"])

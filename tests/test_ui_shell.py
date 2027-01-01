@@ -537,8 +537,9 @@ def test_each_session_has_a_garden_of_its_own():
     assert len({json.dumps(g) for g in gardens}) == 60 and gardens[3] == shell.surprise(1_800_000_000_000 + 3 * 977)
     for g in gardens:
         read, bad = shell.read_settings(g)
-        assert not bad and shell.flowers(read) == g and len(g["spots"]) == shell.PLACES and len(g["decor"]) == 5
-        assert len(set(g["decor"].values())) == 5 and len(set(g["pots"].values())) <= 3
+        assert not bad and shell.flowers(read) == g and len(g["spots"]) == shell.PLACES
+        assert {"0", "1", "2", "3", "4"} <= set(g["decor"]) and "empty" not in json.dumps(g)  # the later places now and then
+        assert len(set(g["decor"].values())) == len(g["decor"]) and len(set(g["pots"].values())) <= 3
     state = {"week": 3.0, "watered": 0.2, "session": {"done": 0, "cards": 0, "progress": 0.0, "seed": 7}}
     mine = shell.Settings(spots=((3, "none"),))
     assert shell.dressed(state, mine)["spots"] == {"3": "none"} and shell.playing(state, mine) is None
@@ -547,6 +548,14 @@ def test_each_session_has_a_garden_of_its_own():
     assert shell.playing(state, mine) == shell.surprise(7) and shell.playing(None, mine) is None
     for other in (mine._replace(grow="weeks"), mine._replace(bloom=True)):
         assert shell.dressed(state, other)["spots"] == {"3": "none"}
+
+
+def test_pots_can_be_empty_and_plants_can_stand_on_the_grass():
+    garden = {"spots": {"1": "empty-pot", "4": "empty-basket", "5": "empty-box"},
+              "pots": {"1": "teal", "21": "starry"}, "decor": {"5": "tulip", "9": "cherry"}}
+    read, bad = shell.read_settings(garden)
+    assert not bad and shell.flowers(read) == garden
+    assert shell.read_settings({"pots": {str(shell.PLACES + len(shell.YARD)): "teal"}})[1] == ["pots"]
 
 
 def test_the_plants_and_pots_are_the_ones_the_pages_know():
@@ -602,7 +611,7 @@ def test_places_are_used_only_if_all_of_them_are_known():
                  {"01": "daisy"}, {"1": ["daisy"]}, {"1": None}, None):
         assert read(junk) == (shell.Settings(), ["spots"]), junk
     assert shell.read_settings({"pots": {"1": "gold"}})[1] == ["pots"]
-    for junk in ({"5": "gnome"}, {"0": "striped"}, {"0": "none"}):
+    for junk in ({"11": "gnome"}, {"0": "striped"}, {"0": "none"}):
         assert shell.read_settings({"decor": junk})[1] == ["decor"], junk
 
 

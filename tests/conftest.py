@@ -130,6 +130,9 @@ class Desk:
         """Refresh, and the growth that the journal has for today then. After
         a clock that was ahead it also has later lines."""
         record = self.service._store.last_record(self.refresh()["day"])
+        # Twice on GitHub a count here was wrong, and never elsewhere. pytest shows this when it happens again.
+        print("points", record, time.time(), time.tzname, time.timezone, self.col.sched.today, self.col.sched.day_cutoff,
+              self.col.db.all("select id / 3600000, count() from revlog group by 1 order by 1 desc limit 5"))
         assert record is not None
         return record["G"]
 
@@ -162,3 +165,4 @@ def local_time(monkeypatch):
     yield set_zone
     monkeypatch.undo()
     time.tzset()
+    time.sleep(1.1)  # and the next test starts with the zone that it sees
