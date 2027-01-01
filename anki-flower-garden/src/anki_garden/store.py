@@ -78,6 +78,7 @@ class GardenFile:
     revived: Optional[str] = None  # the day all plants were revived, ISO date
     session_seed: int = 0  # of the study session last observed (collect.py)
     session_last: float = 0.0  # when its last answer was
+    session_left: int = 0  # cards that its deck still had for that day
     day: Optional[str] = None  # the Anki day last observed, ISO date
     day_ends: float = 0.0  # when that day ends, epoch seconds
     shown: float = 0.0  # the level the strip last showed on ``day``
@@ -107,6 +108,7 @@ class GardenFile:
             revived=revived.isoformat() if revived else None,
             session_seed=int(max(0.0, number(data.get("session_seed")))),
             session_last=max(0.0, number(data.get("session_last"))),
+            session_left=int(max(0.0, number(data.get("session_left")))),
             day=day.isoformat() if day else None,
             day_ends=max(0.0, number(data.get("day_ends"))),
             shown=_within(data.get("shown"), 1.0),

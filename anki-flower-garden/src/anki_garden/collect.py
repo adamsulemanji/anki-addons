@@ -231,16 +231,27 @@ class StudySession(NamedTuple):
     # The last answer before this session, in ms: the same from its seedlings to its
     # end, and another one for the next. While nobody studies, for the one to come.
     seed: int = 0
+    left: int = 0  # cards the deck still has for today, new ones too, also while nobody studies
 
 
-def study_session(col: Any, now: float) -> StudySession:
+def study_session(
+    col: Any, now: float, pulled: Optional[Dict[int, Dict[int, float]]] = None
+) -> StudySession:
     """The session that is going on, from the review log and Anki's own counts.
 
     Answers belong together while less than ``SESSION_BREAK_SECS`` lie between
     them. The deck is the one that was opened last, with those inside it. A
     card that comes back today counts half, so a new card shows at once.
+
+    ``pulled``: for each filtered deck, the cards seen in it and when that was first;
+    kept by the caller from one call to the next. An answer sends such a card home, and
+    nothing in the collection tells afterwards where it was answered.
     """
-    last, answered = 0.0, set()
+    deck = col.decks.get_current_id()
+    here, since = "", None
+    if col.decks.is_filtered(deck):
+        since = {} if pulled is None else pulled.setdefault(deck, {})
+    last, answered = 0.0, {}  # each card, and when its last answer was
     for answered_ms, card in _select(
         col,
         f"select id, cid from revlog where id > {int((now - SESSION_LOOKBACK_SECS) * 1000)}"
@@ -250,16 +261,22 @@ def study_session(col: Any, now: float) -> StudySession:
             break
         before, first = answered_ms / 1000, answered_ms
         last = last or before
-        answered.add(card)
+        answered.setdefault(card, before)
     going_on = answered and now - last <= SESSION_BREAK_SECS
     until = first if going_on else int((now + 60) * 1000)
     seed = _select(col, f"select max(id) from revlog where id < {until} and ease > 0")[0][0] or 0
+    left = _left_in(col.sched.deck_due_tree(), deck)
+    if since is not None:
+        if not going_on:
+            since.clear()  # what was in it for an earlier session
+        for (card,) in _select(col, f"select id from cards where did = {int(deck)}"):
+            since.setdefault(card, int(now * 1000) / 1000)  # the review log has whole milliseconds
     if not going_on:
-        return StudySession(seed=seed)
+        return StudySession(seed=seed, left=left)
 
-    deck = col.decks.get_current_id()
-    here = ""
-    if not col.decks.is_filtered(deck):  # from one of those, an answer sends a card home
+    if since is not None:
+        answered = {c: at for c, at in answered.items() if at >= since.get(c, at + 1)}
+    else:
         ids = ",".join(str(int(d)) for d in col.decks.deck_and_child_ids(deck))
         here = f" and (did in ({ids}) or odid in ({ids}))"
     soon = int(now) + int(number(col.get_config("collapseTime", None), LEARN_AHEAD_SECS))
@@ -269,11 +286,11 @@ def study_session(col: Any, now: float) -> StudySession:
         col, f"select count(), sum({asked}) from cards where id in ({cards}){here}"
     )[0]
     back = back or 0
-    left = max(back, _left_in(col.sched.deck_due_tree(), deck))
+    left = max(back, left)
     done = count - back
     if not count:
-        return StudySession(last, 0, left, 0.0, seed)
-    return StudySession(last, done, done + left, (done + back / 2) / (done + left), seed)
+        return StudySession(last, 0, left, 0.0, seed, left)
+    return StudySession(last, done, done + left, (done + back / 2) / (done + left), seed, left)
 
 
 def _left_in(tree: Any, deck: int) -> int:

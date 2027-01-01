@@ -71,6 +71,7 @@ class GardenService:
         self._earned, self._wilts = False, True
         self._by_session = False
         self._studying = StudySession()
+        self._pulled: Dict[int, Dict[int, float]] = {}  # cards seen in filtered decks (collect.py)
         self._lock = threading.RLock()  # guards the garden file; held briefly
         self._refreshing = threading.Lock()  # one refresh at a time
         self._garden_id = 0  # goes up with every new garden
@@ -120,7 +121,7 @@ class GardenService:
                 snapshot = build_snapshot(col, epoch, journal)
                 states = compute(snapshot)
                 if self._by_session:
-                    self._studying = study_session(col, self._clock())
+                    self._studying = study_session(col, self._clock(), self._pulled)
                 with self._lock:
                     if garden_id == self._garden_id:
                         return self._commit(
@@ -355,6 +356,7 @@ class GardenService:
         garden.day_ends = snapshot.day_ends
         if self._by_session:
             garden.session_seed, garden.session_last = self._studying.seed, self._studying.last
+            garden.session_left = self._studying.left
 
         # JUDGMENT: today can be the day before install day if the rollover hour
         # moved right after installing; install day then moves with it. Any
@@ -416,7 +418,7 @@ class GardenService:
             }
         records = []
         if not before_epoch and iso_date(today):  # not a clock at 1970
-            records = corrected + [record]
+            records = _unseen(journal, states[:-1], term) + corrected + [record]
         self._save(garden, records)
         return self._view(garden, record, animate, hour, snapshot.today)
 
@@ -482,7 +484,7 @@ class GardenService:
             "ahead": ahead,
             "session": {
                 "done": studying.done, "cards": studying.cards, "progress": studying.progress,
-                "seed": seed,
+                "seed": seed, "left": garden.session_left if same_day else 0,
             } if self._by_session else None,
             "watered": watered,
             "rain": rain,
@@ -579,6 +581,18 @@ class GardenService:
                 day -= timedelta(days=1)
         rain = is_raining(number(record.get("K")), 0.0, idle, False)
         return rain, is_overcast(missed, 0.0, rain)
+
+
+def _unseen(journal: Sequence[dict], states: Sequence[DayState], term: Term) -> List[dict]:
+    """Lines for the days on which Anki was not opened here but cards were answered
+    elsewhere, on a phone say. The recount passes over such a day once a later line is
+    old enough to start from, and what it had earned was lost then."""
+    known = {r["date"] for r in journal}
+    dates = [term.start.isoformat(), term.end.isoformat()]
+    return [
+        {**s.journal_record(), "week": term.week(s.date), "term": dates, "waited": 0}
+        for s in states if s.done > 0 and s.date.isoformat() not in known
+    ]
 
 
 def _corrected(journal: Sequence[dict], states: Sequence[DayState]) -> List[dict]:

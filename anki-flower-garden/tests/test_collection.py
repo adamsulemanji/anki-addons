@@ -1080,11 +1080,11 @@ class TestStudySession:
     def now(self, desk, later=0.0):
         from anki_garden.collect import study_session
 
-        return study_session(desk.col, time.time() + later)
+        return study_session(desk.col, time.time() + later, desk.__dict__.setdefault("pulled", {}))
 
     def test_it_goes_with_the_cards_of_the_deck(self, desk):
         desk.review_cards(20, due_in=0)
-        assert self.now(desk) == (0.0, 0, 0, 0.0, 0)
+        assert self.now(desk) == (0.0, 0, 0, 0.0, 0, 20)
         desk.answer(5)
         assert self.now(desk)[1:4] == (5, 20, 0.25)
         desk.answer(15)
@@ -1145,5 +1145,72 @@ class TestStudySession:
     def test_a_filtered_deck_grows_too(self, desk):
         desk.review_cards(10, due_in=0)
         desk.col.decks.select(filtered(desk, "deck:Default"))
+        assert self.now(desk).left == 10
         desk.answer(5)
         assert self.now(desk).progress == approx(0.5)
+        desk.answer(5)
+        assert self.now(desk)[1:4] == (10, 10, 1.0)
+
+    def test_a_filtered_deck_has_only_its_own_answers(self, desk):
+        other = desk.col.decks.id("Other")
+        desk.review_cards(20, due_in=0)
+        desk.review_cards(10, due_in=0, deck=other)
+        desk.answer(10)
+        assert self.now(desk).progress == approx(0.5)
+        desk.col.decks.select(filtered(desk, "deck:Other"))
+        assert self.now(desk)[1:4] == (0, 10, 0.0)
+        desk.answer(2)
+        assert self.now(desk)[1:4] == (2, 10, approx(0.2))
+
+    def test_gold_waits_for_the_new_cards_of_the_deck(self, desk):
+        from anki_garden import shell
+
+        desk.service.grow_by(True, True, True)
+        desk.new_cards(3)
+        gold = lambda: shell.in_session(desk.refresh())["watered"] == 1
+        desk.answer(1, ease=4)
+        assert desk.refresh()["watered"] == 1 and not gold()
+        desk.answer(2, ease=4)
+        assert gold()
+
+
+class TestDaysOnThePhone:
+    """Anki is not opened here, and the answers come with a later sync."""
+
+    def test_a_day_stays_once_it_was_counted(self, desk):
+        desk.service.grow_by(True, False)
+        desk.refresh()
+        desk.travel(1)
+        desk.log(desk.new_cards(100), days_ago=0)
+        desk.travel(1)
+        desk.refresh()
+        grown = desk.service.grown()
+        assert grown > 0
+        for days in (18, 11, 1, 1, 40):
+            desk.travel(days)
+            desk.refresh()
+            assert desk.service.grown() == approx(grown)
+
+    @pytest.mark.parametrize("every", [3, 7])
+    def test_it_does_not_matter_how_often_anki_is_opened_here(self, desk, every):
+        desk.service.grow_by(True, True)
+        cards = desk.new_cards(30)
+        for day in range(64):
+            desk.log(cards, days_ago=0, at_hours=0.001)
+            if day % every == 0:
+                desk.refresh()
+                assert desk.last()["grown"] == approx((day + 1) * desk.service._step(desk.service._load(), desk.service.dates()[1]))
+            desk.travel(1)
+
+    def test_answers_that_come_even_later_still_count(self, desk):
+        desk.service.grow_by(True, False)
+        cards = desk.new_cards(60)
+        desk.refresh()
+        desk.travel(1)
+        desk.log(cards[:5], days_ago=0)
+        desk.travel(1)
+        desk.refresh()
+        before = desk.service.grown()
+        desk.log(cards[5:], days_ago=1, at_hours=8)
+        desk.refresh()
+        assert desk.service.grown() >= before

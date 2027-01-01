@@ -213,7 +213,7 @@ class Desk:
         qt.QAction, qt.QDialog = Action, QDialog
         qt.QObject = type("QObject", (), {"__init__": lambda s, parent: None})
         qt.QEvent = types.SimpleNamespace(
-            Type=types.SimpleNamespace(WindowStateChange=105)
+            Type=types.SimpleNamespace(WindowStateChange=105, Resize=14)
         )
         qt.QColor = lambda *_: None
         qt.Qt = types.SimpleNamespace(
@@ -712,6 +712,27 @@ def test_a_small_window_keeps_its_room_for_the_card(desk):
     desk.high = shell.ROOM_FOR_SILL - 1
     desk.go("review")
     assert desk.ui.sill is None and desk.log == ""
+
+
+def test_the_sill_follows_the_size_of_the_window(desk):
+    sizes = types.SimpleNamespace(type=lambda: 14)
+    desk.go("review")
+    desk.high, desk.later = shell.ROOM_FOR_SILL - 1, []
+    for _ in range(5):  # somebody drags the edge
+        desk.ui._watch.eventFilter(None, sizes)
+    assert desk.ui.sill is not None and len(desk.later) == 1
+    desk.ui._fit_sill()
+    assert desk.ui.sill is None and len(desk.mw.mainLayout) == 3
+    desk.high = shell.ROOM_FOR_SILL
+    desk.ui._watch.eventFilter(None, sizes)
+    desk.ui._fit_sill()
+    sill = desk.ui.sill
+    assert sill is not None
+    desk.ui._fit_sill()
+    assert desk.ui.sill is sill and len(desk.mw.mainLayout) == 4
+    desk.go("deckBrowser")
+    desk.ui._watch.eventFilter(None, sizes)
+    assert desk.ui.sill is None and not desk.ui._fit_due and desk.log == ""
 
 
 def test_the_sill_goes_with_the_profile_and_sleeps_with_anki(desk):
