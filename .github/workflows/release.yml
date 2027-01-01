@@ -20,6 +20,7 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     concurrency: release # one after another
     steps:
       - uses: actions/checkout@v4

@@ -1,0 +1,30 @@
+# The Python tests of one add-on, with a given Python and Anki. Downloads are tried again, tests never are:
+# a test that fails now and then is to be seen.
+name: Python tests
+inputs:
+  folder: { required: true, description: the add-on's folder }
+  python: { required: true, description: version of Python }
+  anki: { required: true, description: "what to install, like anki==26.11, or anki for the newest" }
+  options: { default: "", description: more for pytest }
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v5
+    - name: Get Python, Anki and pytest
+      shell: bash
+      env:
+        UV_HTTP_TIMEOUT: "60"
+      run: |
+        with=(--no-project --python "${{ inputs.python }}" --with pytest==8.4.2 --with pytest-xdist==3.8.0 --with "${{ inputs.anki }}")
+        for try in 1 2 3; do
+          uv run "${with[@]}" python -c "from importlib.metadata import version as v; import anki.collection; print('Anki', v('anki'))" && exit 0
+          sleep $((try * 10))
+        done
+        exit 1
+    # Four at a time, and with their files on the drive of the workspace: on Windows the other one is slow.
+    - name: Test
+      shell: bash
+      working-directory: ${{ inputs.folder }}
+      run: >-
+        uv run --offline --no-project --python "${{ inputs.python }}" --with pytest==8.4.2 --with pytest-xdist==3.8.0
+        --with "${{ inputs.anki }}" pytest -n 4 --basetemp "$RUNNER_TEMP/pytest" --durations 5 ${{ inputs.options }}

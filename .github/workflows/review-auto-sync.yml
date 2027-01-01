@@ -1,19 +1,21 @@
-# The tests of review-auto-sync, and a release when its version is new.
+# The tests of Review Auto Sync, and a release when its version is new.
 name: Review Auto Sync
 
 on:
   push:
     branches: [main]
-    paths: [review-auto-sync/**, .github/workflows/review-auto-sync.yml]
+    paths: [review-auto-sync/**, .github/workflows/review-auto-sync.yml, .github/actions/**]
   pull_request:
-    paths: [review-auto-sync/**, .github/workflows/review-auto-sync.yml]
-  workflow_dispatch:
+    paths: [review-auto-sync/**, .github/workflows/review-auto-sync.yml, .github/actions/**]
+  schedule:
+    - cron: "27 6 * * 1" # every Monday, with the newest Anki; a push is tested with a fixed one
+  workflow_dispatch: # by hand: the newest Anki too
 
 permissions:
   contents: read
 
 concurrency:
-  group: review-auto-sync-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false # a release is not to stop half-way
 
 jobs:
@@ -22,21 +24,31 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, python: "3.9", anki: "anki==23.10" }
-          - { os: ubuntu-latest, python: "3.12", anki: anki }
-          - { os: windows-latest, python: "3.12", anki: anki }
+          - { os: ubuntu-latest, python: "3.12" }
+          - { os: windows-latest, python: "3.12" }
+          - { os: ubuntu-latest, python: "3.9", anki: "anki==23.10" } # the oldest supported
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv run --no-project --python ${{ matrix.python }} --with pytest --with "${{ matrix.anki }}" pytest review-auto-sync/tests
+      - uses: ./.github/actions/python-tests
+        with:
+          folder: review-auto-sync
+          python: ${{ matrix.python }}
+          anki: ${{ matrix.anki || (github.event_name == 'push' || github.event_name == 'pull_request') && 'anki==26.11' || 'anki' }}
 
+  # An Intel Mac: GitHub is often out of the newer ones and then cancels the job. Should that happen here too, it does not
+  # hold back a release, but a test that fails does.
   mac:
-    runs-on: macos-15-intel # GitHub is often out of the newer ones
+    runs-on: macos-15-intel
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv run --no-project --python 3.12 --with pytest --with anki pytest review-auto-sync/tests
+      - uses: ./.github/actions/python-tests
+        with:
+          folder: review-auto-sync
+          python: "3.12"
+          anki: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && 'anki==26.11' || 'anki' }}
 
   release:
     needs: [tests, mac]

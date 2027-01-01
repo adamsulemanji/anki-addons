@@ -1,16 +1,18 @@
+# The tests of Glasshouse Garden, and a release when its version is new.
 name: Anki Flower Garden
 
 on:
   push:
     branches: [main]
+    paths: [anki-flower-garden/**, .github/workflows/anki-flower-garden.yml, .github/actions/**]
   pull_request:
+    paths: [anki-flower-garden/**, .github/workflows/anki-flower-garden.yml, .github/actions/**]
+  schedule:
+    - cron: "17 6 * * 1" # every Monday, with the newest Anki; a push is tested with a fixed one
+  workflow_dispatch: # by hand: the newest Anki too
 
 permissions:
   contents: read
-
-defaults:
-  run:
-    working-directory: anki-flower-garden
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -22,30 +24,44 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, python: "3.12", anki: anki }
-          - { os: windows-latest, python: "3.12", anki: anki }
+          - { os: ubuntu-latest, python: "3.12" }
+          - { os: windows-latest, python: "3.12" }
           - { os: ubuntu-latest, python: "3.9", anki: "anki==23.10" } # the oldest supported
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      # Not test_perf.py: it measures time, which says nothing on a shared machine.
-      - run: uv run --python ${{ matrix.python }} --with pytest --with "${{ matrix.anki }}" pytest --ignore=tests/test_perf.py
+      - uses: ./.github/actions/python-tests
+        with:
+          folder: anki-flower-garden
+          python: ${{ matrix.python }}
+          anki: ${{ matrix.anki || (github.event_name == 'push' || github.event_name == 'pull_request') && 'anki==26.11' || 'anki' }}
+          options: --ignore=tests/test_perf.py # it measures time, which says nothing on a shared machine
 
   web:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [one, two] # see package.json; what one does not name runs in two
     runs-on: ubuntu-latest # has Chrome
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: anki-flower-garden
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
+        with: { bun-version: 1.5.0 }
+      - run: for try in 1 2 3; do bun install --frozen-lockfile && exit 0; sleep $((try * 10)); done; exit 1
       - run: bun run lint
-      - run: bun run test:web
+      - run: bun run test:web:${{ matrix.part }}
 
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/build_addon.py
+      - run: python3 anki-flower-garden/tools/build_addon.py
       - uses: actions/upload-artifact@v4
         with:
           name: anki-flower-garden
@@ -55,10 +71,15 @@ jobs:
   # hold back a release, but a test that fails does.
   mac:
     runs-on: macos-15-intel
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - run: uv run --python 3.12 --with pytest --with anki pytest --ignore=tests/test_perf.py
+      - uses: ./.github/actions/python-tests
+        with:
+          folder: anki-flower-garden
+          python: "3.12"
+          anki: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && 'anki==26.11' || 'anki' }}
+          options: --ignore=tests/test_perf.py # it measures time, which says nothing on a shared machine
 
   release:
     needs: [python, web, build, mac]
