@@ -19,7 +19,8 @@ Anki and the window is back. Changes take effect as soon as you press OK.
   fills them in, by the number of the place: `{"0": "white-peony", "4": "none"}` and
   `{"0": "lilac"}`. `{}` means the usual garden.
 - **decor**: the decorations and trees around the glasshouse, filled in by the same page. Places `0` to `2`
-  are in the yard, `3` and `4` behind the house: `{"0": "gnome", "3": "cherry"}`.
+  are in the yard, `3` and `4` behind the house, `5` and `6` on the grass by the door, `7` and `8` on the
+  roof, `9` and `10` beside the house: `{"0": "gnome", "3": "cherry"}`. On the grass a plant works too.
 - **paint**: the colour of the glasshouse: `"green"`, `"white"`, `"wood"`, `"rose"`, `"lilac"` or `"plum"`.
 - **saved**: up to eight gardens to come back to, filled in by "Save this garden" on the same page.
 - **bloom**: `true` shows every flower all the time, and nothing wilts. What you have earned is kept

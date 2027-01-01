@@ -115,6 +115,8 @@ def is_anki(program: str, command: str) -> bool:
     return bool(re.search(r"(^|/)python[^/]*$", program, re.I) and re.search(
         r"\s-c\s+import aqt\b|\s-m\s+aqt\b|/bin/anki(\s|$)", command))
 
+VISIBLE = bool(os.environ.get("GARDEN_RUN_VISIBLE"))  # with real windows, which come to the front
+
 
 def other_anki() -> str:
     def ps(what: str) -> dict:
@@ -123,13 +125,16 @@ def other_anki() -> str:
         return dict(line.split(None, 1) for line in out.splitlines() if len(line.split()) > 1)
 
     programs, commands = ps("comm"), ps("args")
-    return "\n".join(f"{pid} {commands.get(pid, program)[:160]}"
+    return "\n".join(f"{pid} {commands.get(pid, program)[:400]}"
                      for pid, program in programs.items()
                      if is_anki(program.strip(), commands.get(pid, "")))
 
 
-def refuse_if_running() -> None:
-    running = other_anki()
+def refuse_if_running(beside_play: bool = False) -> None:
+    """``beside_play``: an Anki that ``play`` opened may stay open. It has a folder
+    and an instance key of its own, and somebody may be trying things in it."""
+    running = "\n".join(line for line in other_anki().splitlines()
+                        if not (beside_play and re.search(r" -b /private/tmp/\S+/play/base ", line)))
     if running:
         sys.exit(f"An Anki is already running, so none was started:\n{running}")
 
@@ -171,7 +176,7 @@ def launch(base: Path, out: Path, name: str, phase: str, package: str) -> dict:
     """One Anki, from start to exit. Only its own process is ever stopped."""
     if not str(base.resolve()).startswith("/private/tmp/"):
         sys.exit(f"refusing base {base}")
-    refuse_if_running()
+    refuse_if_running(beside_play=True)
     tag = f"-{phase}" if phase else ""
     report = out / f"report{tag}.json"
     env = {
@@ -182,6 +187,16 @@ def launch(base: Path, out: Path, name: str, phase: str, package: str) -> dict:
         "GARDEN_RUN_PHASE": phase,
         "GARDEN_RUN_OUT": str(out),
         "GARDEN_RUN_REPORT": str(report),
+        # Somebody may be working on this Mac: a run must not take the keyboard from
+        # them or cover their windows. Without a screen of its own Anki draws everything
+        # all the same, and pictures of it are taken from inside.
+        **({} if VISIBLE else {
+            "QT_QPA_PLATFORM": f"offscreen:configfile={HERE / 'screen.json'}",
+            "QT_SCREEN_SCALE_FACTORS": "2",  # as sharp as a Mac's own screen
+            # Without these the pages are missing from the pictures.
+            "QT_QUICK_BACKEND": "software",
+            "QTWEBENGINE_CHROMIUM_FLAGS": "--disable-gpu",
+        }),
     }
     alone(env)
     started = time.time()

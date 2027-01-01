@@ -180,7 +180,7 @@ class SettingsDialog(QDialog):
         self._drawn = (self.end, self.outside, self.season, self.animate, self.show_strip,
                        self.show_sill, self.wilt, self.hold, self.hour)
         self.help = self._link("How it works", "A short guide")
-        self.more = self._link("More options", "The season and the light")
+        self.more = self._link("More options", "The light, and starting again")
         self.revive = self._link(
             "Revive all plants", "Wilted plants are well again, and those that were lost come back"
         )
@@ -237,7 +237,7 @@ class SettingsDialog(QDialog):
         qconnect(self.help.clicked, lambda *_: self.turn_to(2))
         qconnect(self.more.clicked, lambda *_: self._more_options(not self._more))
         # What somebody has chosen there is not hidden.
-        self._more_options(settings.hour is not None or settings.season != "auto")
+        self._more_options(settings.hour is not None)
         qconnect(reset.clicked, lambda *_: new_garden(self))
         qconnect(self.revive.clicked, lambda *_: revive(self))
         qconnect(self.back.clicked, lambda *_: bring_back(self))
@@ -351,6 +351,11 @@ class SettingsDialog(QDialog):
         for switch in (self.show_strip, self.show_sill, self.animate):
             view.addWidget(switch)
             view.addSpacing(6)
+        outside = QHBoxLayout()
+        outside.addWidget(QLabel("Season"))
+        outside.addStretch()
+        outside.addWidget(self.outside)
+        view.addLayout(outside)
         more = QHBoxLayout()
         more.addWidget(self.more)
         more.addStretch()
@@ -361,11 +366,6 @@ class SettingsDialog(QDialog):
         view = QVBoxLayout(self.extras)
         view.setContentsMargins(0, 0, 0, 0)
         view.setSpacing(8)
-        outside = QHBoxLayout()
-        outside.addWidget(QLabel("Season outside"))
-        outside.addStretch()
-        outside.addWidget(self.outside)
-        view.addLayout(outside)
         view.addWidget(self.hold)
         view.addWidget(self.hour)
         view.addWidget(self._muted(self.light))

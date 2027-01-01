@@ -1383,6 +1383,19 @@ describe('the flower shop', () => {
     expect((await draws()).length).toBe(20);
     expect(await page.evaluate(() => GH.vine)).toBe(null);
   });
+  test('a pot can stay empty, and a plant can stand on the grass but not on the roof', async () => {
+    await visit({ state: S({ animate: false }), kinds: 'strip,sill' });
+    const r = await page.evaluate(() => {
+      const usual = JSON.stringify(GH.strip.SLOTS), t = GH.tidy({ 1: 'empty-pot', 4: 'empty-basket' }, { 21: 'starry', 22: 'teal', 23: 'teal' }, { 5: 'tulip', 6: 'empty-pot', 7: 'tulip', 8: 'cat', 9: 'cherry', 10: 'gnome' });
+      const draw = (week) => { const g = new PX.Surface(GH.strip.w, GH.strip.h); GH.strip.draw(g, 700, { week, watered: 0.9, hour: 12, rain: false, event: null, thirst: 0, still: true }); return g.d.join(); };
+      const tulip = (week, decor) => { GH.choose({}, {}, false, decor); return draw(week); };
+      const grows = [0, 8, 16].map((w) => tulip(w, { 5: 'tulip' }) !== tulip(w, {}));
+      const pot = [2, 9, 16].every((w) => { GH.choose({ 1: 'empty-pot' }, {}); return GH.strip.plan(w).some((q) => q.i === 1) && GH.calendar().every((c) => c[0] !== 1); });
+      GH.choose({}, {}); return { t, grows, pot, back: JSON.stringify(GH.strip.SLOTS) === usual };
+    });
+    expect(r.t).toEqual({ spots: { 1: 'empty-pot', 4: 'empty-basket' }, pots: { 21: 'starry', 22: 'teal' }, decor: { 5: 'tulip', 6: 'empty-pot', 8: 'cat', 9: 'cherry' } });
+    expect(r.grows).toEqual([false, true, true]); expect(r.pot).toBe(true); expect(r.back).toBe(true);
+  });
   test('the sill has the pots of the glasshouse: same flower, same glaze, same day', async () => {
     await visit({ state: S({ animate: false }), kinds: 'strip,sill' });
     const same = () => page.evaluate(() => {
@@ -1450,14 +1463,14 @@ describe('the flower shop', () => {
     const seen = new Set();
     for (let k = 0; k < 12; k++) {
       await press('.tool', 'Surprise me'); const g = await last(), all = await page.evaluate((t) => { const u = GH.tidy(t.spots, t.pots, t.decor, t.paint); return JSON.stringify(u) === JSON.stringify(t); }, g);
-      expect(all).toBe(true); expect(Object.keys(g.decor)).toEqual(['0', '1', '2', '3', '4']); expect(new Set(Object.values(g.decor)).size).toBe(5); seen.add(JSON.stringify(g));
+      expect(all).toBe(true); expect(Object.keys(g.decor).slice(0, 5)).toEqual(['0', '1', '2', '3', '4']); expect(new Set(Object.values(g.decor)).size).toBe(Object.keys(g.decor).length); expect(JSON.stringify(g)).not.toContain('empty-'); seen.add(JSON.stringify(g));
     }
     expect(seen.size).toBe(12);
     await press('.tool', 'Clear'); const none = await last(); expect(Object.values(none.spots)).toEqual(Array(16).fill('none')); expect(none.decor).toEqual({});
     expect(await page.evaluate(() => [...document.querySelectorAll('.tool')].find((b) => b.textContent === 'Clear').disabled)).toBe(true);
     await press('.tool', 'Undo'); expect(JSON.stringify(await last())).toBe([...seen].pop());
     await press('.tool', 'Lock'); await spot(0); await spot(19); const kept = await last(); // a place that is locked keeps its plant, pot or tree
-    for (let k = 0; k < 8; k++) { await press('.tool', 'Surprise me'); const g = await last(); expect([g.spots[0], g.pots[0], g.decor[3]]).toEqual([kept.spots[0], kept.pots[0], kept.decor[3]]); expect(new Set(Object.values(g.decor)).size).toBe(5); }
+    for (let k = 0; k < 8; k++) { await press('.tool', 'Surprise me'); const g = await last(); expect([g.spots[0], g.pots[0], g.decor[3]]).toEqual([kept.spots[0], kept.pots[0], kept.decor[3]]); expect(new Set(Object.values(g.decor)).size).toBe(Object.keys(g.decor).length); }
     const savedNow = async () => JSON.parse((await sent('saved')).at(-1).slice('garden:saved:'.length)).gardens, mine = await last();
     await press('.head .tool', 'Save this garden'); expect(await savedNow()).toEqual([mine]);
     expect(await page.evaluate(() => document.querySelector('.head .tool').disabled)).toBe(true); // not the same one twice

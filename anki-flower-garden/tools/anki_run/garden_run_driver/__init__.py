@@ -830,11 +830,12 @@ def shop():
               + "[...document.querySelectorAll('.tool')].find(b => b.textContent === 'Take out').click();"
               + spot % 4 + spot % 5 + spot % 6
               + tile % "Garden gnome" + spot % 16 + tile % "Cherry tree" + spot % 19
+              + tile % "Tulip" + spot % 21 + tile % "Empty pot" + spot % 2
               + "document.querySelector('.glaze[title=teacup]').click();" + spot % 0
               + "document.querySelector('.house[title=rose]').click();"
               + "document.querySelector('.head .tool').click();")
-    yard = {"0": "gnome", "3": "cherry"}
-    wanted = {"0": "white-peony", "1": "white-peony", "4": "none", "5": "none", "6": "none",
+    yard = {"0": "gnome", "3": "cherry", "5": "tulip"}
+    wanted = {"0": "white-peony", "1": "white-peony", "2": "empty-pot", "4": "none", "5": "none", "6": "none",
               "8": "yellow-poppy", "15": "pink-climbing-glory"}
     dialog = yield from opened()
     shot(dialog, "usual")
@@ -843,6 +844,16 @@ def shop():
           and said_["pots"] == {"0": "teacup"} and said_["paint"] == "rose", said_)
     yield 500
     shot(dialog, "chosen")
+    hidden = yield (dialog.shop, """(() => {
+        const press = (what) => [...document.querySelectorAll('.tool')].find(b => b.textContent === what).click();
+        document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); press('Clear');
+        const out = [...document.querySelectorAll('.spot')].filter(e => {
+            const r = e.getBoundingClientRect();
+            return document.elementFromPoint(r.left + r.width / 2, r.bottom - 12) !== e;
+        }).map(e => e.getAttribute('aria-label'));
+        press('Undo'); return JSON.stringify(out); })()""")
+    check("with everything out, the plus of each place can be clicked", hidden == [], hidden)
+    check("Escape puts the pot down and does not close the window", addon().settings_dialog is not None)
     dialog.reject()
     yield 300
     check("Cancel keeps the old garden", config()["spots"] == {}, config()["spots"])
@@ -1471,6 +1482,8 @@ def hurry():
     Without shell.ignore_broken_pipes this ends Anki 26.08.1 in most runs
     (exit code -13); without the garden, in some."""
     yield from settled()
+    seen, drawn = len(REFRESHES), []
+    gui_hooks.deck_browser_did_render.append(lambda *_: drawn.append(1))
     for i in range(150):
         mw.deckBrowser.refresh()
         if i % 5 == 0:
@@ -1489,7 +1502,8 @@ def hurry():
                   d["awake"] is front and d["loops"] == front, [d["awake"], d["loops"]])
     strip_checks(d, (yield (mw.web, LAYOUT)))
     check("one loop, not many", d["loops"] == 1, d["loops"])
-    check("refreshes did not pile up", len(REFRESHES) <= 160, len(REFRESHES))
+    check("refreshes did not pile up", len(REFRESHES) - seen <= len(drawn) + 1,
+          f"{len(REFRESHES) - seen} for {len(drawn)} drawings")
     number("states sent again because the page did not answer", len(AGAIN))
 
     # A state sent while the page has no garden, as in a page that is going.

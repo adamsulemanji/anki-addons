@@ -262,7 +262,7 @@
   const GREW = 18, dot = function (g, x, y, c) { x += g.ox; y += g.oy; if (x >= 0 && y >= 0 && x < g.w && y < g.h) g.d[y * g.w + x] = c; };
   const grewAt = function (q, f, st) { // ticks since this plant reached its stage, or -1
     const e = st.still ? null : st.grew, u = e ? f - e.since : -1; if (u < 0 || u >= GREW) return -1;
-    const old = (q.was || function () { return null; })(e.from); return old === null || old < q.st ? u : -1;
+    if (q.sp === 'bare') return -1; const old = (q.was || function () { return null; })(e.from); return old === null || old < q.st ? u : -1;
   };
   function sparks(g, x, y, sp, u) { // three, one after another, each a dot, a cross and a dot
     const p = petalOf(sp), c = p ? p.c : PX.u32(C.leaf4 || C.leaf3);
@@ -325,7 +325,7 @@
       [-17, 0, 17].forEach(function (d) { g.spr(fr, q.x + d, q.base - 7, { anchor: 'bc' }); });
       g.rect(q.x - 25, q.base - 9, 50, 9, C.glass1); g.hline(q.x - 25, q.base - 9, 50, C.glass4); g.hline(q.x - 25, q.base, 50, I1); g.vline(q.x + 24, q.base - 8, 8, I1);
     }
-    if (q.st < 2) return;
+    if (q.st < 2 || q.sp === 'bare') return;
     const n = q.st - 1, drop = soil === 'dry' ? 1 : 0; // ivy over the front edge, longer as the box fills
     [[-24, 3], [-19, 2], [2, 2], [18, 3], [23, 2]].forEach(function (s, k) { for (let y = 0; y < Math.min(s[1], n); y++) g.spr(GH.ail(V[(k + y) & 1 ? 'HL' : 'HM'], bad), q.x + s[0] - 3 + (y & 1), q.base - 11 + y * 4 + drop); });
     if (n > 2) { g.spr(GH.ail(V.GS, bad), q.x - 28, q.base - 8 + drop); g.spr(GH.ail(V.GB, bad), q.x + 19, q.base - 1 + drop); }
@@ -562,7 +562,7 @@
     if (now.can && now.can.lay === 'r') drawWater(room, now.can, now.t);
     room.pop();
     if (now.cue) GH.life.applyNudges(room, now.cue.nudges.filter(function (n) { return indoors(n.plant); }));
-    if (GH.yard) { g.push(cx, 0); GH.yard(g, 'tree', st.week); g.pop(); } // behind the house: only what rises above its roof is left
+    if (GH.yard) { g.push(cx, 0); GH.yard(g, 'tree', st.week, false, now.all); g.pop(); } // behind the house: only what rises above its roof is left
     // panes first, then brick and iron over them
     for (let y = 0; y < SILL; y++) for (let x = 0; x < W; x++) { const X = x0 + x; if (X >= 0 && X < g.w && inWing(x - M, y)) g.d[y * g.w + X] = room.d[y * W + x]; }
     over(g, late ? housePart('shell late', shell) : baked('shell', shell), x0);
@@ -586,7 +586,7 @@
     layer(g, 'h'); layer(g, 'b'); layer(g, 'd');
     const grass = function (p) { g.spr(tuft(st.season, now.light === 6 || now.light === 7)[p[2]], p[0], p[1], { anchor: 'bc' }); };
     grass(TUFTS[4]); grass(TUFTS[1]);
-    if (GH.yard) GH.yard(g, 'yard', st.week, late);
+    if (GH.yard) GH.yard(g, 'yard', st.week, late, now.all);
     layer(g, 'o');
     if (!now.can) GH.canAt(g, CAN[0], CAN[1] - now.hop, 0);
     TUFTS.forEach(function (p, k) { if (k !== 4 && k !== 1) grass(p); });

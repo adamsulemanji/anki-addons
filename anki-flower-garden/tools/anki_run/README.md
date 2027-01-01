@@ -26,8 +26,11 @@ click another app. The safety rules below hold, except the time limit.
 
 ## What it needs
 
-Needs a Mac with Anki in `/Applications` and `uv`. Anki windows open and close
-by themselves; leave the mouse alone while they do. The exit code is 0 if every
+Needs a Mac with Anki in `/Applications` and `uv`. No window opens and nothing takes
+the keyboard: Anki draws on a screen that is not there (`screen.json`), without the
+graphics card, so you can go on working, also in an Anki that `play` opened. With
+`GARDEN_RUN_VISIBLE=1` it has real windows, which come to the front; CPU figures and
+frame rates are only worth something that way. The exit code is 0 if every
 check passed.
 
 Each run builds the `.ankiaddon` file, makes a new Anki base folder, installs the

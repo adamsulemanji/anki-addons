@@ -3,7 +3,8 @@
  * Load after gh-life.js and before gh-strip.js.
  *
  * GH.ITEMS   { id, name, kind }. kind: yard (a decoration), tree, or pot (a glaze, for GH.choose).
- * GH.YARD    the places for decorations and trees: { kind: 'yard' or 'tree', x, base, where }.
+ * GH.YARD    the places for decorations and trees: { kind: 'yard' or 'tree', x, base, where, roof }. On the grass, where there
+ *            is no roof under it, a plant in a pot is as good as a decoration. New ones go to the end: they are saved by number.
  * GH.decor   what stands there now, { place: id }; GH.choose sets it.
  * GH.yard(g, kind, week, late)   draws it. late: the lantern keeps its light when everything else goes dark.
  * GH.itemArt(id, week)           one of them as a list of [sprite, dx, dy], from the middle of its foot.
@@ -51,6 +52,12 @@
     { kind: 'yard', x: 95, base: 87, where: 'on the grass, right' },
     { kind: 'tree', x: -72, base: 46, where: 'behind the house, left' },
     { kind: 'tree', x: 73, base: 46, where: 'behind the house, right' },
+    { kind: 'yard', x: -57, base: 87, where: 'on the grass by the door, left' },
+    { kind: 'yard', x: 74, base: 87, where: 'on the grass by the door, right' },
+    { kind: 'yard', x: -62, base: 27, roof: 1, where: 'on the roof, left' },
+    { kind: 'yard', x: 62, base: 27, roof: 1, where: 'on the roof, right' },
+    { kind: 'tree', x: -107, base: 86, where: 'beside the house, left' },
+    { kind: 'tree', x: 107, base: 86, where: 'beside the house, right' },
   ];
 
   /* ================= decorations ================= */
@@ -440,9 +447,16 @@
     if (!sprites[id]) return [];
     return [[sprites[id], 0, 0]].concat(ROUND[id].slice(0, week >= 11 ? 2 : week >= 5 ? 1 : 0).reduce(function (a, b) { return a.concat(b); }, []).map(function (p) { return [B[p[0]], p[1], p[2]]; }));
   }
-  function yard(g, kind, week, late) {
+  /** bad: how poorly most of the garden is. A plant in a pot can stand on the grass too, in the pot that GH.yardPots has for it. */
+  function yard(g, kind, week, late, bad) {
     YARD.forEach(function (p, n) {
-      if (p.kind === kind && GH.decor[n]) itemArt(GH.decor[n], week).forEach(function (q) { g.spr(late && q[0] === sprites.lantern ? lit : q[0], p.x + q[1], p.base + q[2], { anchor: 'bc' }); });
+      if (p.kind !== kind || !GH.decor[n]) return;
+      const set = GH.yardSet && GH.yardSet(GH.decor[n]);
+      if (set) {
+        const from = 1 + n * 0.7, st = GH.young ? GH.youngAt(week, 2 + n, 4) : GH.stageAt(week, from, 4); if (st < 0) return;
+        const pot = GH.POTSM[GH.yardPots[n] || 'clay'][bad ? 'dry' : 'moist']; g.spr(pot, p.x, p.base, { anchor: 'bc' });
+        if (set !== GH.SET.bare) g.spr(GH.ail(set[st].rest, bad || 0, true), p.x, p.base - pot.h + 3, { anchor: 'bc' });
+      } else itemArt(GH.decor[n], week).forEach(function (q) { g.spr(late && q[0] === sprites.lantern ? lit : q[0], p.x + q[1], p.base + q[2], { anchor: 'bc' }); });
     });
   }
 
@@ -497,5 +511,5 @@
     k[0].teacup = soils(k[2], {});
   });
 
-  Object.assign(GH, { ITEMS: ITEMS, YARD: YARD, decor: {}, yard: yard, itemArt: itemArt });
+  Object.assign(GH, { ITEMS: ITEMS, YARD: YARD, decor: {}, yardPots: {}, yard: yard, itemArt: itemArt });
 })();
