@@ -1,5 +1,6 @@
 """The runner's decisions that need no Anki."""
 
+import ast
 import importlib.util
 from datetime import date
 from pathlib import Path
@@ -77,3 +78,10 @@ def test_wrong_arguments_start_nothing(run, monkeypatch, words):
     with pytest.raises(SystemExit) as stop:
         run.main()
     assert stop.value.code == 2
+
+
+def test_every_tool_loads():
+    """Anki shows a broken add-on in a window and goes on without it, so a driver that does not
+    load would look like a slow run."""
+    for path in sorted((Path(__file__).parents[1] / "tools").rglob("*.py")):
+        ast.parse(path.read_text(encoding="utf-8"), str(path), feature_version=(3, 9))

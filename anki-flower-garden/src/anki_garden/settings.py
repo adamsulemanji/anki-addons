@@ -80,7 +80,7 @@ GUIDE = (
     )),
     ("Make it yours", (
         ("Arrange flowers", "Click the glasshouse. Choose a flower, pot, tree or decoration, then click where "
-                            "it goes. \u201cSave this garden\u201d keeps it, so that you can come back to it."),
+                            "it goes. \u201cSaved gardens\u201d is a book to keep it in, so that you can come back to it."),
         ("One garden for weeks", "Under \u201cHow it grows\u201d, choose \u201cOver the weeks\u201d. Plants wilt when you miss "
                                  "days. Studying helps them, and so does \u201cRevive all plants\u201d."),
         ("Less on the screen", "The switches in the settings hide the glasshouse, the row of pots or all movement."),

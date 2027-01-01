@@ -565,6 +565,13 @@ def test_the_plants_and_pots_are_the_ones_the_pages_know():
     items = (PACKAGE / "web" / "gh-items.js").read_text("utf-8")
     assert tuple(re.findall(r"\{ id: '(\w+)', name: '[^']+', kind: '(\w+)' \}", items)) == shell.ITEMS
     assert tuple(re.findall(r"\{ kind: '(\w+)', x:", items)) == shell.YARD
+    themes = re.search(r"const THEMES = (\[.*?\n  \]);", items, re.S).group(1)
+    assert json.loads(themes) == json.loads(json.dumps(shell.THEMES))
+    for theme in shell.THEMES:  # a pick from each list always fits, and is enough for the places that are always filled
+        assert all(set(theme[kind]) <= set(shell.OF_KIND[kind]) for kind in shell.OF_KIND), theme["name"]
+        assert set(theme["yard"]) | set(theme["tree"]) <= set(shell.DECOR) and set(theme["glazes"]) <= set(shell.GLAZES)
+        assert set(theme["paints"]) <= set(shell.PAINTS) and len(theme["glazes"]) >= 3
+        assert len(theme["yard"]) >= 3 and len(theme["tree"]) >= 2 and len(theme["pot"]) >= 4, theme["name"]
     kinds = dict(re.findall(r"\{ id: '([a-z-]+)', name: '[^']+', kind: '(\w+)'", art))
     assert all(kinds[p] == kind for kind, some in shell.OF_KIND.items() for p in some)
     strip = (PACKAGE / "web" / "gh-strip.js").read_text("utf-8")

@@ -69,8 +69,9 @@ PLANTS = (
     "fuchsia", "white-fuchsia", "morning-glory", "pink-glory", "climbing-glory",
     "pink-climbing-glory", "viola-box", "pink-viola-box",
     "tulip", "yellow-tulip", "purple-tulip", "sunflower", "rose", "pink-rose", "white-rose",
-    "hydrangea", "pink-hydrangea", "orchid", "white-orchid", "cactus", "fern", "strawberry",
-    "bonsai", "golden-glory", "golden-climbing-glory", "golden-viola-box", "empty-pot",
+    "hydrangea", "pink-hydrangea", "orchid", "white-orchid", "cactus", "barrel-cactus", "prickly-pear", "moon-cactus",
+    "golden-moon-cactus", "echeveria", "pink-echeveria", "aloe", "jade", "zebra-plant", "snake-plant",
+    "fern", "strawberry", "bonsai", "string-of-pearls", "golden-glory", "golden-climbing-glory", "golden-viola-box", "empty-pot",
     "empty-basket", "empty-box",
 )
 # Decorations, trees and special pots, and the places for them: GH.ITEMS and GH.YARD in gh-items.js.
@@ -81,6 +82,7 @@ ITEMS = (
     ("pine", "tree"), ("gilded", "pot"), ("cat", "yard"), ("windmill", "yard"),
     ("mailbox", "yard"), ("barrow", "yard"), ("scarecrow", "yard"), ("fairyhouse", "yard"),
     ("lemon", "tree"), ("ginkgo", "tree"), ("willow", "tree"), ("palm", "tree"),
+    ("seasonal", "yard"), ("fourseasons", "tree"),
     ("checked", "pot"), ("starry", "pot"), ("mossy", "pot"),
 )
 YARD = ("yard",) * 3 + ("tree",) * 2 + ("yard",) * 4 + ("tree",) * 2
@@ -91,12 +93,90 @@ GROW_STYLES = ("weeks", "session")
 # What can grow in each place, as GH.PLACES has it.
 KINDS = ("pot",) * 4 + ("hang", "box") + ("pot",) * 3 + ("hang",) + ("pot",) * 5 + ("climb",)
 OF_KIND = {
-    "hang": ("fuchsia", "white-fuchsia", "morning-glory", "pink-glory", "golden-glory"),
+    "hang": ("fuchsia", "white-fuchsia", "morning-glory", "pink-glory", "golden-glory",
+             "string-of-pearls"),
     "climb": ("climbing-glory", "pink-climbing-glory", "golden-climbing-glory"),
     "box": ("viola-box", "pink-viola-box", "golden-viola-box"),
 }
 OF_KIND["pot"] = tuple(p for p in PLANTS if not any(p in some for some in OF_KIND.values())
                        and not p.startswith("empty-"))
+# What goes together, for a random garden: GH.THEMES in gh-items.js.
+THEMES = (
+    {"name": "A pink garden",
+     "pot": ("peony", "pink-poppy", "pink-daisy", "pink-lavender", "pink-viola", "pink-rose",
+              "pink-hydrangea", "tulip", "orchid"),
+     "hang": ("fuchsia", "pink-glory"),
+     "climb": ("pink-climbing-glory",),
+     "box": ("pink-viola-box",),
+     "glazes": ("cream", "lilac", "striped", "teacup"),
+     "yard": ("bench", "birdbath", "mailbox", "cat", "seasonal"),
+     "tree": ("cherry", "apple"),
+     "paints": ("rose", "white")},
+    {"name": "A cottage garden",
+     "pot": ("daisy", "poppy", "lavender", "rose", "viola", "hydrangea", "peony"),
+     "hang": ("fuchsia", "morning-glory"),
+     "climb": ("climbing-glory",),
+     "box": ("viola-box",),
+     "glazes": ("clay", "cream", "dotted"),
+     "yard": ("bench", "birdbath", "mailbox", "barrow", "gnome", "seasonal"),
+     "tree": ("apple", "fourseasons", "cherry"),
+     "paints": ("green", "white")},
+    {"name": "A desert garden",
+     "pot": ("cactus", "barrel-cactus", "prickly-pear", "moon-cactus", "golden-moon-cactus",
+             "echeveria", "aloe", "zebra-plant", "snake-plant", "jade"),
+     "hang": ("string-of-pearls", "golden-glory"),
+     "climb": ("golden-climbing-glory",),
+     "box": ("golden-viola-box",),
+     "glazes": ("clay", "cream", "gilded"),
+     "yard": ("windmill", "lantern", "cat", "barrow"),
+     "tree": ("palm", "lemon"),
+     "paints": ("wood", "white")},
+    {"name": "A Japanese garden",
+     "pot": ("bonsai", "orchid", "white-orchid", "fern", "peony", "white-peony"),
+     "hang": ("morning-glory", "white-fuchsia"),
+     "climb": ("climbing-glory",),
+     "box": ("viola-box",),
+     "glazes": ("teal", "starry", "clay"),
+     "yard": ("pond", "lantern", "bench", "birdbath"),
+     "tree": ("cherry", "maple", "ginkgo"),
+     "paints": ("wood", "plum")},
+    {"name": "A fairy garden",
+     "pot": ("fern", "viola", "purple-tulip", "hydrangea", "strawberry", "lavender"),
+     "hang": ("morning-glory", "fuchsia"),
+     "climb": ("climbing-glory",),
+     "box": ("viola-box",),
+     "glazes": ("mossy", "starry", "teal"),
+     "yard": ("fairyhouse", "gnome", "lantern", "cat", "pond"),
+     "tree": ("pine", "willow", "maple"),
+     "paints": ("plum", "green", "lilac")},
+    {"name": "A sunny garden",
+     "pot": ("sunflower", "yellow-tulip", "yellow-poppy", "black-eyed-susan", "daisy"),
+     "hang": ("golden-glory",),
+     "climb": ("golden-climbing-glory",),
+     "box": ("golden-viola-box",),
+     "glazes": ("cream", "gilded", "clay"),
+     "yard": ("beehive", "windmill", "scarecrow", "cat", "seasonal"),
+     "tree": ("lemon", "ginkgo", "fourseasons"),
+     "paints": ("white", "green")},
+    {"name": "A moonlight garden",
+     "pot": ("white-peony", "white-rose", "white-orchid", "daisy", "lavender", "purple-tulip"),
+     "hang": ("white-fuchsia",),
+     "climb": ("climbing-glory",),
+     "box": ("viola-box",),
+     "glazes": ("lilac", "starry", "teacup", "cream"),
+     "yard": ("lantern", "birdbath", "pond", "cat"),
+     "tree": ("willow", "pine"),
+     "paints": ("lilac", "white", "plum")},
+    {"name": "A kitchen garden",
+     "pot": ("strawberry", "sunflower", "lavender", "daisy", "poppy"),
+     "hang": ("fuchsia", "golden-glory"),
+     "climb": ("golden-climbing-glory",),
+     "box": ("golden-viola-box",),
+     "glazes": ("clay", "checked", "dotted"),
+     "yard": ("scarecrow", "barrow", "beehive", "windmill", "mailbox"),
+     "tree": ("apple", "lemon"),
+     "paints": ("wood", "green")},
+)
 EMPTY = "none"  # a place where nothing grows
 PLACES = 16
 # Early morning, for the picture in the settings.
@@ -321,21 +401,24 @@ def changed_dates(
 
 def surprise(seed: int) -> dict:
     """A garden for one study session, as ``flowers`` has it: the same for the same
-    seed. A few kinds of plants and pots that come back look planted, and one of
-    everything looks like a jumble."""
+    seed. It has a theme, or now and then a bit of everything. A few kinds of plants
+    and pots that come back look planted, and one of each looks like a jumble."""
     pick = random.Random(seed)
-    some = pick.sample(OF_KIND["pot"], 6)
-    glazes = pick.sample(GLAZES, 3)
+    theme = pick.choice((*THEMES, None, None)) or {
+        **OF_KIND, "glazes": GLAZES, "paints": PAINTS,
+        **{kind: tuple(name for name, k in ITEMS if k == kind) for kind in ("yard", "tree")}}
+    some = pick.sample(theme["pot"], min(6, len(theme["pot"])))
+    glazes = pick.sample(theme["glazes"], 3)
     pots = [n for n, kind in enumerate(KINDS) if kind == "pot"]
     order = [some[i % len(some)] for i in range(len(pots))]
     pick.shuffle(order)
-    spots = {n: pick.choice(OF_KIND[kind]) for n, kind in enumerate(KINDS) if kind != "pot"}
+    spots = {n: pick.choice(theme[kind]) for n, kind in enumerate(KINDS) if kind != "pot"}
     spots.update(zip(pots, order))
     decor = {}
     for kind in ("yard", "tree"):
         places = [n for n, k in enumerate(YARD) if k == kind and (n < 5 or pick.random() < 0.35)]
-        decor.update(zip(places, pick.sample([name for name, k in ITEMS if k == kind], len(places))))
-    paint = pick.choice(PAINTS)
+        decor.update(zip(places, pick.sample(theme[kind], len(theme[kind]))))
+    paint = pick.choice(theme["paints"])
     return {
         "spots": {str(n): spots[n] for n in sorted(spots)},
         "pots": {str(n): pick.choice(glazes) for n in pots},
@@ -504,7 +587,8 @@ body{font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
 canvas{image-rendering:pixelated;display:block}
 .side{flex:0 0 532px;min-width:0;overflow-y:auto;padding:0 2px}
 .frame{position:relative;width:528px}.view{height:auto;max-width:100%}
-.said{margin:10px 0;min-height:1.4em;font-size:14px;font-weight:600}
+.line{display:flex;align-items:center;gap:8px;min-height:32px;margin:8px 0}.said{flex:1;margin:0;font-size:14px;font-weight:600}.line .tool{min-height:28px;padding:2px 10px}
+.tools .tool:first-child:not(.rest *){color:#fff;background:#5b2c62;border-color:#5b2c62}
 [hidden]{display:none!important}
 .stall{flex:1 1 300px;min-width:180px;display:flex;flex-direction:column}.goods{flex:1;min-height:0;overflow-y:auto;padding:2px 8px 0 2px}
 .bar{display:flex;gap:14px;margin:0 2px 10px;border-bottom:1px solid var(--line)}
@@ -515,13 +599,31 @@ h2{font-size:13px;margin:0 0 6px;color:var(--muted);font-weight:600}
 button{font:inherit;color:inherit;cursor:pointer;background:var(--card);border:2px solid var(--line);border-radius:4px;box-shadow:none;margin:0;min-width:0;height:auto}
 button:hover{border-color:var(--muted)}button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
 button:disabled{opacity:.45;cursor:default}button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}.tool{padding:5px 11px;min-height:36px}.label{color:var(--muted)}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}.tool{padding:5px 11px;min-height:36px}.theme{padding:2px 9px;min-height:28px}.label{color:var(--muted)}
 .frame .spot.locked::before{content:"";position:absolute;right:1px;top:1px;width:10px;height:10px;border-radius:50%;background:#5b2c62;border:2px solid #fffaf0}
-.saved{display:grid;grid-template-columns:repeat(4,126px);gap:6px;margin:0 0 10px}.keep{position:relative}
-.keep .use{display:block;width:126px;padding:3px 0 0;background:var(--glass)}.keep canvas{image-rendering:auto;margin:0 auto}
-.keep small{display:block;color:var(--ink);background:var(--card);font-size:11px;line-height:18px}
-.keep .drop{position:absolute;right:3px;top:3px;width:20px;height:20px;padding:0;line-height:1;font-size:13px}
+.desk{position:fixed;inset:0;z-index:900;display:grid;place-items:center;background:#1f2a26b0}
+.book{position:relative;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto;width:min(924px,98vw);height:min(484px,97vh);padding:10px 12px 6px;color:#4c2b3b;background:#5b2c62;border:4px solid #4c2b3b;box-shadow:inset 0 0 0 2px #d98a3a,8px 8px 0 #1f2a2680}
+.page{min-width:0;min-height:0;overflow-y:auto;padding:12px 18px 6px;display:flex;flex-direction:column;gap:8px;background:#fffaf0}
+.left{border-right:2px solid #d3a678;box-shadow:-4px 4px 0 #fbe9a9,inset -14px 0 0 #fbe9a966,inset -6px 0 0 #fbe9a9}
+.right{border-left:2px solid #d3a678;box-shadow:4px 4px 0 #fbe9a9,inset 14px 0 0 #fbe9a966,inset 6px 0 0 #fbe9a9;padding-top:36px}
+.page h2{margin:0;font-size:15px;line-height:16px;color:#5b2c62}
+.keep{position:relative}.keep button,.blank{color:#4c2b3b;background:#fff;border-color:#d3a678}
+.keep .use{display:block;width:100%;padding:4px 4px 0}.keep canvas{width:100%;height:auto;background:#cfe6db}
+.keep small{display:block;font-size:12px;font-weight:600;line-height:22px}.keep .use:hover{border-color:#5b2c62}
+.keep .use[aria-pressed=true]{border-color:#5b2c62;box-shadow:0 0 0 1px #5b2c62}
+.keep .drop{position:absolute;right:8px;top:8px;width:24px;height:24px;padding:0;line-height:1;font-size:15px}
+.blank{margin:auto 24px;text-align:center;font-weight:600;background:none}.page .head{margin:0;justify-content:space-between}.page .tool{color:#fffaf0;background:#5b2c62;border-color:#4c2b3b}
+.foot{grid-column:1/3;display:flex;align-items:center;gap:12px;min-height:38px;padding-top:6px;color:#fffaf0;font-weight:600}.foot p{margin:0}
+.foot button,.close{color:#fffaf0;background:#4c2b3b;border-color:#d98a3a}.foot button:hover,.close:hover{border-color:#fbe9a9}
+.foot{justify-content:flex-start;padding-left:calc(50% - 74px)}.drawn{margin:auto;opacity:.55}
+.turn{width:40px;height:28px;padding:0;font-size:20px;line-height:1}.again{padding:2px 10px;min-height:28px}
+.close{position:absolute;right:-4px;top:-4px;width:32px;height:32px;padding:0;font-size:20px;line-height:1;z-index:1}
+.desk button:focus-visible{outline-color:#d98a3a}
+.right.turning{transform-origin:left;animation:turn .22s ease-out}.left.turning{transform-origin:right;animation:turn .22s ease-out}
+@keyframes turn{from{transform:perspective(1400px) scaleX(.2)}}@media (prefers-reduced-motion:reduce){.turning{animation:none!important}}
 .head{display:flex;align-items:center;gap:10px;margin:14px 0 8px}.head h2{margin:0}.head .tool{min-height:28px;padding:2px 9px}
+.sort{position:relative;display:flex;flex-direction:column}.sort .tile{width:100%}.dots{display:flex;justify-content:center;gap:5px;padding:5px 0 3px}
+.dot{width:16px;height:16px;padding:0;border-radius:50%;border:2px solid var(--muted)}.dot[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--back),0 0 0 3px var(--ink)}
 .tile{display:flex;flex-direction:column;align-items:center;padding:3px 2px}.tile canvas{background:var(--glass);border-radius:3px}
 .tile{position:relative}.tile b{font-size:12px;font-weight:500;line-height:1.2;min-height:2.4em;display:flex;align-items:center;text-align:center}
 .tile .state{position:absolute;right:5px;top:5px;min-width:17px;padding:0 4px;border-radius:9px;background:var(--leaf);color:var(--card);font-size:11px;line-height:17px;font-weight:700}

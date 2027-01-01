@@ -195,7 +195,7 @@
     if (window.GH.choose) window.GH.choose(it.state.spots, it.state.pots, !!it.state.session, it.state.decor, it.state.paint);
     const s = it.state, o = { hour: hourFor(s), rain: s.rain, overcast: s.overcast, season: s.season, thirst: s.thirst, life: !still, still: !!still };
     if (it.kind !== 'window') {
-      o.grew = still ? null : it.grew;
+      o.grew = still ? null : it.grew; o.finish = still ? null : it.finish;
       o.week = s.week; o.watered = s.watered; o.event = still ? null : it.event || it.after;
       // with motion off the pointer's answer is its last frame, held
       o.hover = still ? (it.over ? -1000 : null) : it.hover; o.left = still ? null : it.left;
@@ -247,10 +247,10 @@
       const back = function (o) { return o && Object.assign({}, o, { since: o.since - TICKS }); };
       it.event = back(it.event); it.after = back(it.after); it.pointer = back(it.pointer); it.arrived = back(it.arrived);
       if (it.play) it.play = Object.assign(back(it.play), { event: back(it.play.event), grow: back(it.play.grow), end: it.play.end - TICKS, until: it.play.until - TICKS });
-      it.grew = back(it.grew);
+      it.grew = back(it.grew); it.finish = back(it.finish);
       if (it.hover !== null) it.hover -= TICKS;
       if (it.left !== null) it.left -= TICKS;
-    } else it.grew = it.after = it.pointer = it.arrived = it.hover = it.left = null; // the clock was set back, or this is the morning after: all of it is over
+    } else it.grew = it.finish = it.after = it.pointer = it.arrived = it.hover = it.left = null; // the clock was set back, or this is the morning after: all of it is over
     it.checked = f; it.dirty = true;
   }
 
@@ -369,6 +369,7 @@
     if (window.GH.choose) window.GH.choose(s.spots, s.pots, !!s.session, s.decor, s.paint);
     return artOf(it).plan(s.week).some(function (q) { const old = q.was(was.week); return old === null || old < q.st; });
   }
+  const finished = function (s) { return s.session ? s.session.cards > 0 && s.week >= 16 : s.watered >= 1; };
   function apply(it, s) {
     const f = tick(), known = it.known, newDay = known && it.state.day && s.day && it.state.day !== s.day, was = it.state;
     rewind(it, f);
@@ -387,6 +388,8 @@
     if (it.shown !== null && s.watered < it.shown) { it.event = null; it.shown = s.watered; it.played = null; }
     if (!known) it.shown = null;
     if (!it.event || !moving(it)) decide(it, f); // a beat already playing finishes first; due() then looks again
+    // The last card is done: the windowsill marks it once, when the can is home again.
+    if (it.kind === 'sill') { if (known && !newDay && !finished(was) && finished(s) && moving(it)) it.finish = { since: f + (it.event ? artOf(it).EVENT : 0) }; else if (!finished(s)) it.finish = null; }
     const tip = _.tooltip(s);
     if (it.kind === 'strip' && it.canvas.title !== tip) it.canvas.title = tip;
   }
@@ -508,6 +511,7 @@
       shown: null,    // the watered level on screen; during a beat, the one it ends on
       event: null,    // the beat that is playing: { from, to, since }
       after: null,    // the beat that has just played: the art counts its visitors from there, so none pops up half-way
+      finish: null,   // the day, or the deck of this session, was done while somebody watched: { since }. Only the windowsill shows it
       grew: null,     // the garden has got further while somebody watched: { from: the week before, since }
       played: null, over: false, hover: null, left: null,
       // the garden window's own
@@ -592,7 +596,7 @@
       hour: first ? hourFor(first.state) : null, light: first ? lightOf(first, tick()) : null,
       items: items.map(function (it) {
         const common = { kind: it.kind, drawn: it.drawn, written: it.written, skipped: it.skipped, light: it.light, pending: !!it.pending, moving: moving(it), width: it.surface.w, height: it.surface.h, scale: it.scale };
-        return Object.assign(common, it.kind !== 'window' ? { shown: it.shown, event: it.event, hover: it.hover, left: it.left }
+        return Object.assign(common, it.kind !== 'window' ? { shown: it.shown, event: it.event, finish: it.finish, hover: it.hover, left: it.left }
           : { shown: it.view.watered, week: it.view.week, play: it.play, playing: playing(it, tick()), pointer: it.pointer });
       }),
     });

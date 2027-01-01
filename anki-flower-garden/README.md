@@ -105,19 +105,22 @@ garden.
 
 Click the glasshouse, or open Tools → Garden settings… → Arrange flowers, to arrange it. Choose a plant and click where it
 should grow, as often as you like, or take plants out. A place can be empty, or have an empty pot, basket or box. Pots come in four colours. The shelf below
-your cards has the same pots. Everything is free; studying is what makes it grow.
+your cards has the same pots and the colour of your glasshouse, and one of your decorations stands beside them. Everything is free; studying is what makes it grow.
 
 Besides peonies, poppies, daisies, lavender and violas there are tulips, sunflowers, roses, hydrangeas, orchids,
-strawberries, a cactus, a fern and a bonsai, many of them in several colours.
+strawberries, a fern and a bonsai, many of them in several colours, and cacti and succulents: a barrel cactus, a prickly
+pear, a moon cactus, an echeveria, an aloe, a jade plant, a zebra plant, a snake plant and a string of pearls.
 
 Around the house there is room for seven decorations, two of them on the roof, such as a garden gnome, a sleepy cat, a
 windmill or a fairy house. Plants in pots can stand on the grass too. Four trees fit behind and beside the house, such as
-a cherry, a willow, a ginkgo or a palm. They grow with your garden: a tree starts as a
+a cherry, a willow, a ginkgo or a palm. Two of them follow the season: a "season
+surprise" (a snowman in winter) and a four-season tree. They grow with your garden: a tree starts as a
 sapling that just peeks over the roof, and flowers come up around the gnome. There are seven special pots, and the
 glasshouse itself comes in six colours. Everything is there from the start.
 
-"Surprise me" mixes a whole new garden. "Lock" the places that it should leave alone, and press "Save this garden" when you
-like one: up to eight are kept, and a click on its picture brings a garden back.
+"Surprise me" mixes a whole new garden, often with a theme: a Japanese garden, a desert, a kitchen garden, one by moonlight.
+"Themes" lets you choose which. "Lock" the places that it should leave alone, and press "Save this garden" in the book when you
+like one: a book keeps up to eight, and a click on its picture brings a garden back.
 
 <p align="center">
   <img src="docs/media/shop.png" width="640" alt="Arranging the flowers: the garden in full bloom, and beside it shelves of plants to choose from">

@@ -6,13 +6,15 @@
  * GH.YARD    the places for decorations and trees: { kind: 'yard' or 'tree', x, base, where, roof }. On the grass, where there
  *            is no roof under it, a plant in a pot is as good as a decoration. New ones go to the end: they are saved by number.
  * GH.decor   what stands there now, { place: id }; GH.choose sets it.
- * GH.yard(g, kind, week, late)   draws it. late: the lantern keeps its light when everything else goes dark.
- * GH.itemArt(id, week)           one of them as a list of [sprite, dx, dy], from the middle of its foot.
+ * GH.yard(g, kind, week, late, bad, season)   draws it. late: the lantern keeps its light when everything else goes dark.
+ * GH.itemArt(id, week, season)   one of them as a list of [sprite, dx, dy], from the middle of its foot.
  *
  * They grow with the garden. A tree is a sapling, a young tree, a full crown, and then in blossom or fruit. A decoration
  * stands alone at first; then something comes up around it; then somebody moves in.
  *
- * shell.ITEMS and shell.YARD say the same, and a test compares them.
+ * GH.THEMES  what goes together, for "Surprise me".
+ *
+ * shell.ITEMS, shell.YARD and shell.THEMES say the same, and a test compares them.
  */
 (function () {
   'use strict';
@@ -42,6 +44,8 @@
     { id: 'ginkgo', name: 'Ginkgo', kind: 'tree' },
     { id: 'willow', name: 'Willow', kind: 'tree' },
     { id: 'palm', name: 'Palm tree', kind: 'tree' },
+    { id: 'seasonal', name: 'Season surprise', kind: 'yard' },
+    { id: 'fourseasons', name: 'Four-season tree', kind: 'tree' },
     { id: 'checked', name: 'Checked pot', kind: 'pot' },
     { id: 'starry', name: 'Starry pot', kind: 'pot' },
     { id: 'mossy', name: 'Mossy pot', kind: 'pot' },
@@ -438,25 +442,126 @@
     }
     return { w: TW, h: TH, data: g.d };
   }
+  /* What changes with the season: one thing for the yard, and a tree. */
+  const SEASONAL = {
+    spring: [grid(`
+      ....ggggg....
+      ..gg.....gg..
+      .g.........g.
+      .g..ss.vv..g.
+      .g.sssyvwv.g.
+      gcyystswvvzcg
+      hghghghghghgf
+      ghghghghghghf
+      .hghghghghgf.
+      .ghghghghghf.
+      ..fffffffff..
+    `), [['daisies', -11, 0]], [['egg', 10, 0], ['eggb', 14, 0]]],
+    summer: [grid(`
+      .....ooWWoo.....
+      ...oooWWWWooo...
+      ..WoooWWWWoooW..
+      .WWoooWWWWoooWW.
+      .WW.oo.WW.oo.WW.
+      .......gf.......
+      .......gf.......
+      .......gf.......
+      ...ccc.gf.......
+      ..dooocgf.hhhhh.
+      .dooDoocf.gfgfg.
+      .cdooocbf.hgfgf.
+      WoWocccoWoWoWoWo
+      oWoWoWoWoWoWoWoW
+    `), [['pinks', -12, 0]], [['bee', 8, -11]]],
+    autumn: [grid(`
+      ......fb..........
+      ......gcc.........
+      ...gyyggyyg.......
+      ..yzyxyyxyyx......
+      .yzyyxyyxyyyx.....
+      gyzyxyyyyxyyxf.f..
+      gyzyxyyyyxyyxf.gc.
+      gyyyxyyyyxyyxgzyxf
+      gyDyxyDyyxyygzyxyx
+      gyyyDyyDyxyygyyxyx
+      .yyyxDDyyxyxgyyxyx
+      ..xyyxyyxyxxfxyxxf
+      ...fxxffxxf..ffff.
+    `), [['toadstool', -12, 0]], [['crow', 7, -7]]],
+    winter: [grid(`
+      ....DDDD....
+      ....DDDD....
+      ....oooo....
+      ..DDDDDDDD..
+      ...WWWWww...
+      ...WDWDww...
+      ...WW3www...
+      ...WWWWww...
+      ..ooooooo2..
+      ..WWWoo2ww..
+      f.WWWWowww.f
+      .fWWDWowwwf.
+      .WWWWWWwwwv.
+      .WWWDWWwwwv.
+      .WWWWWWwwwv.
+      ..WWWWwwwv..
+    `), [['bird', -9, 0]], [['present', 10, 0]]],
+  };
+  more('egg', `
+    .s.
+    sss
+    WWW
+    rss
+    .r.
+  `);
+  more('eggb', `
+    .w.
+    wwv
+    yyy
+    vvu
+    .u.
+  `);
+  more('present', `
+    .y.y..
+    ..y...
+    ccycbb
+    ccycbb
+    yyyyyx
+    ccycbb
+    ccycbb
+  `);
+  const AS = { spring: 'cherry', summer: 'apple', autumn: 'maple', winter: 'pine' }, seasonOf = function (s) { return AS[s] ? s : 'spring'; };
+  Object.keys(SEASONAL).forEach(function (k) { SEASONAL[k][0] = spr(SEASONAL[k][0]); });
+  /** Snow on whatever has nothing above it. */
+  function snowy(t) {
+    const d = t.data.slice(), P = window.PX.u32(C.paper), L3 = window.PX.u32(C.lav3);
+    for (let x = 0; x < t.w; x++) for (let y = 0, run = 0; y < t.h - 6; y++) { const at = y * t.w + x; if (!t.data[at]) { run = 0; continue; } if (run < 3 && (y < 1 || hash(x + 9, y >> 2) < 0.85)) d[at] = run < 2 ? P : L3; run++; if (run > 6 && hash(x >> 2, y >> 1) < 0.3) run = 0; }
+    return { w: t.w, h: t.h, data: d };
+  }
   const isTree = function (id) { return ITEMS.some(function (i) { return i.id === id && i.kind === 'tree'; }); };
-  function itemArt(id, week) {
+  function itemArt(id, week, season) {
+    const now = seasonOf(season);
     if (isTree(id)) {
       const stage = week >= 13 ? 3 : week >= 8 ? 2 : week >= 4 ? 1 : week >= 0.5 ? 0 : -1; if (stage < 0) return [];
-      return [[trees[id + stage] || (trees[id + stage] = grow(id, stage)), 0, 0]];
+      const kind = id === 'fourseasons' ? AS[now] : id, white = kind !== id && now === 'winter', key = kind + stage + (white ? 'w' : '');
+      if (!trees[key]) trees[key] = white ? snowy(grow(kind, stage)) : grow(kind, stage);
+      return [[trees[key], 0, 0]];
     }
-    if (!sprites[id]) return [];
-    return [[sprites[id], 0, 0]].concat(ROUND[id].slice(0, week >= 11 ? 2 : week >= 5 ? 1 : 0).reduce(function (a, b) { return a.concat(b); }, []).map(function (p) { return [B[p[0]], p[1], p[2]]; }));
+    const main = id === 'seasonal' ? SEASONAL[now][0] : sprites[id]; if (!main) return [];
+    return [[main, 0, 0]].concat((id === 'seasonal' ? SEASONAL[now].slice(1) : ROUND[id]).slice(0, week >= 11 ? 2 : week >= 5 ? 1 : 0).reduce(function (a, b) { return a.concat(b); }, []).map(function (p) { return [B[p[0]], p[1], p[2]]; }));
   }
+  /** How far the plant in this place of the yard is; -1 before it comes up. What is no plant is there from the start. */
+  const upTo = function (n, week) { return !GH.decor[n] ? -1 : !GH.yardSet || !GH.yardSet(GH.decor[n]) ? 0 : GH.young ? GH.youngAt(week, 2 + n, 4) : GH.stageAt(week, 1 + n * 0.7, 4); };
   /** bad: how poorly most of the garden is. A plant in a pot can stand on the grass too, in the pot that GH.yardPots has for it. */
-  function yard(g, kind, week, late, bad) {
+  function yard(g, kind, week, late, bad, season) {
     YARD.forEach(function (p, n) {
       if (p.kind !== kind || !GH.decor[n]) return;
       const set = GH.yardSet && GH.yardSet(GH.decor[n]);
       if (set) {
-        const from = 1 + n * 0.7, st = GH.young ? GH.youngAt(week, 2 + n, 4) : GH.stageAt(week, from, 4); if (st < 0) return;
+        const st = upTo(n, week); if (st < 0) return;
         const pot = GH.POTSM[GH.yardPots[n] || 'clay'][bad ? 'dry' : 'moist']; g.spr(pot, p.x, p.base, { anchor: 'bc' });
         if (set !== GH.SET.bare) g.spr(GH.ail(set[st].rest, bad || 0, true), p.x, p.base - pot.h + 3, { anchor: 'bc' });
-      } else itemArt(GH.decor[n], week).forEach(function (q) { g.spr(late && q[0] === sprites.lantern ? lit : q[0], p.x + q[1], p.base + q[2], { anchor: 'bc' }); });
+      } else itemArt(GH.decor[n], week, season).forEach(function (q) { g.spr(late && q[0] === sprites.lantern ? lit : q[0], p.x + q[1], p.base + q[2], { anchor: 'bc' }); });
     });
   }
 
@@ -511,5 +616,15 @@
     k[0].teacup = soils(k[2], {});
   });
 
-  Object.assign(GH, { ITEMS: ITEMS, YARD: YARD, decor: {}, yardPots: {}, yard: yard, itemArt: itemArt });
+  const THEMES = [
+    {"name": "A pink garden", "pot": ["peony", "pink-poppy", "pink-daisy", "pink-lavender", "pink-viola", "pink-rose", "pink-hydrangea", "tulip", "orchid"], "hang": ["fuchsia", "pink-glory"], "climb": ["pink-climbing-glory"], "box": ["pink-viola-box"], "glazes": ["cream", "lilac", "striped", "teacup"], "yard": ["bench", "birdbath", "mailbox", "cat", "seasonal"], "tree": ["cherry", "apple"], "paints": ["rose", "white"]},
+    {"name": "A cottage garden", "pot": ["daisy", "poppy", "lavender", "rose", "viola", "hydrangea", "peony"], "hang": ["fuchsia", "morning-glory"], "climb": ["climbing-glory"], "box": ["viola-box"], "glazes": ["clay", "cream", "dotted"], "yard": ["bench", "birdbath", "mailbox", "barrow", "gnome", "seasonal"], "tree": ["apple", "fourseasons", "cherry"], "paints": ["green", "white"]},
+    {"name": "A desert garden", "pot": ["cactus", "barrel-cactus", "prickly-pear", "moon-cactus", "golden-moon-cactus", "echeveria", "aloe", "zebra-plant", "snake-plant", "jade"], "hang": ["string-of-pearls", "golden-glory"], "climb": ["golden-climbing-glory"], "box": ["golden-viola-box"], "glazes": ["clay", "cream", "gilded"], "yard": ["windmill", "lantern", "cat", "barrow"], "tree": ["palm", "lemon"], "paints": ["wood", "white"]},
+    {"name": "A Japanese garden", "pot": ["bonsai", "orchid", "white-orchid", "fern", "peony", "white-peony"], "hang": ["morning-glory", "white-fuchsia"], "climb": ["climbing-glory"], "box": ["viola-box"], "glazes": ["teal", "starry", "clay"], "yard": ["pond", "lantern", "bench", "birdbath"], "tree": ["cherry", "maple", "ginkgo"], "paints": ["wood", "plum"]},
+    {"name": "A fairy garden", "pot": ["fern", "viola", "purple-tulip", "hydrangea", "strawberry", "lavender"], "hang": ["morning-glory", "fuchsia"], "climb": ["climbing-glory"], "box": ["viola-box"], "glazes": ["mossy", "starry", "teal"], "yard": ["fairyhouse", "gnome", "lantern", "cat", "pond"], "tree": ["pine", "willow", "maple"], "paints": ["plum", "green", "lilac"]},
+    {"name": "A sunny garden", "pot": ["sunflower", "yellow-tulip", "yellow-poppy", "black-eyed-susan", "daisy"], "hang": ["golden-glory"], "climb": ["golden-climbing-glory"], "box": ["golden-viola-box"], "glazes": ["cream", "gilded", "clay"], "yard": ["beehive", "windmill", "scarecrow", "cat", "seasonal"], "tree": ["lemon", "ginkgo", "fourseasons"], "paints": ["white", "green"]},
+    {"name": "A moonlight garden", "pot": ["white-peony", "white-rose", "white-orchid", "daisy", "lavender", "purple-tulip"], "hang": ["white-fuchsia"], "climb": ["climbing-glory"], "box": ["viola-box"], "glazes": ["lilac", "starry", "teacup", "cream"], "yard": ["lantern", "birdbath", "pond", "cat"], "tree": ["willow", "pine"], "paints": ["lilac", "white", "plum"]},
+    {"name": "A kitchen garden", "pot": ["strawberry", "sunflower", "lavender", "daisy", "poppy"], "hang": ["fuchsia", "golden-glory"], "climb": ["golden-climbing-glory"], "box": ["golden-viola-box"], "glazes": ["clay", "checked", "dotted"], "yard": ["scarecrow", "barrow", "beehive", "windmill", "mailbox"], "tree": ["apple", "lemon"], "paints": ["wood", "green"]}
+  ];
+  Object.assign(GH, { ITEMS: ITEMS, THEMES: THEMES, YARD: YARD, decor: {}, yardPots: {}, yard: yard, upTo: upTo, itemArt: itemArt });
 })();

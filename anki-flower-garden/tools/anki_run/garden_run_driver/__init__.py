@@ -823,7 +823,8 @@ def shop():
     def press(what: str) -> str:
         return f"(() => {{ {what}; return JSON.stringify(Shop.state()); }})()"
 
-    tile = ("[...document.querySelectorAll('.tile')].find(t => t.querySelector('b').textContent === '%s').click();")
+    tile = ("(n => (document.querySelector(`.dot[title='${n}']`) || [...document.querySelectorAll('.tile')].find("
+            "t => t.querySelector('b').textContent === n)).click())('%s');")
     spot = "document.querySelectorAll('.spot')[%d].click();"
     change = (tile % "White peony" + spot % 0 + spot % 1 + tile % "Yellow poppy" + spot % 8
               + tile % "Pink climbing glory" + spot % 15
@@ -884,6 +885,9 @@ def shop():
     check("the usual garden comes back at one click", usual == {"spots": {}, "pots": {}, "decor": {}}
           and config()["spots"] == {} and config()["paint"] == "green", usual)
     dialog = yield from opened()
+    yield (dialog.shop, "document.querySelector('.opener').click()")
+    yield 600
+    shot(dialog, "book")
     back = yield (dialog.shop, press("document.querySelector('.keep .use').click()"))
     check("and the saved one at another", back["spots"] == wanted and back["paint"] == "rose", back)
     dialog.reject()
@@ -1268,17 +1272,21 @@ def sill():
         yield 250
     yield 1200
     shot(mw, "watering")
-    quiet_for = 0
+    quiet_for, finished = 0, False
     while quiet_for < 8:  # one pot after another, until all that were earned have theirs
         yield 500
         state = yield (web, "JSON.stringify(Garden.debug())")
         quiet_for = 0 if state["items"][0]["event"] else quiet_for + 1
+        finished = finished or bool(state["items"][0].get("finish"))
     check("the answers watered it", state["items"][0]["shown"] > first["shown"],
           [first["shown"], state["items"][0]["shown"]])
     if NAME == "sill-gold":
         check("the last card turns it gold", mw.state == "overview"
               and state["items"][0]["shown"] == 1 and state["items"][0]["light"] == 2, state["items"])
+    check("the last card is marked, and only the last", finished == (NAME == "sill-gold"), finished)
+    yield 5000  # a butterfly may be about
     shot(mw, "after")
+    state = yield (web, "JSON.stringify(Garden.debug())")
     had = state["items"][0]["written"]
     yield 6000
     state = yield (web, "JSON.stringify(Garden.debug())")

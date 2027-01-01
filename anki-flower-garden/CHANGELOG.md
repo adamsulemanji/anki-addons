@@ -12,18 +12,25 @@ What a user would notice, newest first. Versions match `human_version` in the ad
   while you study, and after a ten-minute break it starts again. They are in full bloom when the
   deck's cards for today are done, so a small deck blooms fast and a big one slowly. Your garden over the
   weeks is kept.
+- The shelf under your cards has the colour of your glasshouse and one of your decorations, its pots stand together when
+  some places are empty, and the light behind them follows the time of day. When the last card is done, the plants perk up
+  together and a butterfly calls, once.
 - Small movements: the pots under the cards sway now and then and sparkle when they grow, the plants in the glasshouse
   sway twice as often, and a petal falls now and then. "Animate the garden" switches them off.
 - Calmer settings: one line for each option, what is rarely needed behind "More options", and the page "Arrange flowers"
   shows one group at a time: plants, trees, decorations, pots or the house.
 - Each session grows your own garden or a random one: two buttons in the settings.
-- Saved gardens: up to eight, as small pictures on the page "Arrange flowers". A random garden that you like can be kept.
+- Saved gardens: up to eight, in a book that opens on the page "Arrange flowers". A random garden that you like can be kept.
 - The glasshouse comes in six colours, and "Lock" keeps a place as it is when "Surprise me" mixes the rest.
-- Twelve decorations for the yard and the roof, eight trees to stand behind and beside the glasshouse, and seven special
+- "Surprise me" and the random garden of a session have themes, such as a cottage, a Japanese or a moonlight garden.
+  The button "Themes" shows all eight to choose from.
+- A decoration and a tree that change with the season: an egg basket, a picnic, pumpkins or a snowman, and blossom, fruit,
+  red leaves or snow.
+- Thirteen decorations for the yard and the roof, nine trees to stand behind and beside the glasshouse, and seven special
   pots, one of them a teacup. Plants in pots can stand on the grass too. Trees and decorations grow in stages with the garden.
 - "Arrange flowers", the second page of Garden settings, to arrange the glasshouse. Choose a plant and click
   the places for it, as many as you like, or leave places empty, with or without a pot. Pots come in four colours. There are
-  39 plants, among them tulips, sunflowers, roses, orchids, a cactus and a bonsai, and everything is free. "Surprise me" mixes all of it,
+  50 plants, among them tulips, sunflowers, roses, orchids, a bonsai, and eleven more cacti and succulents, and everything is free. "Surprise me" mixes all of it,
   "Clear" empties it, and the usual one is one click away.
 - A new garden starts fast: sprouts on the first day, the first flower after about four days of study,
   and then slower, so that it is still full by the same date.

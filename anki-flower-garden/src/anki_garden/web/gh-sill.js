@@ -5,6 +5,10 @@
  * GH.sill = { w, h, draw(g, f, state), busy(f, state), wet(week, watered), plan(week), EVENT, HOVER }, used like GH.strip.
  *   state: week, watered, hour, event, still, season (for the hours of its light), thirst. There is no weather, no creature and no pointer here.
  *
+ * The iron is in the colour of the house, the pots stand together in the middle when some places are empty, and one decoration of the
+ * garden keeps the can company. Behind them is a little of the light outside. When all is done (state.finish: { since }) every plant
+ * perks up once and a butterfly calls; then it is quiet again.
+ *
  * It stands next to something that is being read, so it moves very little: each pot sways for a second or so about twice a
  * minute, one after another; a plant that has grown perks up in a few sparks; and the can comes out when an answer has earned another
  * pot its water. With `still` nothing moves at all.
@@ -21,7 +25,16 @@
   const SLOTS = [];
   for (let k = 0; k < 12; k++) SLOTS.push([-150 + 24 * k, 'sdaisy', k, 'clay', 3, undefined]);
   const HOME = 142; // where the can stands, right of the last pot
-  const plans = {}; GH.CACHES.push(plans);
+  const plans = {}, trips = {}; GH.CACHES.push(plans, trips);
+  /* What is too wide for the shelf, or is not for indoors, stays in the yard. */
+  const INDOORS = ['gnome', 'cat', 'seasonal', 'lantern', 'mailbox', 'fairyhouse', 'birdbath', 'windmill', 'beehive', 'barrow', 'scarecrow'], KEPT = 113;
+  const friend = function () { const d = GH.decor || {}; for (let k = 0; k < INDOORS.length; k++) if (Object.keys(d).some(function (n) { return d[n] === INDOORS[k]; })) return INDOORS[k]; return null; };
+  /** Where the pots stand: together, in the middle if there is room, and left of the decoration and the can. It does not depend on the week, so a pot
+   *  never moves while somebody studies. gh-plants.js calls it after each choice of flowers. */
+  function settle() {
+    const used = SLOTS.filter(function (s) { return s[2] < 99; }), n = used.length, last = friend() ? KEPT - 25 : 114, gap = n > 11 && last < 114 ? 22 : 24, span = gap * (n - 1), mid = Math.min(0, last - span / 2);
+    used.forEach(function (s, k) { s[0] = Math.round(mid - span / 2 + k * gap); });
+  }
   const stageIn = function (s, week) { return s[6] ? GH.youngAt(week, s[6], s[4]) : GH.stageAt(week, s[2], s[4], s[5]); };
   function plan(week) {
     if (plans[week]) return plans[week];
@@ -33,20 +46,21 @@
 
   /* ================= the shelf ================= */
   // a board with a lip, on two iron brackets and an iron rail in the green of the glasshouse
-  const IRON = ['aaaaaaaaa', 'bc.....cb', '.bc...cb.', '..bbbbb..'], scroll = GH.spr(IRON, { a: C.leaf2, b: C.leaf2, c: C.leaf3 });
+  const IRON = ['aaaaaaaaa', 'bc.....cb', '.bc...cb.', '..bbbbb..'], scrolls = {};
   function shelf(g, gold) {
+    const name = GH.painted || 'green', ink = name === 'green' ? [C.leaf3, C.leaf2] : GH.PAINTS[name], scroll = scrolls[name] || (scrolls[name] = GH.spr(IRON, { a: ink[1], b: ink[1], c: ink[0] }));
     const c = gold ? [C.cream, C.gold, C.wood3, C.wood2] : [C.terra4, C.wood3, C.wood2, C.wood1], a = -M + 3, w = W - 6;
     g.hline(a + 1, BASE + 1, w - 2, c[0]); g.rect(a, BASE + 2, w, 2, c[1]); g.hline(a + 1, BASE + 4, w - 2, c[3]);
     [[-151, 9], [-118, 14], [-71, 7], [-30, 12], [15, 8], [58, 13], [99, 9], [136, 11]].forEach(function (p, k) { g.hline(p[0], BASE + 2 + (k & 1), p[1], c[2]); }); // the grain
     [-84, 0, 84].forEach(function (x) { g.vline(x, BASE + 2, 2, c[2]); }); // four boards
-    g.hline(a + 5, BASE + 5, w - 10, C.leaf3);
+    g.hline(a + 5, BASE + 5, w - 10, ink[0]);
     [-126, -42, 42, 126].forEach(function (x) { g.spr(scroll, x - 4, BASE + 6); });
-    [a - 1, a + w - 2].forEach(function (x) { g.rect(x, BASE + 1, 3, 4, C.leaf2); g.vline(x + 1, BASE, 4, C.leaf3); }); // an iron cap on each end
+    [a - 1, a + w - 2].forEach(function (x) { g.rect(x, BASE + 1, 3, 4, ink[1]); g.vline(x + 1, BASE, 4, ink[0]); }); // an iron cap on each end
   }
 
   /* ================= the can: out, a pour or two, home =================
    * Two stops at most, the first and the last of the pots that were earned. The others get theirs on the way between. */
-  const trips = {}, REST = { x: HOME, y: BASE, pose: 0, flip: false };
+  const REST = { x: HOME, y: BASE, pose: 0, flip: false };
   function trip(L, a, b, key) {
     if (trips[key]) return trips[key];
     const got = L.filter(function (q) { return q.ord >= a && q.ord < b; }).sort(function (p, q) { return p.ord - q.ord; });
@@ -83,30 +97,61 @@
   }
   const late = {}; [5, 6].forEach(function (l) { late[l] = GH.asMap(GH.THINGS[l][1]); });
 
+  /* ================= the light outside =================
+   * A glow behind the pots that thins out upwards and to the sides: [near the shelf, above it], by the light, for a pale page and a dark one. */
+  const GLOW = { light: { 0: ['glass4', 'glass4'], 1: ['cream', 'terra4'], 2: ['cream', 'cream'], 4: ['rose4', 'cream'], 5: ['rose4', 'lav3'], 6: ['lav3', 'lav3'] },
+    dark: { 0: ['leaf1', 'leaf1'], 1: ['wood1', 'plum'], 2: ['wood1', 'wood1'], 4: ['plum', 'leaf1'], 5: ['plum', 'plum'], 6: ['dark', 'dark'] } };
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], HIGH = 30;
+  function glow(g, light, theme) {
+    const c = (GLOW[theme === 'dark' ? 'dark' : 'light'][light] || GLOW.light[0]).map(function (k) { return PX.u32(C[k]); });
+    for (let y = BASE - HIGH; y <= BASE; y++) for (let x = 8; x < W - 8; x++) {
+      const i = y * g.w + x; if (y < 0 || g.d[i]) continue;
+      const up = (BASE - y) / HIGH, side = Math.min(1, Math.min(x - 8, W - 9 - x) / 46), much = side * (1 - up * up) * 1.15, at = (BAYER[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+      if (much > at) g.d[i] = c[up + (at - 0.5) * 0.5 > 0.5 ? 1 : 0];
+    }
+  }
+
+  /* ================= all done =================
+   * Ticks since the finish, or -1. The plants perk up one after another from the middle, and the butterfly rests on one of the tallest. */
+  const FINISH = 76;
+  const doneAt = function (f, st) { const u = st.finish && !st.still ? f - st.finish.since : -1; return u >= 0 && u < FINISH ? u : -1; };
+  const perkAt = function (q, u) { const v = u < 0 || q.sp === 'bare' ? -1 : u - 4 - Math.round(Math.abs(q.x) / 12); return v >= 0 && v < 18 ? v : -1; };
+  function visitor(g, L, u) {
+    if (u < 8 || !GH.life) return; const A = GH.life.SPR, top = function (q) { const set = (GH.SET[q.sp] || GH.SET.sdaisy)[q.st]; return BASE - GH.POTSM[q.pot].wet.h + 3 - set.rest.h; };
+    const on = L.filter(function (q) { return q.st > 1 && q.sp !== 'bare'; }).sort(function (a, b) { return top(a) + Math.abs(a.x) / 12 - top(b) - Math.abs(b.x) / 12; })[0]; if (!on) return;
+    const X = on.x, Y = Math.max(8, top(on) + 3), ease = function (p) { return p * p * (3 - 2 * p); }, flap = [0, 1, 2, 1][(u >> 1) & 3];
+    if (u < 30) { const p = ease((u - 8) / 22); g.spr(A.BF[flap], Math.round(M - 8 + (X - M + 8) * p), Math.round(6 + (Y - 6) * p - Math.sin(u * 0.7) * 2 * (1 - p)), { anchor: 'bc', flip: true }); }
+    else if (u < 54) g.spr(A.BFSIT[[0, 1, 2, 1][((u - 30) >> 2) & 3]], X, Y, { anchor: 'bc', flip: true });
+    else { const p = (u - 54) / 22; g.spr(A.BF[flap], Math.round(X + (-M + 4 - X) * ease(p)), Math.round(Y + (4 - Y) * p + Math.sin(u * 0.7) * 2), { anchor: 'bc', flip: true }); }
+  }
+
   function draw(g, f, st) {
-    const now = resolve(f, st), light = GH.lightFor(st.hour, now.watered >= 1, st.season), left = GH.thirstLeft(st.thirst, now.watered);
+    const now = resolve(f, st), done = doneAt(f, st), light = GH.lightFor(st.hour, now.watered >= 1, st.season), left = GH.thirstLeft(st.thirst, now.watered);
     g.push(g.w >> 1, 0);
     shelf(g, light === 2);
     const next = SLOTS.find(function (s) { return s[2] > st.week && s[2] <= 16; }); // a packet of seeds waits where the next pot will stand
     if (next) g.spr(S.packet, next[0], BASE, { anchor: 'bc' });
+    const pal = friend(), art = pal && GH.itemArt(pal, st.week, st.season)[0]; if (art) g.spr(art[0], KEPT, BASE + 1, { anchor: 'bc' });
     now.L.forEach(function (q) {
       const t = now.since(q), set = (GH.SET[q.sp] || GH.SET.sdaisy)[q.st], pot = GH.POTSM[q.pot][t < 0 ? 'dry' : 'wet'];
       const bad = q.st < 1 ? 0 : GH.healthOf(q.ord, now.L.length, left);
-      const u = t >= PLEN && !bad ? GH.grewAt(q, f, st) : -1, now2 = u >= 0 && u < PLEN ? PX.seq(u, PERK) : st.still || u >= 0 ? 'rest' : GH.idleFrame(set, q.i, f, SWAY);
+      const u = t >= PLEN && !bad ? Math.max(GH.grewAt(q, f, st), perkAt(q, done)) : -1, now2 = u >= 0 && u < PLEN ? PX.seq(u, PERK) : st.still || u >= 0 ? 'rest' : GH.idleFrame(set, q.i, f, SWAY);
       const fr = bad ? GH.ail(set.slack, bad, true) : set[t < 0 ? 'slack' : t < PLEN ? PX.seq(t, PERK) : now2] || set.rest;
       g.spr(pot, q.x, BASE, { anchor: 'bc' }); g.spr(fr, q.x, BASE - pot.h + 3, { anchor: 'bc' });
       if (u >= 0) GH.sparks(g, q.x, BASE - pot.h + 3, set.rest, u);
     });
     GH.strip.drawCan(g, now.can || REST);
     if (now.can) GH.strip.drawWater(g, now.can, now.t);
+    visitor(g, now.L, done);
     g.pop();
     const map = late[light]; // after dark it goes down its ramps with the rest of the garden
     if (map) for (let i = 0; i < g.d.length; i++) { const c = map.get(g.d[i]); if (c !== undefined) g.d[i] = c; }
+    glow(g, light, st.theme);
   }
 
-  GH.sill = { w: W, h: H, draw: draw, plan: plan, EVENT: EVENT, HOVER: 0, SLOTS: SLOTS,
+  GH.sill = { w: W, h: H, draw: draw, plan: plan, EVENT: EVENT, HOVER: 0, FINISH: FINISH, SLOTS: SLOTS, settle: settle, friend: friend,
     busy: function (f, st) {
-      const now = resolve(f, st); if (now.on || resolve(f + 1, st).on) return true; if (st.still) return false;
+      const now = resolve(f, st); if (now.on || resolve(f + 1, st).on) return true; if (st.still) return false; if (doneAt(f, st) >= 0 || doneAt(f + 1, st) >= 0) return true;
       return now.L.some(function (q) {
         if (now.since(q) < 0) return false; if (GH.grewAt(q, f, st) >= 0 || GH.grewAt(q, f + 1, st) >= 0) return true;
         const set = (GH.SET[q.sp] || GH.SET.sdaisy)[q.st]; return GH.idleFrame(set, q.i, f, SWAY) !== GH.idleFrame(set, q.i, f + 1, SWAY);
