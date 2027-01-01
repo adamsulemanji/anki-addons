@@ -94,6 +94,7 @@ printed with each scenario.
 `two-copies` has both, and only one may run. `doze` waits until the garden stands
 still because nobody touches it; everywhere else the driver turns that off.
 `bare` starts with nothing and earns the first plants; `lost` comes back after eighteen missed days.
+`shop` chooses flowers, from the menu and from the settings.
 `wilt` opens a garden after nine missed days in winter, and studies.
 `sill` answers cards above the windowsill, and `sill-gold` finishes the day there.
 `study-beside` answers cards with the garden window open next to them.

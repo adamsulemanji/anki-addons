@@ -4,14 +4,18 @@ What a user would notice, newest first. Versions match `human_version` in the ad
 
 ## Unreleased
 
+- A flower shop, in the Tools menu and the settings: choose what grows in the pots, the hanging
+  baskets and the big tub. There are new colours (white peonies, pink poppies, black-eyed Susans, pink
+  lavender, pink morning glories) and an orange tree. Everything is free, and the usual flowers are
+  one click away.
 - Plants wilt when you miss days that had reviews, and wither if you stay away. Studying brings them
   back, from the first cards on. Once all have withered, each further missed day takes the newest
   away, and you can earn them again. A switch in the settings turns it off.
 - "Always in full bloom" in the settings shows every flower all the time. Your own progress goes on
   underneath, and comes back when you switch it off.
 - The garden starts bare, and studying earns the plants. The end date sets the pace: full by then if
-  you do the day's work about six days a week. With "Earn plants by studying" off, they come with the
-  calendar as before.
+  you do the day's work about six days a week. With `earn` off in the add-on's config, they come with
+  the calendar as before.
 - Seasons: blossom, green trees, autumn leaves, or snow on the roof, by the calendar or as you
   choose. Rain falls as snow in winter, days are short in winter and long in summer.
 - A windowsill below the cards while you review: a low shelf with some of your plants. The can
@@ -19,8 +23,9 @@ What a user would notice, newest first. Versions match `human_version` in the ad
   card. Nothing else on it moves, and it takes no clicks or keys. A switch in the settings hides it.
 - The garden window waters while you study. Leave it open next to your cards and the can comes
   out as you answer, without going back to the deck list.
-- The settings window is wider and lower, so that it fits a small laptop: the season on the left,
-  the view on the right, and Reset progress… at the bottom.
+- The settings window is wider and lower, so that it fits a small laptop: your garden on the
+  left, the view on the right, and Reset progress… at the bottom, no longer in the Tools menu. One
+  choice, "Time to fill your garden", takes the place of the two dates.
 - Bring back the last garden…, in the settings, undoes a reset. The garden you have then is
   archived in its place, so you can change your mind again.
 - Each Anki profile has its own dates. Choosing or resetting them in one profile used to move

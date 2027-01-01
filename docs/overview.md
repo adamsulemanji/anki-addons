@@ -73,7 +73,12 @@ in garden weeks: sprout from 0.3, bud from 1, bloom from 2; the week it flourish
 authored per pot, as is the most grown it ever gets (design guide, "Growth over the term"). Species
 are authored per pot. Python never knows about pots.
 
-At week 16 the glasshouse is full and stays full. **Reset progress** (Tools menu, or the
+**The flower shop** (Tools, or the settings; `web/shop.js`) changes only the species. `web/gh-plants.js` has the
+catalogue and puts each chosen plant in places of its size, in the house, the strip and the sill; pot, week and
+watering order stay. The usual choice is the authored garden, pixel for pixel. New colours are dyed from the
+finished sprites. Python keeps the names (`plants`, checked against `shell.PLANTS`) and sends them with the state.
+
+At week 16 the glasshouse is full and stays full. **Reset progress** (in the
 settings) archives the garden file and begins again: care from today, and a term that starts
 today, with the chosen end date if it is far enough away. A chosen start date is forgotten.
 **Bring back the last garden** (settings) undoes it: the garden archived last comes back with its
@@ -326,6 +331,7 @@ way cannot bring back the start date from before a new garden.
 | `animate` | `true` | motion (§6) |
 | `show_strip` | `true` | the glasshouse above the deck list |
 | `show_sill` | `true` | the windowsill under the cards |
+| `plants` | `[]` | names from the flower shop; none means the usual ones |
 | `bloom` | `false` | every page is given week 16 and no thirst; the garden file goes on as it is |
 | `earn` | `true` | study earns the garden week (`state.so_far`); off: the calendar sets it. A garden that has earned nothing has week -1, and no plants |
 | `wilt` | `true` | plants wilt after missed days; off sends the page a thirst of 0 |
@@ -334,7 +340,8 @@ way cannot bring back the start date from before a new garden.
 | `start`, `end` | `null` | `"YYYY-MM-DD"`, or `null` for "choose for me" (§2) |
 
 Tools → Garden settings… and Config in Anki's list of add-ons open the same dialog. It shows
-the garden's own dates; one that nobody touches stays `null`. OK applies everything at once,
+when the garden is full, as a length or a date; one that nobody touches stays `null`. The start date and `earn`
+are in the config only. OK applies everything at once,
 without a question. At the top is the strip, drawn by the same scripts: always a full
 house (week 16) in the early morning. It is a picture and not the garden's own state, so only
 the motion switch and moving the hour's slider change it; what its page says goes nowhere. On a screen too low for it

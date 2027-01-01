@@ -2130,6 +2130,8 @@
     });
   }
   const STILL = [0, 0, 0];
+  /** How far a hanging plant reaches over the rim: a vine lies in its basket, a fuchsia arches out of it. */
+  const seatOf = function (sp) { return /^trail/.test(sp) ? 2 : 13; };
   const swingAt = function (i, f, loop) { const t = ((f + phase(i, loop || IDLE)) % (loop || IDLE)); return t < 28 ? PEND[t >> 2] : STILL; };
   /** A hanging container: line to the rail, basket, plant over it. rim = y of the basket rim. */
   function hung(g, x, rim, name, set, frame, d, o) {
@@ -2143,7 +2145,7 @@
     if (k.pot) { g.spr(body, bx - 6, rim); g.spr(k.over, bx - 7, rim); } else g.spr(body, bx - (body.w >> 1), rim);
     if (!set) return;
     // hung from the top, so the drink moves the whole plant: sag, dip 1px, then 1px up before it settles
-    const lift = { dip: 1, half: 1, up: -1 }[frame] || 0, sp = frame === 'dip' ? set.slack : lift ? set.rest : set[frame] || set.rest, y = lift + set.rest.h < 12 ? rim + 2 - set.rest.h : rim - (name === 'rope' ? 2 : 13); // bare soil sits in the rim
+    const lift = { dip: 1, half: 1, up: -1 }[frame] || 0, sp = frame === 'dip' ? set.slack : lift ? set.rest : set[frame] || set.rest, y = lift + set.rest.h < 12 ? rim + 2 - set.rest.h : rim - (o.seat === undefined ? name === 'rope' ? 2 : 13 : o.seat); // bare soil sits in the rim
     banded(g, sp, x - (sp.w >> 1), y, 14, 27, d);
   }
   /** Where the life layer may play at a given week: measured from SLOTS by the layer, plus the flowers it has no grids for. */
@@ -2165,10 +2167,10 @@
     A.drips = A.drips.map(function (d) { const k = CONT[SLOTS[d.plant][4]]; return k && k.hang ? Object.assign({}, d, { y: d.y - 1 }) : d; }); // a basket does not bow, so the drop starts touching it
     VISIT.forEach(function (v, n) {
       if (week < v[0] || week >= v[1]) return;
-      const i = SLOTS.findIndex(function (s) { return s[2] === v[2] && s[4] === v[3]; });
+      const i = SLOTS.findIndex(function (s) { return s[2] === v[2] && s[4] === v[3]; }); if (i < 0) return; // something else grows there
       A.flowers.push({ id: i + ':v' + n, plant: i, x: v[4], y: v[5] });
     });
-    if (week >= 13) { // the right side is too full to read a butterfly: it comes to the fuchsia
+    if (week >= 13 && /^fuchsia/.test(SLOTS[0][2])) { // the right side is too full to read a butterfly: it comes to the fuchsia
       A.bees = A.flowers; A.flowers = [{ id: '0:leaf', plant: 0, x: 70, y: 18 }];
     }
     return (anchorCache[week] = A);
@@ -2330,18 +2332,18 @@
     const eq = function (p, q) { if (p === q) return true; if (!p || !q || typeof p !== 'object' || typeof q !== 'object' || p.data) return false; const k = Object.keys(p); return k.length === Object.keys(q).length && k.every(function (n) { return n === 'part' ? p[n] === q[n] || !!p[n] === !!q[n] : eq(p[n], q[n]); }); };
     return a === b || !!a && !!b && ['behind', 'front', 'nudges', 'hold'].every(function (k) { return eq(a[k], b[k]); });
   };
-  const hitMap = memo(function (week) { // whose pixel is it: the plants and pots at rest, and where a thirsty one hangs beside itself
+  const hitMap = memo(function (week, _planting) { // whose pixel is it: the plants and pots at rest, and where a thirsty one hangs beside itself
     const own = new Int8Array(W * H).fill(-1), g = new PX.Surface(W, H);
     [0, 1].forEach(function (pass) { SLOTS.forEach(function (s, i) {
       const st = stAt(i, week), k = CONT[s[4]]; if (st < 0) return; g.d.fill(0); g.push(0, OY);
-      if (k && k.hang) hung(g, s[0], s[1], s[4], setOf(i, st), pass ? 'dry' : 'rest', STILL, { soil: 'moist' }); else potted(g, s[0], s[1], setOf(i, st), pass ? 'dry' : 'rest', { pot: s[4], small: s[5], noShadow: 1 });
+      if (k && k.hang) hung(g, s[0], s[1], s[4], setOf(i, st), pass ? 'dry' : 'rest', STILL, { soil: 'moist', seat: seatOf(s[2]) }); else potted(g, s[0], s[1], setOf(i, st), pass ? 'dry' : 'rest', { pot: s[4], small: s[5], noShadow: 1 });
       g.pop(); for (let n = 0; n < own.length; n++) if (g.d[n] && (!pass || own[n] < 0)) own[n] = i;
     }); });
     return own;
   }, 3);
   /** The slot under a point of the picture (art pixels, 0..320 by 0..180), or -1. One pixel of slack all round, or a stem could not be touched. */
   function sceneHit(week, x, y) {
-    x = Math.floor(x); y = Math.floor(y); if (!(x >= 0 && y >= 0 && x < W && y < H)) return -1; const own = hitMap(week);
+    x = Math.floor(x); y = Math.floor(y); if (!(x >= 0 && y >= 0 && x < W && y < H)) return -1; const own = hitMap(week, window.GH.planting || '');
     for (const q of [[0, 0], [0, -1], [-1, 0], [1, 0], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) { const a = x + q[0], b = y + q[1]; if (a >= 0 && b >= 0 && a < W && b < H && own[b * W + a] >= 0) return own[b * W + a]; }
     return -1;
   }
@@ -2408,7 +2410,7 @@
         q = { set: set, frame: frame, soil: plan ? plan.soil : 'moist', d: plan && plan.swing || (o.still || held(i) || plan && plan.frame ? STILL : swingAt(i + 7, f, o.idle)), dx: 0, dy: 0 };
       } else q = lookOf(i, f, o, N, held(i));
       if (!q) return;
-      if (hang) { hung(g, s[0] + q.dx, s[1] + q.dy, s[4], q.set, q.frame, q.d, { soil: q.soil }); return; }
+      if (hang) { hung(g, s[0] + q.dx, s[1] + q.dy, s[4], q.set, q.frame, q.d, { soil: q.soil, seat: seatOf(s[2]) }); return; }
       if (i === HERO) { g.rect(101, BENCH - 6, 27, 2, light === 2 ? C.cream : C.terra4); g.rect(101, BENCH - 4, 27, 1, C.wood1); g.rect(103, BENCH - 3, 23, 3, C.dark); g.rect(103, BENCH - 3, 4, 4, C.wood2); g.rect(122, BENCH - 3, 4, 4, C.wood2); g.hline(107, BENCH, 26, C.wood1); }
       let set = q.set; if (set && light === 6 && (s[2] === 'poppy' || s[2] === 'spoppy') && zoneAt(s[0], s[1] - 40, 1) === 2) { set = {}; set[q.frame] = poppyByMoon(q.set[q.frame]); }
       potted(g, s[0], s[1] + q.dy, set, q.frame, { pot: s[4], small: s[5], noShadow: i === HERO || q.dy, soil: q.soil, dx: q.dx });
@@ -2774,7 +2776,7 @@
   const SIZE = { w: W, h: H };
   /* Everything above, exported for the strip, the life layer and the mockup page. Add names; never rename or remove one. */
   window.GH = { SUN: SUN, SEASONS: Object.keys(SEASONS), flakes: flakes, thirstLeft: thirstLeft, ailing: ailing, healthOf: healthOf, ail: ail, AILS: AILS, C: C, L: L, DRY: DRY, WET: WET, grid: grid, DARKER: DARKER, compose: compose, spr: spr, bend: bend, POT: POT, LFB: LFB, PNA: PNA, PNB: PNB, PNC: PNC, PNO1: PNO1, PNO2: PNO2, PNW: PNW, PNL: PNL, PNM: PNM, PNL_S: PNL_S, PNM_S: PNM_S, PEONY_BLOOM: PEONY_BLOOM, PEONY_FLOURISH: PEONY_FLOURISH, PEONY_BUD: PEONY_BUD, SPROUT: SPROUT, SPROUT2: SPROUT2, MOUND: MOUND, MARKER: MARKER, DH: DH, DT: DT, DB: DB, DLEAF: DLEAF, DAISY_BLOOM: DAISY_BLOOM, DAISY_FLOURISH: DAISY_FLOURISH, DAISY_SMALL: DAISY_SMALL, DAISY_BUD: DAISY_BUD, PH: PH, PC: PC, PB: PB, PLEAF: PLEAF, POPPY_BLOOM: POPPY_BLOOM, POPPY_FLOURISH: POPPY_FLOURISH, POPPY_BUD: POPPY_BUD, POPPY_SMALL: POPPY_SMALL, LS1: LS1, LS2: LS2, LS3: LS3, LMOUND: LMOUND, LAV_BLOOM: LAV_BLOOM, LAV_FLOURISH: LAV_FLOURISH, LAV_BUD: LAV_BUD, LAV_SMALL: LAV_SMALL, GF: GF, GS: GS, GB: GB, HL: HL, HM: HM, GLORY_BLOOM: GLORY_BLOOM, GLORY_BUD: GLORY_BUD, BASKET: BASKET, TRAIL1: TRAIL1, TRAIL2: TRAIL2, TRAIL3: TRAIL3, POTS: POTS, EMPTY: EMPTY, TRAY: TRAY, PACKET: PACKET, SACK: SACK, CRATE: CRATE, BULBS: BULBS, TROWEL: TROWEL, TAG0: TAG0, TAG1: TAG1, CAN: CAN, CAN1: CAN1, CAN2: CAN2, CANS: CANS, WEED: WEED, TUFT: TUFT, LITTER: LITTER, FLY: FLY, cut: cut, frames: frames, peonyHero: peonyHero, HEROF: HEROF, PLANTED: PLANTED, SP1: SP1, SEED_S: SEED_S, SET: SET, PEONY_SMALL: PEONY_SMALL, FADE: FADE, wiltSpr: wiltSpr, SPARK: SPARK, DLEAF_S: DLEAF_S, PLEAF_S: PLEAF_S, LMOUND_S: LMOUND_S, SPROUT_S: SPROUT_S, DAISY_S: DAISY_S, LAV_S: LAV_S, POPPY_S: POPPY_S, thirsty: thirsty, TRAILS: TRAILS, GLAZE: GLAZE, potSet: potSet, POTB: POTB, S: S, W: W, GOLDEN: GOLDEN, ROSY: ROSY, MIDLIGHT: MIDLIGHT, RAIN: RAIN, garden: garden, shaft: shaft, arch: arch, bar: bar, plank: plank, bracket: bracket, bake: bake, BG: BG, SLOTS: SLOTS, HERO: HERO, stageOf: stageOf, stageAt: stageAt, LOOP: LOOP, swayFrame: swayFrame, potted: potted, dropOnGlass: dropOnGlass, butterfly: butterfly, rain: rain, cloud: cloud, RAINING: RAINING, canAt: canAt, scene: scene, FLYPATH: FLYPATH, hero: hero, TL: TL, RIDE: RIDE, ROUND: ROUND, tipOf: tipOf, TIP2: TIP2, RIM: RIM, CANT: CANT, WT: WT, HEROW: HEROW, lightAt: lightAt, watering: watering, studies: studies, study: study, label: label, growth: growth, species: species, states: states, sill: sill, rainDay: rainDay, ROLES: ROLES, SIZE: SIZE, SP2: SP2, POTSM: POTSM, recol: recol, tweak: tweak, FUA: FUA, FUB: FUB, FUS: FUS, FUD: FUD, FLA: FLA, FLB: FLB, FLC: FLC, FLIMP: FLIMP, FUCH_SPROUT: FUCH_SPROUT, FUCH_BUD: FUCH_BUD, FUCH_BLOOM: FUCH_BLOOM, FUCH_FLOURISH: FUCH_FLOURISH, VF: VF, VT: VT, VB: VB, VPALE: VPALE, VF2: VF2, VT2: VT2, VB2: VB2, VLA: VLA, VLB: VLB, VLIMP: VLIMP, VIO_SPROUT: VIO_SPROUT, VIO_BUD: VIO_BUD, VIO_BLOOM: VIO_BLOOM, VIO_FLOURISH: VIO_FLOURISH, PEA: PEA, PEB: PEB, PEC: PEC, PEALILAC: PEALILAC, PEAWHITE: PEAWHITE, PEA2: PEA2, PEB2: PEB2, PEA3: PEA3, PEB3: PEB3, PEC2: PEC2, PLA: PLA, PLB: PLB, CURL: CURL, PLIMP: PLIMP, PEA_SPROUT: PEA_SPROUT, PEA_BUD: PEA_BUD, PEA_BLOOM: PEA_BLOOM, PEA_FLOURISH: PEA_FLOURISH, LEA: LEA, LEB: LEB, LED: LED, LEMON: LEMON, LEMON2: LEMON2, LGREEN: LGREEN, LBL: LBL, LBB: LBB, LELIMP: LELIMP, TRUNK: TRUNK, LCORE: LCORE, LEM_SPROUT: LEM_SPROUT, LEM_BUD: LEM_BUD, LEM_BLOOM: LEM_BLOOM, LEM_FLOURISH: LEM_FLOURISH, MOSSB: MOSSB, MOSS: MOSS, ROPES: ROPES, RINGARM: RINGARM, CUP: CUP, JUG: JUG, DOME: DOME, ZINC: ZINC, TUB: TUB, soils: soils, ROPEPOT: ROPEPOT, CONT: CONT, TRO_SPROUT: TRO_SPROUT, TRO_BUD: TRO_BUD, TRO_BLOOM: TRO_BLOOM, TRO_FLOURISH: TRO_FLOURISH, limp: limp, idle: idle, chain: chain, low: low, P1: P1, NOD: NOD, FL: FL, PHF: PHF, PHG: PHG, PCF: PCF, flut: flut, partsOf: partsOf, set5: set5, FWHITE: FWHITE, tint: tint, FPARTS: FPARTS, FUCHS: FUCHS, bells: bells, VLS: VLS, faces: faces, VIOS: VIOS, TROS: TROS, PEAS: PEAS, LEMS: LEMS, at: at, mv: mv, PEND: PEND, MOSS_S: MOSS_S, WICK_S: WICK_S, FUCH_MINI: FUCH_MINI, TRAIL_MINI: TRAIL_MINI, MINI: MINI, H: H, OY: OY, BENCH: BENCH, STEP: STEP, SH1: SH1, SH2: SH2, FLOOR: FLOOR, RAIL_Y: RAIL_Y, RAIL: RAIL, TRAILBUD: TRAILBUD, GH1: GH1, redraw: redraw, IDLE: IDLE, phase: phase, idleFrame: idleFrame, banded: banded, STILL: STILL, swingAt: swingAt, hung: hung, VISIT: VISIT, anchorCache: anchorCache, anchors: anchors, GAP: GAP, UPS: UPS, PARK: PARK, GOLD: GOLD, MORNING: MORNING, NEXT: NEXT, DAWN: DAWN, arcOf: arcOf, pour: pour, SPLASH: SPLASH, DRIPS: DRIPS, drips: drips, PUSH: PUSH, nightMap: nightMap, DUSK: DUSK, NIGHT: NIGHT, GROW: GROW, growOff: growOff, growthMoment: growthMoment, wallStudy: wallStudy, TIDY: TIDY, contSheet: contSheet, STG: STG, stageSheet: stageSheet };
-  Object.assign(window.GH, { LIGHT: LIGHT, lightFor: lightFor, TURN: TURN, turnToGold: turnToGold, sceneBusy: sceneBusy, lightOf: lightOf, ramp: ramp, THINGS: THINGS, GLASS: GLASS, STREAK: STREAK, asMap: asMap,
+  Object.assign(window.GH, { CACHES: [anchorCache], seatOf: seatOf, LIGHT: LIGHT, lightFor: lightFor, TURN: TURN, turnToGold: turnToGold, sceneBusy: sceneBusy, lightOf: lightOf, ramp: ramp, THINGS: THINGS, GLASS: GLASS, STREAK: STREAK, asMap: asMap,
     ORDER: ORDER, sceneWet: sceneWet, sceneEventLength: sceneEventLength, sceneGrowLength: sceneGrowLength, sceneSequence: sceneSequence, SCENE_TAIL: SCENE_TAIL, sceneHit: sceneHit });
 
   PX.direction({

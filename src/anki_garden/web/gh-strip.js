@@ -181,8 +181,9 @@
     BLOOM.src.items.forEach(function (it, k) { if (it[0] === A || it[0] === B) [-1, 1].forEach(function (d) { const o = {}; o[k] = [-1, 0, GH.low(it[0], 5, d)]; steps.push([o, 2]); }); }); // skirts swing one after another
     GH.idle(out[1], BLOOM, steps); return [SET.fuchsia[0], SET.fuchsia[1], out[0], out[1], out[1]];
   })();
-  const setOf = function (sp, st) { if (sp === 'fuchsia' && FUCH) return FUCH[st]; const s = SET[sp] || SET[{ vio: 'sdaisy', trough: 'sdaisy' }[sp]]; return s ? s[st] : GH.TRAILS[st < 2 ? 1 : st < 4 ? 2 : 3]; };
-  const plans = {};
+  const setOf = function (sp, st) { if (sp === 'fuchsia' && FUCH) return FUCH[st]; if (sp === 'fuchsiaw' && FUCH && GH.dye) return GH.dye(FUCH[st], PALE); const s = SET[sp] || SET[{ vio: 'sdaisy', trough: 'sdaisy' }[sp]]; return s ? s[st] : GH.TRAILS[st < 2 ? 1 : st < 4 ? 2 : 3]; };
+  const PALE = 'rose4>paper rose3>paper rose2>rose4 rose1>rose3 lav1>rose3 lav2>rose4 lav3>paper plum>rose1'; // the white fuchsia, for the porch
+  const plans = {}; GH.CACHES.push(plans);
   /** The planting at a week: what stands where, how grown, and its place in the watering order. */
   function plan(week) {
     if (plans[week]) return plans[week];
@@ -266,7 +267,7 @@
   }
   function hang(g, q, fr, soil, f, now) {
     const w = now.wetAt(q), still = now.still || now.hold.indexOf(q.i) >= 0 || now.bad(q) > 0, d = still ? null : w >= 0 && w < 12 ? PUSH[w >> 1] : swing(q.i, f), top = hook(q.x);
-    if (GH.hung && CONT[q.pot]) { GH.hung(g, q.x, q.base, q.pot, { rest: fr }, 'rest', d || [0, 0, 0], { top: top, soil: soil }); return; }
+    if (GH.hung && CONT[q.pot]) { GH.hung(g, q.x, q.base, q.pot, { rest: fr }, 'rest', d || [0, 0, 0], { top: top, soil: soil, seat: GH.seatOf(q.sp) }); return; }
     g.vline(q.x, top, Math.max(1, q.base - top - 4), C.wood1); g.spr(LOW, q.x - 11, q.base - 6); g.spr(fr, q.x - (fr.w >> 1), q.base - 2);
   }
   function hook(x) { let y = 8; while (!inArch(x, y, 3)) y++; return y; } // the iron it hangs from
@@ -571,7 +572,7 @@
   }
 
   /* ================= anchors for the life layer, in strip pixels (0..264, 0..88) ================= */
-  const anch = {};
+  const anch = {}; GH.CACHES.push(anch);
   function anchors(st) {
     const week = state(st).week; if (anch[week]) return anch[week];
     const A = { bounds: { x0: 0, y0: 0, x1: W, y1: H }, flowers: [], rims: [], drips: [], beads: [], shaft: { x: 84, w: 24, y0: 12, y1: 58 }, can: { x: M + CAN[0], y: CAN[1] }, perches: [{ x: M + 68, y: RIDGE - 3 }], ridge: { x0: M - RX, x1: M + RX, y: RIDGE - 1 } };
@@ -580,7 +581,7 @@
     const L = plan(week);
     ['w', 'a', 'h', 'b', 'd', 'o'].forEach(function (k) { L.forEach(function (q) {
       if (q.layer !== k) return; const fr = setOf(q.sp, q.st).rest, X = M + q.x;
-      if (k === 'h') { stamp(fr, X - (fr.w >> 1), q.base - (q.pot === 'rope' ? 2 : 13), q.i); return; }
+      if (k === 'h') { stamp(fr, X - (fr.w >> 1), q.base - GH.seatOf(q.sp), q.i); return; }
       const ph = q.small ? 12 : k === 'b' ? 11 : 16, pot = k === 'b' ? null : (q.small ? POTSM : GH.POTB)[q.pot].wet;
       if (pot) stamp(pot, X - (pot.w >> 1), q.base - pot.h + 1, q.i);
       stamp(fr, X - (fr.w >> 1), q.base - ph + 4 - fr.h, q.i);

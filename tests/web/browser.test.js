@@ -1318,3 +1318,69 @@ describe('seasons and thirst', () => {
     expect(await say({ season: 'nonsense', thirst: 0 })).toMatch(/rain on the glass$/);
   });
 });
+
+describe('the flower shop', () => {
+  const draws = () => page.evaluate(() => {
+    const hash = (d) => { let h = 0; for (const v of d) h = (Math.imul(h, 31) + v) | 0; return h; }, out = [];
+    for (const week of [0, 3, 9, 16]) {
+      for (const o of [{ life: true }, { still: true, watered: 0, thirst: 6 }, { watered: 0.5, hour: 23 }]) { const g = new PX.Surface(GH.W, GH.H); GH.scene(g, 700, { hour: 12, week, ...o }); out.push(hash(g.d)); }
+      for (const art of [GH.strip, GH.sill]) { const g = new PX.Surface(art.w, art.h); art.draw(g, 700, { week, watered: 0.5, hour: 12, rain: false, event: null, thirst: 0, still: true }); out.push(hash(g.d)); }
+    }
+    return out;
+  });
+  test('the usual flowers are the garden as it was composed, also after others', async () => {
+    await visit({ state: S({ animate: false }), kinds: 'strip,sill' });
+    const before = await draws();
+    await page.evaluate(() => GH.choose(['white-peony', 'pink-glory', 'orange']));
+    expect(await draws()).not.toEqual(before);
+    await page.evaluate(() => GH.choose(GH.USUAL));
+    expect(await draws()).toEqual(before);
+    await page.evaluate(() => GH.choose(['no such plant']));
+    expect(await draws()).toEqual(before);
+  });
+  test('each plant alone can be drawn everywhere, and is the only one of its kind', async () => {
+    await visit({ state: S({ animate: false }), kinds: 'strip,sill' });
+    for (const id of await page.evaluate(() => GH.PLANTS.map((p) => p.id))) {
+      await page.evaluate((p) => GH.choose([p]), id);
+      expect((await draws()).length).toBe(20);
+    }
+  });
+  test('all that is chosen gets a place, and a plant keeps the places it had', async () => {
+    await visit({ state: S({ animate: false }) });
+    const r = await page.evaluate(() => {
+      const places = ['daisy', 'daisy', 'daisy', 'poppy', 'poppy', 'lavender', 'peony', 'peony', 'daisy'].map((own, week) => ({ own, week }));
+      const usual = ['daisy', 'poppy', 'lavender', 'peony'];
+      return { same: GH.assign(places, usual), more: GH.assign(places, usual.concat('white-peony', 'pink-poppy')), less: GH.assign(places, ['poppy', 'peony']), own: places.map((p) => p.own) };
+    });
+    expect(r.same).toEqual(r.own);
+    expect(new Set(r.more).size).toBe(6);
+    expect(r.more.filter((id, i) => id !== r.own[i] && !['white-peony', 'pink-poppy'].includes(id))).toEqual([]);
+    expect(new Set(r.less)).toEqual(new Set(['poppy', 'peony']));
+    expect([3, 4, 6, 7].map((i) => r.less[i])).toEqual(['poppy', 'poppy', 'peony', 'peony']);
+  });
+  test('a page plants what Python sends', async () => {
+    await visit({ state: S({ animate: false }), kinds: 'window' });
+    const before = await page.evaluate(() => print());
+    await set(S({ animate: false, plants: ['orange', 'daisy'] }));
+    expect(await page.evaluate(() => print())).not.toBe(before);
+    await set(S({ animate: false }));
+    expect(await page.evaluate(() => print())).toBe(before);
+  });
+  test('the shop: a click plants, a full shelf swaps, and something always grows', async () => {
+    await visit({ state: S({ animate: false }) });
+    await page.evaluate(async () => {
+      document.body.innerHTML = '<div id="shop"></div>'; window.sent.length = 0;
+      await new Promise((done) => { const s = document.createElement('script'); s.src = '/web/shop.js'; s.onload = done; document.body.append(s); });
+    });
+    const click = (name) => page.evaluate((n) => { const b = [...document.querySelectorAll('.tile')].find((t) => t.querySelector('b').textContent === n); b.click(); return [b.getAttribute('aria-pressed'), document.querySelector('.said').textContent]; }, name);
+    expect(await click('White peony')).toEqual(['true', 'White peony added.']);
+    expect(await click('Orange tree')).toEqual(['true', 'Orange tree takes the place of Lemon tree.']);
+    expect(await click('Pink glory')).toEqual(['true', 'Pink glory takes the place of Fuchsia.']);
+    expect((await click('Orange tree'))[0]).toBe('true'); // the tub is never empty
+    const list = JSON.parse((await sent('plants')).at(-1).slice('garden:plants:'.length));
+    expect(list).toContain('white-peony'); expect(list).toContain('orange'); expect(list).not.toContain('lemon'); expect(list).not.toContain('fuchsia');
+    await page.click('.usual');
+    expect((await sent('plants')).at(-1)).toBe('garden:plants:[]');
+    expect(await page.evaluate(() => document.querySelector('.usual').disabled)).toBe(true);
+  });
+});

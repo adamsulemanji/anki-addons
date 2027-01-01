@@ -117,7 +117,7 @@ class SettingsDialog(QDialog):
     """In place of settings.py, which is only widgets: what ui.py uses of it."""
 
     def __init__(self, parent, settings, dates, saved, new_garden, bring_back,
-                 can_bring_back, package, log, grown=None):
+                 can_bring_back, package, log, grown=None, shop=None):
         super().__init__()
         self.dates, self.ok = dates, lambda: saved(self)
         self.new_garden = lambda: new_garden(self)
@@ -800,7 +800,7 @@ def test_new_garden_asks_first(desk):
         lambda s, animate, hour: made.append(1)
         or {"week": 0, "day": "2026-07-01", "watered": 0.0, "event": None},
     )
-    desk.menu("Reset progress")
+    desk.ui.ask_new_garden()
     text, answer = desk.asked[0]
     assert text == (
         "Reset your progress and start again from today? "
@@ -818,7 +818,7 @@ def test_a_new_garden_that_fails_says_so(desk):
         raise OSError("read-only")
 
     desk.monkeypatch.setattr(desk.module.GardenService, "new_garden", fail)
-    desk.menu("Reset progress")
+    desk.ui.ask_new_garden()
     desk.asked[0][1](0)
     assert len(desk.tips) == 1 and "read-only" in desk.log
 
@@ -880,7 +880,7 @@ class TestSettingsDialog:
 
     def test_the_menu_still_has_the_garden_first(self, desk):
         assert [a.label for a in desk.actions] == [
-            "Garden", "Garden settings\u2026", "Reset progress\u2026",
+            "Garden", "Flower shop\u2026", "Garden settings\u2026",
         ]
 
     def test_ok_applies_at_once_and_keeps_other_keys(self, desk):
@@ -890,7 +890,7 @@ class TestSettingsDialog:
         dialog.ok()
         assert dialog.accepted == 1 and not desk.asked
         assert desk.config == {
-            "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "earn": True, "bloom": False, "hour": None,
+            "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "earn": True, "bloom": False, "plants": [], "hour": None,
             "start": None, "end": None, "other": 1,
         }
         assert not (desk.folder / "garden" / "state.json").exists()  # no dates were chosen
@@ -1190,3 +1190,34 @@ def test_a_broken_op_start_does_not_raise_or_block(desk):
     desk.draw()
     assert "no thread" in desk.log
     assert not desk.ui.session.refresher.running
+
+
+def test_what_the_shop_plants_is_saved_and_shows_at_once(desk):
+    desk.ui.current()
+    desk.config["other"] = 1
+    desk.ui.on_shop_message('garden:plants:["poppy","orange"]')
+    assert desk.config["plants"] == ["poppy", "orange"] and desk.config["other"] == 1
+    assert '"plants": ["poppy", "orange"]' in desk.mw.web.sent[-1]
+    for junk in ("garden:open", 'garden:plants:["rm"]', "garden:plants:{", "garden:plants:3", None):
+        desk.ui.on_shop_message(junk)
+    assert desk.config["plants"] == ["poppy", "orange"]
+    desk.ui.on_shop_message("garden:plants:[]")
+    assert desk.config["plants"] == [] and '"plants"' not in desk.mw.web.sent[-1]
+
+
+def test_ok_in_the_settings_keeps_what_the_shop_planted_meanwhile(desk):
+    assert desk.config_button() is None
+    dialog = desk.ui.settings_dialog
+    desk.ui.on_shop_message('garden:plants:["daisy"]')
+    dialog.ok()
+    assert dialog.accepted == 1 and desk.config["plants"] == ["daisy"]
+
+
+def test_plants_that_cannot_be_saved_say_so(desk):
+    def fail(*_):
+        raise OSError("read-only")
+
+    desk.ui.current()
+    desk.mw.addonManager.writeConfig = fail
+    desk.ui.on_shop_message('garden:plants:["daisy"]')
+    assert len(desk.tips) == 1 and "read-only" in desk.log and desk.ui.settings.plants == ()

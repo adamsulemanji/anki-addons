@@ -69,6 +69,7 @@ BRING_BACK = (
 )
 BRING_BACK_FAILED = "The garden could not be brought back."
 SETTINGS_FAILED = "The settings could not be saved."
+NO_SHOP = "The flower shop could not be opened."
 NO_SETTINGS = "The settings could not be opened. Try Tools > Add-ons > Config."
 NOT_SAVED = (
     "Your garden cannot save its progress.<br>"
@@ -122,6 +123,7 @@ class GardenUI:
         self.window: Optional[GardenWindow] = None
         self.sill: Any = None  # the windowsill's web view, once there was a review
         self.settings_dialog: Any = None  # while it is open
+        self.shop: Optional[ShopWindow] = None
         self._settings_ui: Any = None  # its module
         self._sends: dict = {}  # how often each page was sent each thing
         self._told: dict = {}  # whether each page was last told to be awake
@@ -160,8 +162,8 @@ class GardenUI:
         self._watch = WindowWatch(self.mw, self.on_awake_change)
         self.mw.installEventFilter(self._watch)
         self._add_menu_item("Garden", self.open_window)
+        self._add_menu_item("Flower shop\u2026", self.open_shop)
         self._add_menu_item("Garden settings\u2026", self._settings_from_menu)
-        self._add_menu_item("Reset progress\u2026", self.ask_new_garden)
 
         # JUDGMENT: our own check. Anki has no day hook before 26.x, and there
         # it stays silent when the day changes during a review.
@@ -210,6 +212,8 @@ class GardenUI:
         # closing (an unsaved note), the next draw makes a new session.
         self.session = None
         self._remove_sill()
+        if self.shop is not None:
+            self.shop.reject()
         if self.settings_dialog is not None:
             self.settings_dialog.reject()
 
@@ -594,7 +598,7 @@ class GardenUI:
 
     @guarded
     def ask_new_garden(self, dialog: Any = None) -> None:
-        """From the Tools menu, or from the settings ``dialog``."""
+        """From the settings ``dialog``."""
         self._ask(NEW_GARDEN, "Reset progress", self._start_new_garden, dialog)
 
     @guarded
@@ -641,6 +645,40 @@ class GardenUI:
         if dialog is not None and dialog is self.settings_dialog:
             dialog.load_dates(self._garden_settings(session))
 
+    # -- the flower shop ----------------------------------------------------
+
+    @guarded
+    def open_shop(self, dialog: Any = None) -> None:
+        """From the Tools menu, or in front of the settings ``dialog``."""
+        if self.current() is None:
+            return
+        if self.shop is not None:
+            self.shop.activateWindow()
+            return
+        try:
+            self.shop = ShopWindow(self, dialog or self.mw)
+        except Exception:
+            tooltip(NO_SHOP, parent=self.mw)
+            raise
+
+    @guarded
+    def on_shop_message(self, message: Any) -> None:
+        """Something was planted or taken out. It shows at once."""
+        plants = shell.parse_plants(message)
+        if plants is None or plants == self.settings.plants:
+            return
+        manager = self.mw.addonManager
+        config = manager.getConfig(__name__)
+        try:
+            manager.writeConfig(
+                __name__, shell.new_config(config, self.settings._replace(plants=plants))
+            )
+        except Exception:
+            tooltip(SETTINGS_FAILED, parent=self.shop or self.mw)
+            raise
+        self._read_settings()
+        self.show_known()
+
     # -- settings -----------------------------------------------------------
 
     def _garden_settings(self, session: Session) -> shell.Settings:
@@ -669,6 +707,7 @@ class GardenUI:
                 self.package,
                 self.log,
                 session.service.grown,
+                self.open_shop,
             )
             self.mw.garbage_collect_on_dialog_finish(dialog)
             qconnect(dialog.finished, self._settings_closed)
@@ -697,7 +736,8 @@ class GardenUI:
         config, new = manager.getConfig(__name__), dialog.settings()
         # The dates belong to this garden. In Anki's settings, which all the
         # profiles share, they would move the garden of every other one too.
-        shared = new._replace(start=old.start, end=old.end)
+        # The flowers are as the shop left them, which may have been open meanwhile.
+        shared = new._replace(start=old.start, end=old.end, plants=old.plants)
         try:
             manager.writeConfig(__name__, shell.new_config(config, shared))
             self._read_settings()
@@ -830,6 +870,52 @@ class GardenWindow(QDialog):
         except Exception as exc:
             self.ui.log("closing the garden window", exc)
         super().reject()
+
+
+class ShopWindow(QDialog):
+    """Where the plants are chosen. The page does the work; ``ui`` hears of each
+    change and saves it, so there is nothing to confirm."""
+
+    def __init__(self, ui: GardenUI, parent: Any) -> None:
+        super().__init__(parent)
+        self.ui = ui
+        ui.mw.garbage_collect_on_dialog_finish(self)
+        disable_help_button(self)
+        self.setWindowTitle("Flower shop")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self.web = AnkiWebView(self)
+        layout.addWidget(self.web)
+        self.web.set_bridge_command(ui.on_shop_message, self)
+        screen = ui.mw.screen()
+        if screen is not None:
+            room = screen.availableGeometry()
+            self.resize(min(shell.SHOP_W, int(room.width() * 0.95)),
+                        min(shell.SHOP_H, int(room.height() * 0.9)))
+        try:
+            state = ui._known_state()
+            if state is None:
+                raise RuntimeError("no profile is open")
+            self.web.stdHtml(
+                shell.shop_html(ui.package), js=[],
+                head=shell.shop_head(ui.settings, state["season"]), context=self,
+            )
+        except Exception:
+            self.web.cleanup()
+            self.deleteLater()
+            raise
+        self.show()
+        self.web.setFocus()
+
+    def done(self, result: int) -> None:
+        """Every way of closing ends here."""
+        if self.ui.shop is self:
+            self.ui.shop = None
+            try:
+                self.web.cleanup()
+            except Exception as exc:
+                self.ui.log("closing the flower shop", exc)
+        super().done(result)
 
 
 def tell_of_two_copies(running: str, other: str) -> None:

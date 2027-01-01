@@ -26,8 +26,9 @@ from .term import (
 )
 
 # Load order matters: garden.js runs the page and needs all the others.
-SCRIPTS = ("px.js", "gh-art.js", "gh-life.js", "gh-strip.js", "garden.js")
-SILL_SCRIPTS = SCRIPTS[:-1] + ("gh-sill.js",) + SCRIPTS[-1:]
+SCRIPTS = ("px.js", "gh-art.js", "gh-life.js", "gh-strip.js", "gh-plants.js", "garden.js")
+SILL_SCRIPTS = SCRIPTS[:-2] + ("gh-sill.js",) + SCRIPTS[-2:]
+SHOP_SCRIPTS = SCRIPTS[:-1] + ("shop.js",)
 WEB_EXPORTS = r"web/[a-z-]+\.js"  # what Anki's web server may hand out
 
 STRIP_W, STRIP_H = 264, 88  # art pixels, shown at 2 CSS pixels each
@@ -61,6 +62,13 @@ SEASON_CHOICES = (
     ("spring", "Spring"), ("summer", "Summer"), ("autumn", "Autumn"), ("winter", "Winter"),
 )
 # Early morning, for the picture in the settings.
+# What the flower shop has: GH.PLANTS in gh-plants.js.
+PLANTS = (
+    "peony", "poppy", "daisy", "lavender", "viola", "white-peony", "pink-poppy",
+    "black-eyed-susan", "pink-lavender", "fuchsia", "white-fuchsia", "morning-glory",
+    "pink-glory", "lemon", "orange",
+)
+SHOP_W, SHOP_H = 1120, 680
 PREVIEW_HOURS = {"spring": 6, "summer": 5, "autumn": 6, "winter": 8}
 MAX_MESSAGE = 300  # a real message is under 100 characters
 
@@ -81,6 +89,7 @@ class Settings(NamedTuple):
     season: str = "auto"
     earn: bool = True
     bloom: bool = False
+    plants: Tuple[str, ...] = ()  # from the flower shop; none: the usual ones
 
 
 def read_settings(config: Any) -> Tuple[Settings, List[str]]:
@@ -101,6 +110,9 @@ def read_settings(config: Any) -> Tuple[Settings, List[str]]:
             usable = value is not None
         elif key == "season":
             usable = value in [name for name, _label in SEASON_CHOICES]
+        elif key == "plants":
+            value = usable_plants(value)
+            usable = value is not None
         else:
             usable = isinstance(value, bool)
         if usable:
@@ -108,6 +120,15 @@ def read_settings(config: Any) -> Tuple[Settings, List[str]]:
         else:
             bad.append(key)
     return Settings(**good), bad
+
+
+def usable_plants(value: Any) -> Optional[Tuple[str, ...]]:
+    """A list of plants the shop has, each once, or None."""
+    if not isinstance(value, (list, tuple)) or len(value) > len(PLANTS):
+        return None
+    if not all(isinstance(name, str) and name in PLANTS for name in value):
+        return None
+    return tuple(dict.fromkeys(value))
 
 
 # The lengths that the settings dialog offers at one click.
@@ -181,25 +202,23 @@ class TermForm:
         return self.term.week(self.today) if self.grown is None else self.grown
 
     def status(self) -> str:
-        """The line under the dates."""
-        term, wait = self.term, (self.start - self.today).days
+        """How far the garden is, in words."""
+        wait = (self.start - self.today).days
         if wait > 0:
             return "Starts tomorrow" if wait == 1 else f"Starts in {wait} days"
-        over = (self.today - term.end).days
-        if over > 0:
-            when = f"The season ended {'yesterday' if over == 1 else f'{over} days ago'}"
-        else:
-            when = f"Day {1 - wait} of {term.days}"
-        # Down, not to the nearest: "16 of 16" is a full glasshouse.
-        week = math.floor(self.week * 10 + 1e-6) / 10
-        return f"{when} \u00b7 step {week:g} of {GARDEN_WEEKS}"
+        if self.week >= GARDEN_WEEKS:
+            return "Your garden is in full bloom"
+        if self.week < 0:
+            return "Bare for now. Study to earn your first plants"
+        # Down, not to the nearest: the last step is a full glasshouse.
+        return f"{math.floor(self.week + 1e-6)} of {GARDEN_WEEKS} steps grown"
 
     def pace(self) -> str:
-        """How long one of the sixteen steps takes."""
-        if self.grown is not None:
-            return "Full by then if you study six days a week"
-        days = max(1, round((self.end - self.start).days / GARDEN_WEEKS))
-        return f"{GARDEN_WEEKS} steps, {'one a day' if days == 1 else f'one every {days} days'}"
+        """When the garden is full."""
+        full = f"{self.end.day} {self.end:%b %Y}"
+        if self.grown is None:
+            return f"Full on {full}, by the calendar"
+        return f"Full by {full} if you study six days a week"
 
 
 def changed_dates(
@@ -218,7 +237,8 @@ def new_config(old: Any, settings: Settings) -> dict:
     """The add-on's config with these settings in it. Anything else that is in
     there stays."""
     dates = {k: v and v.isoformat() for k, v in (("start", settings.start), ("end", settings.end))}
-    return {**(old if isinstance(old, dict) else {}), **settings._asdict(), **dates}
+    return {**(old if isinstance(old, dict) else {}), **settings._asdict(), **dates,
+            "plants": list(settings.plants)}
 
 
 # ---------------------------------------------------------------------------
@@ -353,6 +373,53 @@ def sill_head(state: dict, awake: bool = True) -> str:
     return "<style>html,body{margin:0;overflow:hidden}</style>" + state_head(state, awake)
 
 
+def shop_html(package: str) -> str:
+    return '<div id="shop"></div>' + _scripts(package, SHOP_SCRIPTS)
+
+
+SHOP_CSS = """
+:root{--back:#edf2ee;--card:#fff;--ink:#1f2a26;--muted:#5d6f69;--line:#d3dedb;--accent:#5b2c62;--leaf:#3f7d4c;--glass:#cfe6db}
+.night-mode,.nightMode{--back:#141c19;--card:#1f2a26;--ink:#f2f5f3;--muted:#a3b3ad;--line:#35443e;--accent:#b9a7ee;--leaf:#7cc07f;--glass:#2c4f4f}
+html,body{margin:0;background:var(--back);color:var(--ink)}
+body{font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+#shop{display:flex;flex-wrap:wrap;gap:20px;padding:44px 20px 20px;justify-content:center;align-items:flex-start;position:relative}
+#shop::before{content:"";position:absolute;left:0;right:0;top:0;height:24px;
+background:repeating-linear-gradient(90deg,#d66299 0 24px,#fffaf0 24px 48px);border-bottom:4px solid #a23c7a}
+canvas{image-rendering:pixelated;display:block}
+.side{width:640px;max-width:100%;position:sticky;top:20px}
+.view{width:100%;height:auto;border-radius:4px}
+.hint,.said{margin:12px 0 0;color:var(--muted)}.said{min-height:1.4em;color:var(--ink);font-weight:600}
+.stall{flex:1 1 410px;max-width:440px}
+h2{font-size:15px;margin:0 0 8px;color:var(--accent)}h2 small{font-weight:400;color:var(--muted);margin-left:8px;font-size:13px}
+.shelf{margin-bottom:18px}.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;
+padding-bottom:8px;border-bottom:6px solid #a87b5a}
+button{font:inherit;color:inherit;cursor:pointer;background:var(--card);border:2px solid var(--line);border-radius:4px;box-shadow:none;margin:0}
+button:hover{border-color:var(--muted)}button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:3px 2px;height:auto;min-width:0}
+.tile canvas{background:var(--glass);border-radius:3px}
+.tile b{font-size:12px;line-height:1.25;min-height:2.5em;display:flex;align-items:center;text-align:center}
+.tile .state{font-size:12px;color:var(--muted)}
+.tile[aria-pressed=true]{border-color:var(--leaf)}.tile[aria-pressed=true] .state{color:var(--leaf);font-weight:600}
+.usual{padding:7px 14px;margin-top:10px}.usual:disabled{opacity:.5;cursor:default}
+"""
+
+
+def shop_head(settings: Settings, season: str) -> str:
+    what = {"plants": list(settings.plants), "hour": settings.hour, "season": season}
+    return f"<style>{SHOP_CSS}</style><script>window.SHOP={to_js(what)};</script>"
+
+
+def parse_plants(text: Any) -> Optional[Tuple[str, ...]]:
+    """What the shop's page said was chosen, or None if it makes no sense."""
+    start = "garden:plants:"
+    if not isinstance(text, str) or len(text) > 2 * MAX_MESSAGE or not text.startswith(start):
+        return None
+    try:
+        return usable_plants(json.loads(text[len(start):]))
+    except (ValueError, RecursionError):
+        return None
+
+
 def season_on(day: _date, choice: str = "auto") -> str:
     """The season to show: the one that was chosen, or the calendar's. Whole
     months, as the weather has it: winter is December to February."""
@@ -368,6 +435,8 @@ def dressed(state: dict, settings: Settings) -> dict:
         full = float(GARDEN_WEEKS)
         seen = {**(state.get("seen") or {"watered": 0.0}), "week": full}
         state = {**state, "week": full, "thirst": 0.0, "seen": seen}
+    if settings.plants:
+        state = {**state, "plants": list(settings.plants)}
     return {
         **state, "season": season_on(day, settings.season),
         "thirst": state.get("thirst", 0.0) if settings.wilt else 0.0,
