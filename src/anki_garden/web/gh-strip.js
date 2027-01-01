@@ -422,7 +422,8 @@
     }
     now.rain = wet;
     now.around = { light: now.light, season: st.season, rain: now.rain, still: now.still || !st.life, roof: !!(GH.decor && GH.decor[8]) }; // for gh-moments.js
-    now.party = GH.moments && st.life && ev && ev.wateredTo >= 1 && t >= EVENT && t < EVENT + GH.moments.DONE ? t - EVENT : -1; // the day is done: petals once the can is home
+    now.party = GH.moments && st.life && ev && ev.wateredTo >= 1 && t >= EVENT && t < EVENT + GH.moments.DONE ? t - EVENT : -1;
+    if (GH.moments && st.life && st.finish && !on && now.party < 0) { const u = f - st.finish.since; if (u >= 0 && u < GH.moments.DONE) now.party = u; } // or the deck that was studied // the day is done: petals once the can is home
     now.grew = function (q) { return now.on || now.wetAt(q) < 0 || now.bad(q) ? -1 : grewAt(q, f, st); };
     const left = GH.thirstLeft(st.thirst, now.watered), sick = GH.ailing(n, left);
     now.bad = function (q) { return q.st < 1 ? 0 : GH.healthOf(q.ord, n, left); };

@@ -1084,7 +1084,7 @@ class TestStudySession:
 
     def test_it_goes_with_the_cards_of_the_deck(self, desk):
         desk.review_cards(20, due_in=0)
-        assert self.now(desk) == (0.0, 0, 0, 0.0, 0, 20)
+        assert self.now(desk) == (0.0, 0, 0, 0.0, 0, 20, 0)
         desk.answer(5)
         assert self.now(desk)[1:4] == (5, 20, 0.25)
         desk.answer(15)

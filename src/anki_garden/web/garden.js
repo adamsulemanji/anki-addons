@@ -71,6 +71,7 @@
       thirst: num(s.thirst) ? clamp(s.thirst, 0, 10) : 0,
       season: typeof s.season === 'string' && window.GH && window.GH.SEASONS.indexOf(s.season) >= 0 ? s.season : null,
       event: ev && num(ev.from) && num(ev.to) ? { from: ev.from, to: ev.to, since: num(ev.since) ? ev.since : null } : null,
+      finish: s.finish && num(s.finish.since) ? { since: s.finish.since } : null, // the deck of this session is done: petals on the strip
       seen: seen && num(seen.watered) ? { watered: seen.watered, week: num(seen.week) ? seen.week : null } : null,
       spots: s.spots && typeof s.spots === 'object' ? s.spots : {}, // what grows where, from the flower shop; none: as composed
       pots: s.pots && typeof s.pots === 'object' ? s.pots : {},
@@ -390,6 +391,7 @@
     if (!it.event || !moving(it)) decide(it, f); // a beat already playing finishes first; due() then looks again
     // The last card is done: the windowsill marks it once, when the can is home again.
     if (it.kind === 'sill') { if (known && !newDay && !finished(was) && finished(s) && moving(it)) it.finish = { since: f + (it.event ? artOf(it).EVENT : 0) }; else if (!finished(s)) it.finish = null; }
+    if (it.kind === 'strip') it.finish = s.finish;
     const tip = _.tooltip(s);
     if (it.kind === 'strip' && it.canvas.title !== tip) it.canvas.title = tip;
   }
@@ -512,7 +514,7 @@
       shown: null,    // the watered level on screen; during a beat, the one it ends on
       event: null,    // the beat that is playing: { from, to, since }
       after: null,    // the beat that has just played: the art counts its visitors from there, so none pops up half-way
-      finish: null,   // the day, or the deck of this session, was done while somebody watched: { since }. Only the windowsill shows it
+      finish: null,   // the day, or the deck of this session, was done while somebody watched: { since }. The strip is told by Python
       grew: null,     // the garden has got further while somebody watched: { from: the week before, since }
       played: null, over: false, hover: null, left: null,
       // the garden window's own

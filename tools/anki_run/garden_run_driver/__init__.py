@@ -745,6 +745,41 @@ def bloom():
     quiet()
 
 
+def medical():
+    """The decks that play opens: suspended and buried cards, piles from the days before, and decks that stay unfinished."""
+    yield from settled()
+    col = mw.col
+    count = lambda query: len(col.find_cards(query))
+    check("cards that are not in play, and some that are late",
+          min(map(count, ("is:suspended", "is:buried", "is:learn", "tag:leech", "flag:1", "prop:due<0", "deck:filtered"))) > 0)
+    names = [d.name for d in col.decks.all_names_and_ids()]
+    check("Step decks, the blocks, and one for the exam", {"AnKing Step Deck::Step 1", "AnKing Step Deck::Step 2 CK",
+          "In-House Lectures::Block 4 Cardio-Pulm", "In-House Lectures::Block 5 Renal", "Renal exam Friday"} <= set(names), names)
+    shot(mw, "decks")
+    look = lambda: (mw.web, "JSON.stringify([Garden.items[0].state.week, Garden.items[0].finish && Garden.items[0].finish.since])")
+
+    def after(deck: str, n: int):
+        col.decks.select(col.decks.id(deck))
+        done = answer_cards(n)
+        seen = len(REFRESHES)
+        mw.deckBrowser.refresh()
+        yield from refreshed(seen)
+        yield 3000
+        shot(mw, deck.split("::")[-1].lower().replace(" ", "-"))
+        it = (yield from debug())["items"][0]
+        return done, it["light"] == 2, (yield look())
+
+    last = None
+    for deck in ("UWorld Missed", "Renal exam Friday", "In-House Lectures::Block 5 Renal"):
+        done, gold, at = yield from after(deck, 80)
+        check(f"{deck}: full bloom and petals when it is done, and gold only for the whole day", done < 80 and not gold and at[0] == 16 and at[1] and at[1] != last, [done, gold, at])
+        last = at[1]
+    done, gold, at = yield from after("AnKing Step Deck", 30)
+    check("the big deck is not done after 30 cards", done == 30 and not gold and 0 < at[0] < 16 and not at[1], [done, gold, at])
+    yield from page_checks()
+    quiet()
+
+
 def session():
     """A garden for each study session: seedlings, flowers while cards are answered, and seedlings again."""
     from importlib import import_module
@@ -1931,7 +1966,7 @@ def read_only():
 SCENARIOS = {
     "read-only": read_only,
     "two-copies": two_copies, "doze": doze,
-    "play-gold": play_gold, "ankiweb": ankiweb, "scale-125": scaled, "scale-150": scaled,
+    "play-gold": play_gold, "medical": medical, "ankiweb": ankiweb, "scale-125": scaled, "scale-150": scaled,
     "scale-175": scaled,
     "scale-ui": scaled,
     "background": background,

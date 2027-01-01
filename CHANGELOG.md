@@ -4,7 +4,7 @@ What a user would notice, newest first. Versions match `human_version` in the ad
 
 ## 1.3.0 (2027-01-01)
 
-- When you finish for the day, a light runs over the glass, petals come down and butterflies cross the garden. The line of pots
+- When you finish the deck you are studying, or everything for the day, a light runs over the glass, petals come down and butterflies cross the garden. The line of pots
   under your cards gets petals and two more butterflies too.
 - After dark there are fireflies, and a moth at the lantern. In winter they stay away.
 - Now and then, something rare: a rainbow, geese, a hummingbird or a cat on the roof by day; an owl, a hedgehog or a

@@ -123,6 +123,7 @@ class GardenUI:
         self._awake_due = False
         self._answers_due = False
         self._fit_due = False
+        self._deck_done: tuple = ((), 0)  # the deck that was finished last, and the tick its petals begin
         self._rest_due = False  # somebody looks whether the study session is over
         self._unlogged: list = []  # errors from before a profile was open
         self._not_saved: set = set()  # the folders this was said about
@@ -229,6 +230,11 @@ class GardenUI:
         give it a second moment right after its first, so until they are counted
         it keeps the level from before."""
         session, owed = self.session, state["event"]
+        key = shell.deck_done(state)
+        if key:  # petals, once for each deck that is finished in a study session
+            if key != self._deck_done[0]:
+                self._deck_done = (key, shell.tick_now() + shell.PETALS_AFTER)
+            state = {**state, "finish": {"since": self._deck_done[1]}}
         if session is None or session.counted == session.answers:
             return state
         if not owed or owed["since"] is not None:

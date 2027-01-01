@@ -717,6 +717,23 @@ def in_session(state: dict) -> dict:
     }
 
 
+PETALS_AFTER = 12  # ticks; first the flowers open
+
+
+def tick_now() -> int:
+    """The tick of the pages (garden.js): twelfths of a second since midnight UTC."""
+    return int(time.time() * 12) % (86400 * 12)
+
+
+def deck_done(state: dict) -> tuple:
+    """Which deck this study session has finished, or nothing. The gold light waits for
+    the whole day, but hardly anybody finishes every deck every day."""
+    session = state.get("session")
+    if not session or not session.get("cards") or session.get("progress", 0) < 1:
+        return ()
+    return (session.get("seed"), session.get("deck"))
+
+
 def lights(season: str) -> Tuple[Tuple[float, float, str], ...]:
     """When each light begins and ends."""
     sun = SUN[season]

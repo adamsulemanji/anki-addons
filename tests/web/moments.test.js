@@ -41,6 +41,9 @@ test('the day is done: petals, butterflies and a light on the glass, once, after
   const ev = { hour: 12, season: 'spring', watered: 1, event: { from: 0.5, to: 1, since: 5000 } }, diff = (f) => { const a = draw(f, ev), b = draw(f, { ...ev, life: false }); return a.reduce((n, v, i) => n + (v !== b[i]), 0); };
   expect(diff(5048 + 24)).toBeGreaterThan(150);
   expect(GH.strip.passing(5048 + 24, { week: 9, life: true, ...ev })).toBe(true);
+  const deck = { hour: 12, season: 'spring', watered: 0.99, finish: { since: 5048 } }; // one deck is done, not the day: petals, and no gold
+  draw.plain = draw(5072, { ...deck, life: false });
+  expect(draw(5072, deck).reduce((n, v, i, d) => n + (v !== draw.plain[i]), 0)).toBeGreaterThan(150);
   const half = { ...ev, watered: 0.6, event: { from: 0.5, to: 0.6, since: 5000 } }; // pots earned, but not the last
   for (const o of [half, { ...ev, still: true }]) expect(same(draw(5072, o), draw(5072, { ...o, life: false }))).toBe(true);
 });

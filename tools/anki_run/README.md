@@ -91,7 +91,9 @@ printed with each scenario.
 
 ## Other installs and other screens
 
-`play-gold` plays what `play` offers, from the first card to gold light.
+`play-gold` plays a whole day, from the first card to gold light. `medical` has the decks that
+`play` opens (`med.py`): those of a second-year medical student, with suspended, buried and late
+cards, and decks that stay unfinished.
 `ankiweb` installs the file into a folder named by a number, as AnkiWeb does.
 `two-copies` has both, and only one may run. `doze` waits until the garden stands
 still because nobody touches it; everywhere else the driver turns that off.

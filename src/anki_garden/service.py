@@ -485,6 +485,7 @@ class GardenService:
             "session": {
                 "done": studying.done, "cards": studying.cards, "progress": studying.progress,
                 "seed": seed, "left": garden.session_left if same_day else 0,
+                "deck": studying.deck,
             } if self._by_session else None,
             "watered": watered,
             "rain": rain,
