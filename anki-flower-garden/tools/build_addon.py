@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "src" / "anki_garden"
 DEFAULT_OUT = ROOT / "dist" / "anki-flower-garden.ankiaddon"
 
-WEB = ("px.js", "gh-art.js", "gh-life.js", "gh-strip.js", "gh-sill.js", "gh-plants.js",
+WEB = ("px.js", "gh-art.js", "gh-life.js", "gh-items.js", "gh-strip.js", "gh-sill.js", "gh-plants.js",
        "shop.js", "garden.js", "next.js")
 DATA = ("config.json", "config.md", "manifest.json")
 

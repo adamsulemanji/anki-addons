@@ -117,12 +117,13 @@ class SettingsDialog(QDialog):
     """In place of settings.py, which is only widgets: what ui.py uses of it."""
 
     def __init__(self, parent, settings, dates, saved, new_garden, bring_back,
-                 can_bring_back, package, log, grown=None):
+                 can_bring_back, package, log, grown=None, revive=None):
         super().__init__()
+        self.revive, self.show_garden = lambda: revive(self), lambda: setattr(self, "drawn", True)
         self.dates, self.ok = dates, lambda: saved(self)
         self.new_garden = lambda: new_garden(self)
         self.bring_back, self.can_bring_back = lambda: bring_back(self), can_bring_back
-        self.flowers = {"spots": settings.spots, "pots": settings.pots}
+        self.flowers = {key: getattr(settings, key) for key in shell.PLACED}
         self.page = 0
         self.animate, self.finished, self.accepted = settings.animate, Hook(), 0
         self.load_dates(settings)
@@ -823,6 +824,12 @@ class TestSettingsDialog:
         assert desk.ui.settings_dialog is None and desk.log == ""
         assert self.open(desk) is not dialog
 
+    def test_all_plants_are_revived_at_one_click(self, desk):
+        dialog = self.open(desk)
+        dialog.revive()
+        assert self.garden(desk)["revived"] and dialog.drawn and desk.log == ""
+        assert not desk.asked  # nothing is lost by it, so nobody has to say yes
+
     def test_the_menu_still_has_the_garden_first(self, desk):
         assert [a.label for a in desk.actions] == [
             "Garden settings\u2026",
@@ -835,7 +842,7 @@ class TestSettingsDialog:
         dialog.ok()
         assert dialog.accepted == 1 and not desk.asked
         assert desk.config == {
-            "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {},
+            "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {}, "decor": {}, "surprise": True,
             "grow": "session", "hour": None,
             "start": None, "end": None, "other": 1,
         }
@@ -1138,13 +1145,15 @@ def test_a_broken_op_start_does_not_raise_or_block(desk):
 
 def test_ok_saves_what_was_planted_and_shows_it_at_once(desk):
     desk.config["other"] = 1
+    desk.config["surprise"] = False
+    desk.ui._read_settings()
     assert desk.config_button() is None
     dialog = desk.ui.settings_dialog
-    dialog.flowers = {"spots": ((3, "none"), (8, "viola")), "pots": ((8, "teal"),)}
+    dialog.flowers = {"spots": ((3, "none"), (8, "viola")), "pots": ((8, "teal"),), "decor": ((1, "lantern"),)}
     dialog.ok()
     assert dialog.accepted == 1 and desk.config["other"] == 1
     assert desk.config["spots"] == {"3": "none", "8": "viola"}
-    assert desk.config["pots"] == {"8": "teal"}
+    assert desk.config["pots"] == {"8": "teal"} and desk.config["decor"] == {"1": "lantern"}
     assert '"spots": {"3": "none", "8": "viola"}' in desk.mw.web.sent[-1]
 
 

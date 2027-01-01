@@ -14,6 +14,8 @@ What a user would notice, newest first. Versions match `human_version` in the ad
   weeks is kept.
 - Small movements: the pots under the cards sway now and then and sparkle when they grow, the plants in the glasshouse
   sway twice as often, and a petal falls now and then. "Animate the garden" switches them off.
+- Six decorations for the yard, four trees to stand behind the glasshouse, and four special pots, one of them
+  a teacup. Trees and decorations grow in stages with the garden.
 - "Arrange flowers", the second page of Garden settings, to arrange the glasshouse. Choose a plant and click
   the places for it, as many as you like, or leave places empty. Pots come in four colours. There are
   21 plants, 11 of them in new colours, and everything is free. "Surprise me" mixes a garden, and the
@@ -24,6 +26,8 @@ What a user would notice, newest first. Versions match `human_version` in the ad
 - Plants wilt when you miss days that had reviews, and wither if you stay away. Studying brings them
   back, from the first cards on. Once all have withered, each further missed day takes the newest
   away, and you can earn them again. A switch in the settings turns it off.
+- Every study session has a garden of its own. A switch keeps the one you arranged instead.
+- "Revive all plants" in the settings: all are well again, and those that were lost come back.
 - "Always in full bloom" in the settings shows every flower all the time. Your own progress goes on
   underneath, and comes back when you switch it off.
 - The garden starts bare, and studying earns the plants. The end date sets the pace: full by then if

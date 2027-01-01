@@ -159,6 +159,7 @@ def so_far(
     left_some: bool = False,
     step: float = 0.0,
     wilts: bool = True,
+    revived: Optional[_date] = None,
 ) -> Tuple[float, float]:
     """How thirsty the garden is as ``today`` begins, and what it has earned.
 
@@ -169,6 +170,9 @@ def so_far(
 
     ``step``: the garden weeks that a full day of study earns. A garden that has
     withered altogether loses some again with each further day that is missed.
+
+    ``revived``: the day somebody had all plants revived. What was missed before it
+    is forgiven: nothing is thirsty that morning, and nothing was lost.
     """
     known = [d for d in lines if epoch <= d < today]
     if not known:  # nothing is known from before the first line
@@ -184,13 +188,18 @@ def so_far(
         else:
             missed[day] = later[2] >= (seen - day).days
     thirst = grown = 0.0
+    if revived is not None and revived > today:
+        revived = None  # from a clock that was ahead
     for day in days:
+        forgiven = revived is not None and day < revived
+        if day == revived:
+            thirst = 0.0
         due, care, _waited = lines.get(day, (float(missed.get(day, False)), 0.0, 0))
-        if wilts and thirst >= THIRST_MOST and due > 0 and care < OVERCAST_BELOW:
+        if wilts and not forgiven and thirst >= THIRST_MOST and due > 0 and care < OVERCAST_BELOW:
             grown -= LOST_A_DAY
         grown = min(float(GARDEN_WEEKS), max(0.0, grown) + step * care)
         thirst = next_thirst(thirst, care, due > 0)
-    return thirst, grown
+    return (0.0 if revived == today else thirst), grown
 
 
 def thirst_before(

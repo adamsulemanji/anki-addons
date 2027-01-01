@@ -107,6 +107,11 @@ Click the glasshouse, or open Tools → Garden settings… → Arrange flowers, 
 should grow, as often as you like, or take plants out and leave places empty. Pots come in four colours. The shelf below
 your cards has the same pots. Everything is free; studying is what makes it grow.
 
+Around the house there is room for decorations (a garden gnome, a bird bath, a lantern, a beehive, a bench and a little pond)
+and for two trees behind it: apple, cherry, red maple or pine. They grow with your garden. A tree starts as a sapling that
+just peeks over the roof, and flowers come up around the gnome. Besides the four pot colours there are striped, dotted and
+gilded pots, and a teacup. Everything is there from the start.
+
 <p align="center">
   <img src="docs/media/shop.png" width="640" alt="Arranging the flowers: the garden in full bloom, and beside it shelves of plants to choose from">
 </p>
@@ -117,9 +122,10 @@ In Tools → Garden settings…, "How it grows" has three choices:
 
 - **Each session.** Every session starts with seedlings. Each card you finish makes them grow, and they are in full bloom
   when the deck's cards for today are done: a small deck blooms fast, a big one slowly. After a break of ten minutes it starts
-  again. This is how a new garden begins.
+  again, with a new garden: other flowers, pots, trees and decorations. Or switch that off to grow the ones you arranged. This is how a new garden begins.
 - **Over the weeks.** One garden that fills up over about sixteen weeks of study, six months, a year, or by a date you pick,
-  such as an exam. Plants wilt when you miss days, which you can switch off.
+  such as an exam. Plants wilt when you miss days, which you can switch off. "Revive all plants" in
+  the settings brings them all back at one click.
 - **Always in bloom.** Every flower, all the time.
 
 Your garden over the weeks is kept and goes on growing whichever you choose, so you can switch at any time.

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import random
 import math
 import os
 import signal
@@ -27,7 +28,7 @@ from .term import (
 )
 
 # Load order matters: garden.js runs the page and needs all the others.
-SCRIPTS = ("px.js", "gh-art.js", "gh-life.js", "gh-strip.js", "gh-plants.js", "garden.js")
+SCRIPTS = ("px.js", "gh-art.js", "gh-life.js", "gh-items.js", "gh-strip.js", "gh-plants.js", "garden.js")
 SILL_SCRIPTS = SCRIPTS[:-2] + ("gh-sill.js",) + SCRIPTS[-2:]
 STRIP_SCRIPTS = SCRIPTS + ("next.js",)
 SHOP_SCRIPTS = SCRIPTS[:-1] + ("shop.js",)
@@ -68,8 +69,24 @@ PLANTS = (
     "fuchsia", "white-fuchsia", "morning-glory", "pink-glory", "climbing-glory",
     "pink-climbing-glory", "viola-box", "pink-viola-box",
 )
-GLAZES = ("clay", "teal", "lilac", "cream")
+# Decorations, trees and special pots, and the places for them: GH.ITEMS and GH.YARD in gh-items.js.
+ITEMS = (
+    ("gnome", "yard"), ("striped", "pot"), ("apple", "tree"), ("birdbath", "yard"),
+    ("dotted", "pot"), ("cherry", "tree"), ("lantern", "yard"), ("beehive", "yard"),
+    ("teacup", "pot"), ("maple", "tree"), ("bench", "yard"), ("pond", "yard"),
+    ("pine", "tree"), ("gilded", "pot"),
+)
+YARD = ("yard", "yard", "yard", "tree", "tree")
+GLAZES = ("clay", "teal", "lilac", "cream", *(name for name, kind in ITEMS if kind == "pot"))
+DECOR = tuple(name for name, kind in ITEMS if kind != "pot")
 GROW_STYLES = ("weeks", "session")
+# What can grow in each place, as GH.PLACES has it.
+KINDS = ("pot",) * 4 + ("hang", "box") + ("pot",) * 3 + ("hang",) + ("pot",) * 5 + ("climb",)
+OF_KIND = {
+    "hang": ("fuchsia", "white-fuchsia", "morning-glory", "pink-glory"),
+    "climb": ("climbing-glory", "pink-climbing-glory"), "box": ("viola-box", "pink-viola-box"),
+}
+OF_KIND["pot"] = tuple(p for p in PLANTS if not any(p in some for some in OF_KIND.values()))
 EMPTY = "none"  # a place where nothing grows
 PLACES = 16
 # Early morning, for the picture in the settings.
@@ -99,6 +116,8 @@ class Settings(NamedTuple):
     spots: Tuple[Tuple[int, str], ...] = ()
     pots: Tuple[Tuple[int, str], ...] = ()
     grow: str = "session"  # seedlings that grow while you study, then start again; or "weeks"
+    surprise: bool = True  # another garden for each study session, and not the one below
+    decor: Tuple[Tuple[int, str], ...] = ()  # (place in the yard, decoration or tree)
 
 
 def read_settings(config: Any) -> Tuple[Settings, List[str]]:
@@ -121,8 +140,8 @@ def read_settings(config: Any) -> Tuple[Settings, List[str]]:
             usable = value in GROW_STYLES
         elif key == "season":
             usable = value in [name for name, _label in SEASON_CHOICES]
-        elif key in ("spots", "pots"):
-            value = usable_places(value, GLAZES if key == "pots" else (*PLANTS, EMPTY))
+        elif key in PLACED:
+            value = usable_places(value, *PLACED[key])
             usable = value is not None
         else:
             usable = isinstance(value, bool)
@@ -133,11 +152,17 @@ def read_settings(config: Any) -> Tuple[Settings, List[str]]:
     return Settings(**good), bad
 
 
-def usable_places(value: Any, names: Tuple[str, ...]) -> Optional[Tuple[Tuple[int, str], ...]]:
+# What can be put where: the names, and how many places there are.
+PLACED = {"spots": ((*PLANTS, EMPTY), PLACES), "pots": (GLAZES, PLACES), "decor": (DECOR, len(YARD))}
+
+
+def usable_places(
+    value: Any, names: Tuple[str, ...], places: int = PLACES
+) -> Optional[Tuple[Tuple[int, str], ...]]:
     """{"12": "poppy"} as pairs in order, or None if not all of it is known."""
-    if not isinstance(value, dict) or len(value) > PLACES:
+    if not isinstance(value, dict) or len(value) > places:
         return None
-    numbers = {str(n): n for n in range(PLACES)}
+    numbers = {str(n): n for n in range(places)}
     if not all(k in numbers and isinstance(v, str) and v in names for k, v in value.items()):
         return None
     return tuple(sorted((numbers[k], v) for k, v in value.items()))
@@ -145,10 +170,7 @@ def usable_places(value: Any, names: Tuple[str, ...]) -> Optional[Tuple[Tuple[in
 
 def flowers(settings: Settings) -> dict:
     """What grows where, as the config and the pages have it."""
-    return {
-        "spots": {str(n): v for n, v in settings.spots},
-        "pots": {str(n): v for n, v in settings.pots},
-    }
+    return {key: {str(n): v for n, v in getattr(settings, key)} for key in PLACED}
 
 
 # The lengths that the settings dialog offers at one click.
@@ -251,6 +273,29 @@ def changed_dates(
         new.start if new.start != old.start else start,
         new.end if new.end != old.end else end,
     )
+
+
+def surprise(seed: int) -> dict:
+    """A garden for one study session, as ``flowers`` has it: the same for the same
+    seed. A few kinds of plants and pots that come back look planted, and one of
+    everything looks like a jumble."""
+    pick = random.Random(seed)
+    some = pick.sample(OF_KIND["pot"], 6)
+    glazes = pick.sample(GLAZES, 3)
+    pots = [n for n, kind in enumerate(KINDS) if kind == "pot"]
+    order = [some[i % len(some)] for i in range(len(pots))]
+    pick.shuffle(order)
+    spots = {n: pick.choice(OF_KIND[kind]) for n, kind in enumerate(KINDS) if kind != "pot"}
+    spots.update(zip(pots, order))
+    decor = {}
+    for kind in ("yard", "tree"):
+        places = [n for n, k in enumerate(YARD) if k == kind]
+        decor.update(zip(places, pick.sample([name for name, k in ITEMS if k == kind], len(places))))
+    return {
+        "spots": {str(n): spots[n] for n in sorted(spots)},
+        "pots": {str(n): pick.choice(glazes) for n in pots},
+        "decor": {str(n): decor[n] for n in sorted(decor)},
+    }
 
 
 def new_config(old: Any, settings: Settings) -> dict:
@@ -421,8 +466,8 @@ padding-bottom:6px;border-bottom:5px solid #a87b5a}
 button{font:inherit;color:inherit;cursor:pointer;background:var(--card);border:2px solid var(--line);border-radius:4px;box-shadow:none;margin:0;min-width:0;height:auto}
 button:hover{border-color:var(--muted)}button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
 button:disabled{opacity:.45;cursor:default}button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}.tool{padding:5px 11px;min-height:36px}.label{margin-left:8px;color:var(--muted)}
-.glaze{padding:3px 5px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}.tool{padding:5px 11px;min-height:36px}.label{color:var(--muted)}
+.glaze{padding:3px;background:var(--glass)}
 .tile{display:flex;flex-direction:column;align-items:center;padding:3px 2px}.tile canvas{background:var(--glass);border-radius:3px}
 .tile b{font-size:12px;line-height:1.2;min-height:2.4em;display:flex;align-items:center;text-align:center}
 .tile .state{font-size:11px;color:var(--leaf);font-weight:600}.tile.dim{opacity:.35}
@@ -448,9 +493,8 @@ def parse_flowers(text: Any) -> Optional[dict]:
     if not isinstance(text, str) or len(text) > MAX_FLOWERS or not text.startswith(start):
         return None
     data = _json_object(text[len(start):])
-    spots = usable_places(data.get("spots"), (*PLANTS, EMPTY))
-    pots = usable_places(data.get("pots"), GLAZES)
-    return None if spots is None or pots is None else {"spots": spots, "pots": pots}
+    placed = {key: usable_places(data.get(key), *rules) for key, rules in PLACED.items()}
+    return None if None in placed.values() else placed
 
 
 def season_on(day: _date, choice: str = "auto") -> str:
@@ -472,7 +516,10 @@ def dressed(state: dict, settings: Settings) -> dict:
         state = in_session(state)
     if settings.bloom or settings.grow != "session":
         state = {k: v for k, v in state.items() if k != "session"}
-    state = {**state, **{k: v for k, v in flowers(settings).items() if v}}
+    placed = flowers(settings)
+    if settings.surprise and state.get("session"):
+        placed = surprise(state["session"].get("seed", 0))
+    state = {**state, **{k: v for k, v in placed.items() if v}}
     return {
         **state, "season": season_on(day, settings.season),
         "thirst": state.get("thirst", 0.0) if settings.wilt else 0.0,

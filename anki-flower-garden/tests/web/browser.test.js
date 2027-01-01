@@ -1426,7 +1426,7 @@ describe('the flower shop', () => {
     const last = async () => JSON.parse((await sent('flowers')).at(-1).slice('garden:flowers:'.length));
     await press('.tile', 'Pink poppy');
     expect(await spot(0)).toBe('Pink poppy planted, in the doorway.');
-    await spot(3); expect(await last()).toEqual({ spots: { 0: 'pink-poppy', 3: 'pink-poppy' }, pots: {} });
+    await spot(3); expect(await last()).toEqual({ spots: { 0: 'pink-poppy', 3: 'pink-poppy' }, pots: {}, decor: {} });
     expect(await page.evaluate(() => document.querySelectorAll('.spot')[4].disabled)).toBe(true); // no poppies in a basket
     expect(await spot(3)).toBe('Pink poppy taken out.'); // the second click
     expect((await last()).spots[3]).toBe('none');
@@ -1437,7 +1437,34 @@ describe('the flower shop', () => {
     await press('.tile', 'Pink climbing glory'); await spot(15); expect((await last()).spots[15]).toBe('pink-climbing-glory');
     await press('.tool', 'Undo'); expect((await last()).spots[15]).toBeUndefined();
     await press('.tool', 'Surprise me'); expect(Object.values((await last()).spots)).not.toContain('none');
-    await press('.tool', 'Reset'); expect(await last()).toEqual({ spots: {}, pots: {} });
+    await press('.tile', 'Garden gnome'); await spot(3); expect((await last()).decor).toEqual({}); await spot(17); expect((await last()).decor).toEqual({ 1: 'gnome' });
+    await spot(17); expect((await last()).decor).toEqual({}); await spot(16);
+    await press('.tile', 'Cherry tree'); await spot(19); expect((await last()).decor).toEqual({ 0: 'gnome', 3: 'cherry' });
+    await press('.glaze[title=teacup]'); await spot(1); expect((await last()).pots[1]).toBe('teacup');
+    await press('.tool', 'Reset'); expect(await last()).toEqual({ spots: {}, pots: {}, decor: {} });
+  });
+});
+
+describe('decorations, trees and special pots', () => {
+  const art = (week, decor, pots) => page.evaluate(([w, d, p]) => { GH.choose({}, p || {}, false, d); const g = new PX.Surface(GH.strip.w, GH.strip.h); GH.strip.draw(g, 700, { week: w, watered: 0.99, hour: 12, still: true }); let h = 0; for (const v of g.d) h = (Math.imul(h, 31) + v) | 0; GH.choose({}, {}); return h; }, [week, decor, pots]);
+  test('each grows with the garden, and none is the usual picture', async () => {
+    await visit({ state: S({ animate: false }) });
+    const list = await page.evaluate(() => GH.ITEMS); expect(list.length).toBe(14);
+    for (const it of list) {
+      if (it.kind === 'pot') { expect(await art(16, {}, { 0: it.id })).not.toBe(await art(16, {})); continue; }
+      const n = it.kind === 'tree' ? 3 : 0, seen = new Set();
+      const stages = await page.evaluate(([id, weeks]) => weeks.map((w) => GH.itemArt(id, w).map((q) => [q[0].w, q[0].h, q[1], q[2], [...q[0].data].reduce((a, v) => (Math.imul(a, 31) + v) | 0, 0)].join()).join(';')), [it.id, it.kind === 'tree' ? [0.6, 5, 9, 14] : [1, 6, 12]]);
+      stages.forEach((s) => seen.add(s)); expect([it.id, seen.size]).toEqual([it.id, it.kind === 'tree' ? 4 : 3]);
+      expect(await art(16, { [n]: it.id })).not.toBe(await art(16, {}));
+    }
+  });
+  test('a tree does not go in the yard, and nobody can name what there is not', async () => {
+    await visit({ state: S({ animate: false }) });
+    expect(await page.evaluate(() => GH.tidy({}, {}, { 0: 'cherry', 3: 'gnome', 1: 'dragon', 2: 'striped', 9: 'gnome', 4: 'pine' }).decor)).toEqual({ 4: 'pine' });
+  });
+  test('the page shows them, and a change of them is drawn', async () => {
+    await visit({ state: S({ animate: false }) }); const shot = () => page.evaluate(() => document.querySelector('canvas').toDataURL()), before = await shot();
+    await set(S({ animate: false, decor: { 2: 'birdbath', 4: 'apple' } })); expect(await shot()).not.toBe(before);
   });
 });
 
@@ -1451,7 +1478,7 @@ describe('the line under the glasshouse', () => {
   test('it is there when the script runs in the head, as Anki has it', async () => {
     await visit({ state: S({ animate: false }) });
     const html = await page.evaluate(async (s) => {
-      const names = ['px.js', 'gh-art.js', 'gh-life.js', 'gh-strip.js', 'gh-plants.js', 'garden.js', 'next.js'], f = document.createElement('iframe');
+      const names = ['px.js', 'gh-art.js', 'gh-life.js', 'gh-items.js', 'gh-strip.js', 'gh-plants.js', 'garden.js', 'next.js'], f = document.createElement('iframe');
       f.srcdoc = '<head><script>window.GARDEN_STATE=' + JSON.stringify(s) + '<' + '/script>' + names.map((n) => '<script src="/web/' + n + '"><' + '/script>').join('') + '</head><body><canvas data-garden="strip"></canvas><div id="garden-next"></div></body>';
       await new Promise((done) => { f.onload = done; document.body.append(f); }); return f.contentDocument.getElementById('garden-next').textContent;
     }, S({ week: -1, watered: 0, animate: false }));

@@ -59,6 +59,7 @@ BRING_BACK = (
     "Bring back the garden from before your last reset? "
     "The garden you have now is archived, not deleted."
 )
+REVIVED = "All your plants are well again."
 BRING_BACK_FAILED = "The garden could not be brought back."
 SETTINGS_FAILED = "The settings could not be saved."
 NO_SETTINGS = "The settings could not be opened. Try Tools > Add-ons > Config."
@@ -623,6 +624,19 @@ class GardenUI:
     def _bring_back(self, dialog: Any = None) -> None:
         self._change_garden("bring_back", BRING_BACK_FAILED, dialog)
 
+    @guarded
+    def _revive(self, dialog: Any = None) -> None:
+        """From the settings ``dialog``: every plant is well again, at once."""
+        session = self.current()
+        if session is None:
+            return
+        session.service.revive()
+        self.show_known()
+        self._request()
+        if dialog is not None and dialog is self.settings_dialog:
+            dialog.show_garden()
+        tooltip(REVIVED, parent=dialog or self.mw)
+
     def _change_garden(self, how: str, sorry: str, dialog: Any) -> None:
         session = self.current()
         if session is None:
@@ -670,6 +684,7 @@ class GardenUI:
                 self.package,
                 self.log,
                 session.service.grown,
+                self._revive,
             )
             self.mw.garbage_collect_on_dialog_finish(dialog)
             qconnect(dialog.finished, self._settings_closed)
