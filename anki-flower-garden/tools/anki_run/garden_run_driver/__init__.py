@@ -717,16 +717,8 @@ def bare():
     planted = "GH.strip.plan(GARDEN_STATE.week).length"
     check("no plants at first", (yield (mw.web, planted)) == 0)
     shot(mw, "deck")
-    row = "[...document.querySelectorAll('#garden-next button')]"
-    offered = yield (mw.web, f"JSON.stringify({row}.map(b => b.textContent))")
-    check("it offers a first plant", offered == ["Peony", "Poppy", "Daisy", "Lavender", "Viola"],
-          offered)
-    yield (mw.web, f"{row}[1].click()")
-    yield 600
-    marked = yield (mw.web, f"JSON.stringify({row}.map(b => b.getAttribute('aria-pressed')))")
-    check("the one that was picked is saved and marked", marked[1] == "true"
-          and mw.addonManager.getConfig(ADDON)["spots"] == {"0": "poppy"}, marked)
-    shot(mw, "picked")
+    line = yield (mw.web, "JSON.stringify(document.getElementById('garden-next').textContent)")
+    check("the line says how to begin", "first plant" in line, line)
     seen = len(REFRESHES)
     yield from study(6)
     shot(mw, "studying")

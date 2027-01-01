@@ -533,25 +533,6 @@ class GardenUI:
             self.mw.progress.single_shot(0, self._open_shop)
         elif message.kind == "beat":
             session.service.beat_started(*message.values)
-        elif message.kind == "first":
-            self._plant_first(message.plant)
-
-    def _plant_first(self, plant: str) -> None:
-        """A bare garden's first plant was picked on the deck screen."""
-        new = shell.with_first(self.settings, plant)
-        state = self._known_state()
-        if state is None or state["week"] >= 0 or new == self.settings:
-            return
-        manager = self.mw.addonManager
-        try:
-            manager.writeConfig(
-                __name__, shell.new_config(manager.getConfig(__name__), new)
-            )
-        except Exception:
-            tooltip(SETTINGS_FAILED, parent=self.mw)
-            raise
-        self._read_settings()
-        self.show_known()
 
     # -- the windowsill, while cards are answered ----------------------------
 

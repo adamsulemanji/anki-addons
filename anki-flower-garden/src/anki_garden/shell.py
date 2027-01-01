@@ -67,9 +67,6 @@ PLANTS = (
     "fuchsia", "white-fuchsia", "morning-glory", "pink-glory", "climbing-glory",
     "pink-climbing-glory", "viola-box", "pink-viola-box",
 )
-# A bare garden offers these (web/next.js) for its first pot, the one in the doorway.
-FIRST_PLANTS = ("peony", "poppy", "daisy", "lavender", "viola")
-FIRST_PLACE, USUAL_FIRST = 0, "peony"
 GLAZES = ("clay", "teal", "lilac", "cream")
 GROW_STYLES = ("weeks", "session")
 EMPTY = "none"  # a place where nothing grows
@@ -100,7 +97,7 @@ class Settings(NamedTuple):
     # From the flower shop: (place, plant) and (place, pot). What is not named is as usual.
     spots: Tuple[Tuple[int, str], ...] = ()
     pots: Tuple[Tuple[int, str], ...] = ()
-    grow: str = "weeks"  # or "session": seedlings that grow while you study, then start again
+    grow: str = "session"  # seedlings that grow while you study, then start again; or "weeks"
 
 
 def read_settings(config: Any) -> Tuple[Settings, List[str]]:
@@ -348,20 +345,12 @@ def strip_head(package: str, state: dict, awake: bool = True) -> str:
 NEXT_CSS = """<style>
 #garden-next{font-size:14px;line-height:20px;text-align:center;opacity:.85}
 #garden-next p{margin:4px 0 0}
-#garden-next .first{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:8px}
-#garden-next button{display:flex;flex-direction:column;align-items:center;margin:0;padding:4px 8px;width:86px;height:auto;
-font-size:12px;border:2px solid transparent;border-radius:6px;background:none;color:inherit;box-shadow:none;cursor:pointer}
-#garden-next button:hover{border-color:#8a9a94}#garden-next button[aria-pressed=true]{border-color:#518f5e}
-#garden-next button:focus-visible{outline:2px solid #7768b8;outline-offset:1px}
-#garden-next canvas{width:68px;height:88px;image-rendering:pixelated}
 </style>"""
 
 
 def room_for_next(state: dict) -> int:
     """How high the line under the strip is, kept from the start."""
-    if state.get("week", 0) < 0:
-        return 160
-    if state.get("session"):
+    if state.get("session") or state.get("week", 0) < 0:
         return 24
     return 24 if state.get("ahead") and state["week"] < GARDEN_WEEKS else 0
 
@@ -446,14 +435,6 @@ button:disabled{opacity:.45;cursor:default}button[aria-pressed=true]{border-colo
 def shop_head(settings: Settings, season: str) -> str:
     what = {**flowers(settings), "hour": settings.hour, "season": season}
     return f"<style>{SHOP_CSS}</style><script>window.SHOP={to_js(what)};</script>"
-
-
-def with_first(settings: Settings, plant: str) -> Settings:
-    """The settings with this plant in the first pot."""
-    spots = {n: v for n, v in settings.spots if n != FIRST_PLACE}
-    if plant != USUAL_FIRST:
-        spots[FIRST_PLACE] = plant
-    return settings._replace(spots=tuple(sorted(spots.items())))
 
 
 def parse_flowers(text: Any) -> Optional[dict]:
@@ -557,7 +538,6 @@ def preview_state(
 class Message(NamedTuple):
     kind: str  # "open", "beat" or "seen"
     values: Tuple[float, ...] = ()
-    plant: str = ""
 
 
 def parse_message(text: Any) -> Optional[Message]:
@@ -570,9 +550,6 @@ def parse_message(text: Any) -> Optional[Message]:
         return None
     if text == "garden:open":
         return Message("open")
-    if text.startswith("garden:first:"):
-        plant = text[len("garden:first:") :]
-        return Message("first", plant=plant) if plant in FIRST_PLANTS else None
     if text.startswith("garden:beat:"):
         data = _json_object(text[len("garden:beat:") :])
         start = _between(data.get("from"), 0, 1)

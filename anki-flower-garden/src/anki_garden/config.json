@@ -6,7 +6,7 @@
     "pots": {},
     "bloom": false,
     "earn": true,
-    "grow": "weeks",
+    "grow": "session",
     "wilt": true,
     "season": "auto",
     "hour": null,

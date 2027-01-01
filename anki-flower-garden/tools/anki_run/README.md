@@ -13,11 +13,10 @@ tools/anki_run/run.sh all --web-from-git HEAD
 ## Trying it by hand
 
 ```
-tools/anki_run/run.sh play              a garden about nine weeks old
-tools/anki_run/run.sh play --weeks 3    another age, 1 to 16
+tools/anki_run/run.sh play              a garden for each study session
+tools/anki_run/run.sh play --weeks 9    one that grows over the weeks, 1 to 16
 tools/anki_run/run.sh play --hour 23    at a fixed hour, here night
 tools/anki_run/run.sh play --day-one    a fresh install
-tools/anki_run/run.sh play --session    a garden for each study session
 ```
 
 This opens Anki on a throwaway profile and leaves it to you: 40 reviews and some

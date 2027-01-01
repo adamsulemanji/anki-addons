@@ -38,27 +38,9 @@ def test_real_messages_get_through():
     assert shell.parse_message(seen)[:2] == ("seen", (1, 16))
 
 
-def test_a_first_plant_is_one_of_those_on_offer():
-    for plant in shell.FIRST_PLANTS:
-        assert plant in shell.PLANTS
-        assert shell.parse_message(f"garden:first:{plant}") == ("first", (), plant)
-    for junk in ("orange", "", "Poppy", "poppy\n"):
-        assert shell.parse_message(f"garden:first:{junk}") is None
-    script = (PACKAGE / "web" / "next.js").read_text("utf-8")
-    assert json.dumps(list(shell.FIRST_PLANTS)).replace('"', "'") in script
-    assert f"HERO = {shell.FIRST_PLACE}" in script
-
-
-def test_the_first_plant_changes_only_the_first_pot():
-    there = shell.Settings(spots=((0, "viola"), (3, "none")), pots=((0, "lilac"),))
-    poppy = shell.with_first(there, "poppy")
-    assert poppy.spots == ((0, "poppy"), (3, "none")) and poppy.pots == there.pots
-    assert shell.with_first(poppy, "peony").spots == ((3, "none"),)
-
-
 def test_the_line_under_the_strip_has_its_room_from_the_start():
     room = shell.room_for_next
-    assert room({"week": -1}) > room({"week": 3.0, "ahead": [3.1]}) > 0
+    assert room({"week": -1}) == room({"week": 3.0, "ahead": [3.1]}) > 0
     assert room({"week": 16.0, "ahead": [16.0]}) == room({"week": 3.0, "ahead": []}) == 0
     assert room({}) == 0
 
@@ -122,7 +104,7 @@ def test_anything_else_is_ignored(text):
     ],
 )
 def test_settings_survive_whatever_was_typed(config, expected):
-    assert tuple(shell.read_settings(config)[0]) == (*expected, None, None, True, True, "auto", True, False, (), (), "weeks")
+    assert tuple(shell.read_settings(config)[0]) == (*expected, None, None, True, True, "auto", True, False, (), (), "session")
 
 
 JUNK = [
@@ -166,7 +148,7 @@ def test_a_config_is_written_as_it_is_read():
     assert config == {"animate": False, "show_strip": True, "hour": 6.5,
                       "start": "2026-08-17", "end": None, "show_sill": True, "wilt": True,
                       "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {},
-                      "grow": "weeks", "other": 1}
+                      "grow": "session", "other": 1}
     assert shell.read_settings(json.loads(json.dumps(config))) == (settings, [])
     assert shell.new_config(None, shell.Settings())["start"] is None
 
@@ -545,7 +527,7 @@ def test_a_garden_of_one_study_session():
     assert done["week"] == 16.0 and done["watered"] == 1.0  # gold, and the can comes once
     assert done["event"] == {"from": 0.99, "to": 1.0, "since": None}
     assert "session" not in shell.dressed(state, settings._replace(bloom=True))
-    assert "session" not in shell.dressed(state, shell.Settings())
+    assert "session" not in shell.dressed(state, shell.Settings(grow="weeks"))
 
 
 def test_the_plants_and_pots_are_the_ones_the_pages_know():
