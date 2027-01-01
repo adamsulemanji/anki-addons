@@ -24,8 +24,8 @@
   }
   function words(s) {
     if (s.session) {
-      const m = s.session.minutes, n = function (k) { return k + (k === 1 ? ' minute' : ' minutes'); };
-      return s.week <= 0 ? 'Study and your seedlings grow. Full bloom after ' + n(s.session.full) + '.' : s.week >= 16 ? 'In full bloom after ' + n(m) + ' of study.' : m < 1 ? 'Your seedlings have begun to grow.' : n(m) + ' of study so far. Full bloom at ' + s.session.full + '.';
+      const q = s.session, of = q.done + ' of ' + q.cards + (q.cards === 1 ? ' card' : ' cards') + ' done';
+      return s.week <= 0 ? 'Study a deck and your seedlings grow. Finish it for full bloom.' : s.week >= 16 ? 'Full bloom! The deck is done for today.' : of + '. Finish the deck for full bloom.';
     }
     if (GH.thirstLeft(s.thirst, s.watered) >= 2) return 'Your plants are thirsty. A little study perks them up.';
     const q = s.ahead.length ? nextUp(s.week, s.ahead) : null; if (!q) return '';

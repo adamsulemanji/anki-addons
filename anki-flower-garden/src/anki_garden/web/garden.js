@@ -75,7 +75,7 @@
       spots: s.spots && typeof s.spots === 'object' ? s.spots : {}, // what grows where, from the flower shop; none: as composed
       pots: s.pots && typeof s.pots === 'object' ? s.pots : {},
       ahead: Array.isArray(s.ahead) ? s.ahead.filter(num) : [], // the week after each study day to come, for next.js
-      session: s.session && num(s.session.full) ? { minutes: num(s.session.minutes) ? s.session.minutes : 0, full: s.session.full } : null, // grows with each study session
+      session: s.session && num(s.session.cards) ? { done: num(s.session.done) ? s.session.done : 0, cards: s.session.cards } : null, // grows with each study session
       animate: s.animate !== false,
       hour: num(s.hour) ? s.hour : null,
     };

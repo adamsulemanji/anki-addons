@@ -42,7 +42,7 @@ from datetime import date as _date, timedelta
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
-from .collect import DAY_SECS, SESSION_BREAK_SECS, build_snapshot, day_date, study_session
+from .collect import DAY_SECS, SESSION_BREAK_SECS, StudySession, build_snapshot, day_date, study_session
 from .state import (
     DayState, Snapshot, compute, day_earns, is_overcast, is_raining, quickened, so_far,
 )
@@ -69,7 +69,8 @@ class GardenService:
         # bring the old start date back.
         self._asked: Tuple[Optional[_date], Optional[_date]] = (None, None)
         self._earned, self._wilts = False, True
-        self._studied = (0.0, 0.0)  # the last study session: seconds, and its last answer
+        self._by_session = False
+        self._studying = StudySession()
         self._lock = threading.RLock()  # guards the garden file; held briefly
         self._refreshing = threading.Lock()  # one refresh at a time
         self._garden_id = 0  # goes up with every new garden
@@ -118,7 +119,8 @@ class GardenService:
                 # The slow part, outside the lock so the main thread never waits.
                 snapshot = build_snapshot(col, epoch, journal)
                 states = compute(snapshot)
-                self._studied = study_session(col, self._clock())
+                if self._by_session:
+                    self._studying = study_session(col, self._clock())
                 with self._lock:
                     if garden_id == self._garden_id:
                         return self._commit(
@@ -128,8 +130,8 @@ class GardenService:
 
     def session_left(self) -> float:
         """Seconds until the study session is over if nothing is answered; 0 if it is."""
-        length, last = self._studied
-        return max(0.0, last + SESSION_BREAK_SECS - self._clock()) if length else 0.0
+        last = self._studying.last
+        return max(0.0, last + SESSION_BREAK_SECS - self._clock()) if last else 0.0
 
     # -- what the page reports ----------------------------------------------
 
@@ -240,12 +242,13 @@ class GardenService:
         with self._lock:
             self._asked = (start, end)
 
-    def grow_by(self, earned: bool, wilts: bool) -> None:
+    def grow_by(self, earned: bool, wilts: bool, by_session: bool = False) -> None:
         """``earned``: the week comes from study, and not from the calendar.
         ``wilts``: a garden that is left alone wilts, and in the end loses plants.
-        The next refresh has the last word on both."""
+        ``by_session``: each study session is measured too.
+        The next refresh has the last word on all of it."""
         with self._lock:
-            self._earned, self._wilts = earned, wilts
+            self._earned, self._wilts, self._by_session = earned, wilts, by_session
 
     def grown(self) -> float:
         """The garden week if study is what earns it, 0..16."""
@@ -453,12 +456,15 @@ class GardenService:
         ahead = self._ahead(garden, record, today) if self._earned else []
         if self._earned and not seen_week:
             seen_week = BARE  # never looked at: the first plants are news too
+        studying = self._studying if self.session_left() else StudySession()
         return {
             "v": CONTRACT_VERSION,
             "day": today.isoformat(),
             "week": week,
             "ahead": ahead,
-            "studied": self._studied[0] if self.session_left() else 0.0,
+            "session": {
+                "done": studying.done, "cards": studying.cards, "progress": studying.progress,
+            } if self._by_session else None,
             "watered": watered,
             "rain": rain,
             "overcast": overcast,

@@ -116,8 +116,9 @@ your cards has the same pots. Everything is free; studying is what makes it grow
 
 ## Or grow a garden every session
 
-In Tools → Garden settings…, choose "Each study session". Every session starts with seedlings. The longer you study, the
-more they flower, up to full bloom after 15, 30 or 60 minutes. You see it on the shelf below your cards and in the
+In Tools → Garden settings…, choose "Each study session". Every session starts with seedlings. Each card you
+finish makes them grow, and they are in full bloom when the deck's cards for today are done: a small deck blooms fast, a big
+one slowly. You see it on the shelf below your cards and in the
 glasshouse when you come back. After a break of ten minutes it starts again. Your garden over the weeks is kept, and
 you can switch back at any time.
 
