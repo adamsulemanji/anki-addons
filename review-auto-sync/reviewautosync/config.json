@@ -1,0 +1,9 @@
+{
+  "every_cards": 20,
+  "idle_seconds": 30,
+  "background_minutes": 15,
+  "on_exit": true,
+  "on_background": true,
+  "on_return": true,
+  "on_sleep": true
+}
