@@ -193,6 +193,9 @@
     });
   });
 
+  /* Nothing at all, in every pose: what grows in a pot that is to stay empty. */
+  const clear = GH.spr(['.']), nothing = {}; ['rest', 's1', 's2', 'slack', 'dip', 'half', 'up', 'dry'].forEach(function (k) { nothing[k] = clear; });
+  GH.SET.bare = [nothing, nothing, nothing, nothing, nothing];
   const GOLD = 'lav3>cream lav2>butter lav1>ochre plum>terra2', REDS = 'terra3>rose4 poppy>rose3 terra2>rose2 terra1>rose1', PALE = 'rose4>paper rose3>paper rose2>lav3 rose1>lav2';
   GH.FLORA = [
     { id: 'tulip', name: 'Tulip', kind: 'pot', big: 'tulip', small: 'stulip' },
@@ -213,5 +216,8 @@
     { id: 'golden-glory', name: 'Golden glory', kind: 'hang', big: 'trail', dye: GOLD },
     { id: 'golden-climbing-glory', name: 'Golden climbing glory', kind: 'climb', big: 'glory', dye: GOLD },
     { id: 'golden-viola-box', name: 'Golden viola box', kind: 'box', big: 'trough', dye: GOLD },
+    { id: 'empty-pot', name: 'Empty pot', kind: 'pot', big: 'bare', small: 'bare' },
+    { id: 'empty-basket', name: 'Empty basket', kind: 'hang', big: 'bare' },
+    { id: 'empty-box', name: 'Empty box', kind: 'box', big: 'bare' },
   ];
 })();

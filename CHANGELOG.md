@@ -7,7 +7,7 @@ What a user would notice, newest first. Versions match `human_version` in the ad
 - One garden instead of two: the glasshouse above your decks is the garden. The separate garden window
   is gone, and so is its item in the Tools menu. A click on the glasshouse opens the page to arrange its flowers.
 - Three ways to grow, in one choice: each session, over the weeks, or always in bloom. The settings show only what goes with
-  the one you choose, and the season and the light are under "More options".
+  the one you choose, you pick the season, and the light is under "More options".
 - A way to play that new gardens start with, "Each session": the glasshouse starts full of seedlings, they grow and flower
   while you study, and after a ten-minute break it starts again. They are in full bloom when the
   deck's cards for today are done, so a small deck blooms fast and a big one slowly. Your garden over the
@@ -19,10 +19,10 @@ What a user would notice, newest first. Versions match `human_version` in the ad
 - Each session grows your own garden or a random one: two buttons in the settings.
 - Saved gardens: up to eight, as small pictures on the page "Arrange flowers". A random garden that you like can be kept.
 - The glasshouse comes in six colours, and "Lock" keeps a place as it is when "Surprise me" mixes the rest.
-- Twelve decorations for the yard, eight trees to stand behind the glasshouse, and seven special pots, one of them
-  a teacup. Trees and decorations grow in stages with the garden.
+- Twelve decorations for the yard and the roof, eight trees to stand behind and beside the glasshouse, and seven special
+  pots, one of them a teacup. Plants in pots can stand on the grass too. Trees and decorations grow in stages with the garden.
 - "Arrange flowers", the second page of Garden settings, to arrange the glasshouse. Choose a plant and click
-  the places for it, as many as you like, or leave places empty. Pots come in four colours. There are
+  the places for it, as many as you like, or leave places empty, with or without a pot. Pots come in four colours. There are
   39 plants, among them tulips, sunflowers, roses, orchids, a cactus and a bonsai, and everything is free. "Surprise me" mixes all of it,
   "Clear" empties it, and the usual one is one click away.
 - A new garden starts fast: sprouts on the first day, the first flower after about four days of study,

@@ -104,14 +104,15 @@ garden.
 ## Choose your flowers
 
 Click the glasshouse, or open Tools → Garden settings… → Arrange flowers, to arrange it. Choose a plant and click where it
-should grow, as often as you like, or take plants out and leave places empty. Pots come in four colours. The shelf below
+should grow, as often as you like, or take plants out. A place can be empty, or have an empty pot, basket or box. Pots come in four colours. The shelf below
 your cards has the same pots. Everything is free; studying is what makes it grow.
 
 Besides peonies, poppies, daisies, lavender and violas there are tulips, sunflowers, roses, hydrangeas, orchids,
 strawberries, a cactus, a fern and a bonsai, many of them in several colours.
 
-Around the house there is room for three decorations, such as a garden gnome, a sleepy cat, a windmill or a fairy house, and
-for two trees behind it, such as a cherry, a willow, a ginkgo or a palm. They grow with your garden: a tree starts as a
+Around the house there is room for seven decorations, two of them on the roof, such as a garden gnome, a sleepy cat, a
+windmill or a fairy house. Plants in pots can stand on the grass too. Four trees fit behind and beside the house, such as
+a cherry, a willow, a ginkgo or a palm. They grow with your garden: a tree starts as a
 sapling that just peeks over the roof, and flowers come up around the gnome. There are seven special pots, and the
 glasshouse itself comes in six colours. Everything is there from the start.
 

@@ -70,7 +70,8 @@ PLANTS = (
     "pink-climbing-glory", "viola-box", "pink-viola-box",
     "tulip", "yellow-tulip", "purple-tulip", "sunflower", "rose", "pink-rose", "white-rose",
     "hydrangea", "pink-hydrangea", "orchid", "white-orchid", "cactus", "fern", "strawberry",
-    "bonsai", "golden-glory", "golden-climbing-glory", "golden-viola-box",
+    "bonsai", "golden-glory", "golden-climbing-glory", "golden-viola-box", "empty-pot",
+    "empty-basket", "empty-box",
 )
 # Decorations, trees and special pots, and the places for them: GH.ITEMS and GH.YARD in gh-items.js.
 ITEMS = (
@@ -82,7 +83,7 @@ ITEMS = (
     ("lemon", "tree"), ("ginkgo", "tree"), ("willow", "tree"), ("palm", "tree"),
     ("checked", "pot"), ("starry", "pot"), ("mossy", "pot"),
 )
-YARD = ("yard", "yard", "yard", "tree", "tree")
+YARD = ("yard",) * 3 + ("tree",) * 2 + ("yard",) * 4 + ("tree",) * 2
 GLAZES = ("clay", "teal", "lilac", "cream", *(name for name, kind in ITEMS if kind == "pot"))
 DECOR = tuple(name for name, kind in ITEMS if kind != "pot")
 PAINTS = ("green", "white", "wood", "rose", "lilac", "plum")  # of the house: GH.PAINTS
@@ -94,7 +95,8 @@ OF_KIND = {
     "climb": ("climbing-glory", "pink-climbing-glory", "golden-climbing-glory"),
     "box": ("viola-box", "pink-viola-box", "golden-viola-box"),
 }
-OF_KIND["pot"] = tuple(p for p in PLANTS if not any(p in some for some in OF_KIND.values()))
+OF_KIND["pot"] = tuple(p for p in PLANTS if not any(p in some for some in OF_KIND.values())
+                       and not p.startswith("empty-"))
 EMPTY = "none"  # a place where nothing grows
 PLACES = 16
 # Early morning, for the picture in the settings.
@@ -169,7 +171,11 @@ def read_settings(config: Any) -> Tuple[Settings, List[str]]:
 
 
 # What can be put where: the names, and how many places there are.
-PLACED = {"spots": ((*PLANTS, EMPTY), PLACES), "pots": (GLAZES, PLACES), "decor": (DECOR, len(YARD))}
+PLACED = {
+    "spots": ((*PLANTS, EMPTY), PLACES),
+    "pots": (GLAZES, PLACES + len(YARD)),  # a plant can stand in the yard too
+    "decor": ((*DECOR, *OF_KIND["pot"], "empty-pot"), len(YARD)),
+}
 
 
 def usable_places(
@@ -327,7 +333,7 @@ def surprise(seed: int) -> dict:
     spots.update(zip(pots, order))
     decor = {}
     for kind in ("yard", "tree"):
-        places = [n for n, k in enumerate(YARD) if k == kind]
+        places = [n for n, k in enumerate(YARD) if k == kind and (n < 5 or pick.random() < 0.35)]
         decor.update(zip(places, pick.sample([name for name, k in ITEMS if k == kind], len(places))))
     paint = pick.choice(PAINTS)
     return {
@@ -525,8 +531,8 @@ button:disabled{opacity:.45;cursor:default}button[aria-pressed=true]{border-colo
 .spot:hover,.spot.picked{border-color:#fffaf0;box-shadow:0 0 0 2px #5b2c62}
 .spot.ready{border-color:#fffaf0cc;box-shadow:0 0 0 1px #5b2c6299}.spot.ready:hover{box-shadow:0 0 0 2px #5b2c62}
 .spot.same{border-color:#7cc07f;box-shadow:0 0 0 2px #1f434d}
-.spot.empty{border:2px dashed #fffaf0;box-shadow:0 0 0 1px #5b2c6299;background:#5b2c6233}
-.spot.empty::after{content:"+";position:absolute;inset:0;display:grid;place-items:center;align-items:end;padding-bottom:5px;color:#fffaf0;font:700 16px/1 system-ui,sans-serif;text-shadow:0 0 3px #4c2b3b,0 0 3px #4c2b3b}
+.spot.empty:not(.ready){z-index:200!important;pointer-events:none}
+.spot.empty::after{content:"+";pointer-events:auto;cursor:pointer;position:absolute;left:calc(50% - 8px);bottom:4px;width:16px;height:16px;border-radius:50%;background:#5b2c62b0;color:#fffaf0;font:700 14px/15px system-ui,sans-serif;text-align:center}
 """
 
 

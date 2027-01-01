@@ -29,6 +29,7 @@
     if (p.kind === 'tree') return canvas(68, 88, 1, function (g) { GH.itemArt(p.id, 16).forEach(function (q) { g.spr(q[0], 34, 82, { anchor: 'bc' }); }); });
     if (p.kind === 'yard') return canvas(34, 44, 2, function (g) { GH.itemArt(p.id, 16).forEach(function (q) { g.spr(q[0], 17 + q[1], 38 + q[2], { anchor: 'bc' }); }); });
     if (p.kind === 'pot') return canvas(34, 44, 2, function (g) { GH.potted(g, 17, 42, GH.SET[GH.setName(p, 'small')][4], 'rest', { small: 1, noShadow: 1 }); });
+    if (p.id === 'empty-basket') return canvas(34, 44, 2, function (g) { GH.hung(g, 17, 18, 'wicker', null, 'rest', [0, 0, 0], { top: 2, soil: 'moist' }); });
     if (p.kind === 'hang') return canvas(34, 44, 2, function (g) { // the basket is in the picture, so it is hung by two cords
       const mini = GH.MINI[p.big], sp = p.dye ? GH.dye(mini, p.dye) : mini; g.line(17, 1, 8, 15, C.wood2); g.line(17, 1, 26, 15, C.wood3); g.spr(sp, 17 - (sp.w >> 1), 11);
     });
@@ -38,14 +39,16 @@
 
   /* ================= what is where ================= */
   const all = function () { return GH.growsIn(t.spots).concat(GH.YARD.map(function (q, n) { return t.decor[n] || NONE; })); };
-  const fits = function (id, n) { return n < HOUSE ? GH.fits(id, n) : !!id && id !== NONE && plant(id).kind === PLACES[n].kind; };
+  const fits = function (id, n) { return n < HOUSE ? GH.fits(id, n) : GH.stands(id, n - HOUSE); };
+  const suits = function (kind, n) { return THINGS.some(function (p) { return p.kind === kind && fits(p.id, n); }); };
   const put = function (c, n, id) { if (n < HOUSE) c.spots[n] = id; else if (id === NONE) delete c.decor[n - HOUSE]; else c.decor[n - HOUSE] = id; };
-  const potIn = function (n) { return t.pots[n] || PLACES[n].pot; };
+  const hasPot = function (n) { const id = all()[n]; return n < HOUSE ? !!PLACES[n].pot && id !== NONE : GH.inPot(id, n - HOUSE); };
+  const potIn = function (n) { return t.pots[n] || PLACES[n].pot || (hasPot(n) ? 'clay' : null); };
   const nameIn = function (n) { const id = all()[n]; return id === NONE ? 'empty' : plant(id).name; };
   const takes = function (n) { // does the tool do anything here?
     if (!tool) return true;
     if (tool.lock) return true;
-    if (tool.pot) return !!PLACES[n].pot && all()[n] !== NONE;
+    if (tool.pot) return hasPot(n);
     return tool.plant === NONE ? all()[n] !== NONE : fits(tool.plant, n);
   };
   const copy = function () { return JSON.parse(JSON.stringify(t)); };
@@ -69,7 +72,7 @@
   function take(next) { // a tool was clicked
     if (place >= 0 && !next.lock) { // a place is waiting
       const n = place; place = -1;
-      if (next.plant === NONE || next.plant && fits(next.plant, n) || next.pot && PLACES[n].pot) { const c = copy(); if (next.pot) c.pots[n] = next.pot; else put(c, n, next.plant); change(c, next.pot ? 'A ' + next.pot + ' pot.' : next.plant === NONE ? nameIn(n) + ' taken out.' : plant(next.plant).name + ' planted. Click more places for more of it.'); tool = next.plant === NONE ? null : next; show(); return; }
+      if (next.plant === NONE || next.plant && fits(next.plant, n) || next.pot && hasPot(n)) { const c = copy(); if (next.pot) c.pots[n] = next.pot; else put(c, n, next.plant); change(c, next.pot ? 'A ' + next.pot + ' pot.' : next.plant === NONE ? nameIn(n) + ' taken out.' : plant(next.plant).name + ' planted. Click more places for more of it.'); tool = next.plant === NONE ? null : next; show(); return; }
     }
     tool = tool && tool.plant === next.plant && tool.pot === next.pot && tool.lock === next.lock ? null : next; place = -1;
     said.textContent = !tool ? '' : tool.lock ? 'Click what "Surprise me" should leave alone.' : tool.pot ? 'Click the pots that should be ' + tool.pot + '.' : tool.plant === NONE ? 'Click what should go.' : 'Click the places for ' + plant(tool.plant).name + '. A second click takes it out.';
@@ -85,8 +88,8 @@
   const house = sheet(GH.strip, 2); frame.appendChild(house.canvas);
   const SIZE = { hang: [13, -8, 16], box: [22, -12, 2], climb: [7, -50, -22], yard: [13, -20, 2], tree: [22, -45, -17] }, W = GH.strip.w, H = GH.strip.h;
   const spots = PLACES.map(function (q, n) { // as high as the plant, so that a click on the flower is as good
-    const z = SIZE[q.kind] || (q.small ? [7, -28, 2] : [14, -44, 2]), b = button('spot', '', function () { use(n); }), s = b.style, top = Math.max(0, q.base + z[1]);
-    s.left = (q.x + W / 2 - z[0]) / W * 100 + '%'; s.top = top / H * 100 + '%'; s.width = 2 * z[0] / W * 100 + '%'; s.height = (Math.min(H, q.base + z[2]) - top) / H * 100 + '%'; s.zIndex = Math.round(q.base);
+    const z = q.roof ? [6, -20, 2] : n >= HOUSE + 5 && q.kind === 'yard' ? [13, -9, 2] : SIZE[q.kind] || (q.small ? [7, -28, 2] : [14, -44, 2]), b = button('spot', '', function () { use(n); }), s = b.style, top = Math.max(0, q.base + z[1]);
+    s.left = (q.x + W / 2 - z[0]) / W * 100 + '%'; s.top = top / H * 100 + '%'; s.width = 2 * z[0] / W * 100 + '%'; s.height = (Math.min(H, q.base + z[2]) - top) / H * 100 + '%'; s.zIndex = q.kind === 'tree' ? 1 : Math.round(q.base);
     frame.appendChild(b); return b;
   });
 
@@ -102,13 +105,13 @@
   });
   const undo = button('tool', 'Undo', function () { t = past.pop(); said.textContent = 'Undone.'; tell(); show(); });
   const mix = button('tool', 'Surprise me', function () { // as shell.surprise: a few kinds that come back, and no decoration or tree twice
-    const c = { spots: {}, pots: {}, decor: {}, paint: any(Object.keys(GH.PAINTS)) }, kinds = function (k) { return shuffled(THINGS.filter(function (p) { return p.kind === k; })); };
+    const c = { spots: {}, pots: {}, decor: {}, paint: any(Object.keys(GH.PAINTS)) }, kinds = function (k) { return shuffled(THINGS.filter(function (p) { return p.kind === k && !/^empty-/.test(p.id); })); };
     const few = kinds('pot').slice(0, 6), pots = shuffled(GH.GLAZES).slice(0, 3); let order = []; while (order.length < HOUSE) order = order.concat(few);
     order = shuffled(order.slice(0, GH.PLACES.filter(function (q) { return q.kind === 'pot'; }).length));
     GH.PLACES.forEach(function (q, n) { c.spots[n] = (q.kind === 'pot' ? order.pop() : any(kinds(q.kind))).id; if (q.pot) c.pots[n] = any(pots); });
     const held = GH.YARD.map(function (q, n) { return locked.has(HOUSE + n) ? t.decor[n] : null; }), free = function (k) { return kinds(k).filter(function (p) { return held.indexOf(p.id) < 0; }); };
-    const stand = { yard: free('yard'), tree: free('tree') }; GH.YARD.forEach(function (q, n) { c.decor[n] = stand[q.kind].pop().id; });
-    locked.forEach(function (n) { put(c, n, all()[n]); if (n < HOUSE && PLACES[n].pot) c.pots[n] = potIn(n); });
+    const stand = { yard: free('yard'), tree: free('tree') }; GH.YARD.forEach(function (q, n) { if (n < 5 || Math.random() < 0.35) c.decor[n] = stand[q.kind].pop().id; }); // the places that were added later only now and then
+    locked.forEach(function (n) { put(c, n, all()[n]); if (potIn(n)) c.pots[n] = potIn(n); });
     change(c, 'A new garden. Click again for another.');
   });
   const clear = button('tool', 'Clear', function () { const c = copy(); c.decor = {}; GH.PLACES.forEach(function (q, n) { c.spots[n] = NONE; }); change(c, 'All empty. Choose something, then click where it should go.'); });
@@ -147,10 +150,10 @@
 
   const tiles = {}, shelves = [], bar = el('div', 'bar'), goods = el('div', 'goods'); stall.appendChild(bar); stall.appendChild(goods);
   const tabs = TABS.map(function (q) {
-    const b = button('tab', q[0], function () { open = q[0]; place = -1; show(); goods.scrollTop = 0; }), group = el('div', 'group'); bar.appendChild(b); goods.appendChild(group);
+    const b = button('tab', q[0], function () { open = q[0]; if (place >= 0 && !(q[0] === 'Pots' ? hasPot(place) : q[1].some(function (s) { return suits(s[0], place); }))) place = -1; show(); goods.scrollTop = 0; }), group = el('div', 'group'); bar.appendChild(b); goods.appendChild(group);
     q[1].forEach(function (s) {
       const box = el('section', 'shelf'), line = el('div', 'row'); if (s[1]) box.appendChild(el('h2', '', s[1]));
-      THINGS.filter(function (p) { return p.kind === s[0]; }).forEach(function (p) {
+      THINGS.filter(function (p) { return p.kind === s[0]; }).sort(function (a, b) { return /^empty-/.test(b.id) - /^empty-/.test(a.id); }).forEach(function (p) {
         const b = tiles[p.id] = button('tile', '', function () { take({ plant: p.id }); }); b.appendChild(portrait(p)); b.appendChild(el('b', '', p.name)); b.appendChild(el('span', 'state')); line.appendChild(b);
       });
       box.appendChild(line); group.appendChild(box); shelves.push([s[0], box]);
@@ -166,7 +169,7 @@
       b.setAttribute('aria-pressed', String(!!tool && tool.plant === p.id)); b.classList.toggle('has', n > 0);
     });
     tabs.forEach(function (q) { q.group.hidden = q.name !== open; q.button.setAttribute('aria-pressed', String(q.name === open)); });
-    shelves.forEach(function (s) { s[1].hidden = place >= 0 && s[0] !== PLACES[place].kind; }); // only what fits there
+    shelves.forEach(function (s) { s[1].hidden = place >= 0 && !suits(s[0], place); }); // only what fits there
     spots.forEach(function (b, n) {
       const on = takes(n); b.disabled = !on; b.className = 'spot' + (grows[n] === NONE ? ' empty' : '') + (tool && on ? ' ready' : '') + (place === n ? ' picked' : '') + (locked.has(n) ? ' locked' : '') + (tool && tool.plant === grows[n] ? ' same' : '');
       b.setAttribute('aria-label', PLACES[n].where + ': ' + nameIn(n) + (potIn(n) && grows[n] !== NONE ? ', ' + potIn(n) + ' pot' : '') + (locked.has(n) ? ', locked' : ''));

@@ -42,7 +42,9 @@
     { id: 'viola-box', name: 'Viola box', kind: 'box', big: 'trough' },
     { id: 'pink-viola-box', name: 'Pink viola box', kind: 'box', big: 'trough', dye: PINK },
   ].concat(GH.FLORA || []);
-  const ITEMS = GH.ITEMS || [], YARD = GH.YARD || [], stands = function (id, n) { return !!YARD[n] && ITEMS.some(function (i) { return i.id === id && i.kind === YARD[n].kind; }); };
+  const ITEMS = GH.ITEMS || [], YARD = GH.YARD || [], stands = function (id, n) { return !!YARD[n] && (ITEMS.some(function (i) { return i.id === id && i.kind === YARD[n].kind; }) || potted(id, n)); };
+  /** Is this a plant in a pot, on the grass? */
+  const potted = function (id, n) { return !!YARD[n] && YARD[n].kind === 'yard' && !YARD[n].roof && PLANTS.some(function (p) { return p.id === id && p.kind === 'pot'; }); };
   const GLAZES = ['clay', 'teal', 'lilac', 'cream'].concat(ITEMS.filter(function (i) { return i.kind === 'pot'; }).map(function (i) { return i.id; })), NONE = 'none', NEVER = 99, byId = {}, has = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
   PLANTS.forEach(function (p) { byId[p.id] = p; });
 
@@ -86,7 +88,9 @@
       if (id !== null && id !== q.own && (id === NONE || has(byId, id) && fits(id, n))) a[n] = id;
       if (q.pot && GLAZES.indexOf(pot) >= 0 && pot !== q.pot) b[n] = pot;
     });
-    YARD.forEach(function (q, n) { const id = decor && has(decor, n) ? decor[n] : null; if (stands(id, n)) c[n] = id; });
+    YARD.forEach(function (q, n) { const id = decor && has(decor, n) ? decor[n] : null; if (!stands(id, n)) return; c[n] = id;
+      const at = PLACES.length + n, pot = pots && has(pots, at) ? pots[at] : null; if (potted(id, n) && GLAZES.indexOf(pot) > 0) b[at] = pot; // clay is what it has anyway
+    });
     const t = { spots: a, pots: b, decor: c }; if (GH.PAINTS && has(GH.PAINTS, paint) && paint !== 'green') t.paint = paint; // green is as it was
     return t;
   }
@@ -104,7 +108,7 @@
     /** What the strip draws without a slot: the climber on its corner, and the tiny plants far inside. */
     GH.vine = grows[VINE] === NONE ? null : grows[VINE]; GH.vineDye = GH.vine ? byId[GH.vine].dye : null;
     GH.grown = { laven: some(['lavender', 'pink-lavender']), daisy: some(['daisy', 'pink-daisy', 'black-eyed-susan', 'sunflower']), tulip: some(['peony', 'white-peony', 'red-peony', 'poppy', 'pink-poppy', 'yellow-poppy', 'tulip', 'yellow-tulip', 'purple-tulip', 'rose', 'pink-rose', 'white-rose']) };
-    GH.full = grows.filter(function (id) { return id !== NONE; }).length / grows.length;
+    GH.full = grows.filter(function (id) { return id !== NONE && !/^empty-/.test(id); }).length / grows.length;
   }
 
   /** A plant of a study session: a sprout, a bud half-way to its first flower, in flower from step `opens`, at its best some
@@ -120,12 +124,13 @@
       const s = slots[n], id = t.spots[n]; s.length = w.length; w.forEach(function (v, k) { s[k] = v; });
       if (t.pots[n]) s[POT] = t.pots[n];
       if (id === NONE) s[WEEK] = NEVER;
+      else if (/^empty-/.test(id)) { s[SP] = 'bare'; s[WEEK] = 0; } // the pot and no more, from the start
       else if (id) { // somebody asked for this flower here, so it flowers by the end, also where the composition has a bud
         s[SP] = setName(byId[id], s[SMALL] ? 'small' : 'big'); s[WEEK] = Math.min(s[WEEK], 14); s[MOST] = Math.max(3, s[MOST]);
         if (byId[id].kind === 'hang') { s[MOST] = 4; s[WEEK] = Math.min(s[WEEK], 11); s[BEST] = Math.min(s[BEST] || 15.5, 15.5); } // a basket hardly flowers before its best
       }
     });
-    GH.young = !!young; GH.decor = t.decor;
+    GH.young = !!young; GH.decor = t.decor; GH.yardPots = {}; Object.keys(t.decor).forEach(function (n) { GH.yardPots[n] = t.pots[PLACES.length + Number(n)]; });
     if (young) slots.forEach(function (s, n) { if (s[WEEK] < NEVER) { s[WEEK] = 0; s[YOUNG] = opensAt(n); s[MOST] = s[SMALL] ? 4 : Math.max(3, s[MOST]); } });
     reflect(all); if (GH.paintHouse) GH.paintHouse(t.paint);
     GH.CACHES.forEach(function (c) { Object.keys(c).forEach(function (k) { delete c[k]; }); });
@@ -133,10 +138,11 @@
   }
   /** When each place is planted, opens and is at its best: [[place, week, week or null, week or null]]. Empty ones are left out. */
   function calendar() {
-    const L = slots.filter(function (s) { return s[WEEK] < NEVER; }).map(function (s) { return [slots.indexOf(s), s[WEEK], s[MOST] >= 3 ? s[WEEK] + 2 : null, s[MOST] >= 4 ? Math.max(s[BEST] || 0, s[WEEK] + 4.5) : null]; });
+    const L = slots.filter(function (s) { return s[WEEK] < NEVER && s[SP] !== 'bare'; }).map(function (s) { return [slots.indexOf(s), s[WEEK], s[MOST] >= 3 ? s[WEEK] + 2 : null, s[MOST] >= 4 ? Math.max(s[BEST] || 0, s[WEEK] + 4.5) : null]; });
     return L;
   }
 
+  GH.yardSet = function (id) { return byId[id] && byId[id].kind === 'pot' ? GH.SET[setName(byId[id], 'small')] : null; };
   if (GH.strip) reflect(growsIn({}));
-  Object.assign(GH, { PLANTS: PLANTS, GLAZES: GLAZES, PLACES: PLACES, NONE: NONE, planting: '', fits: fits, tidy: tidy, growsIn: growsIn, choose: choose, calendar: calendar, ON_SILL: ON_SILL, dye: dye, setName: setName });
+  Object.assign(GH, { PLANTS: PLANTS, GLAZES: GLAZES, PLACES: PLACES, NONE: NONE, planting: '', fits: fits, tidy: tidy, growsIn: growsIn, choose: choose, calendar: calendar, ON_SILL: ON_SILL, stands: stands, inPot: potted, dye: dye, setName: setName });
 })();
