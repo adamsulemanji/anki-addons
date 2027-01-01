@@ -794,7 +794,7 @@ def session():
     shot(mw, "seedlings")
     mw.col.decks.select(mw.col.decks.id("Languages"))
     yield from study(6)
-    if addon().sill is not None:
+    if addon().sill.web is not None:
         shot(mw, "studying")
     seen = len(REFRESHES)
     mw.moveToState("deckBrowser")
@@ -819,13 +819,13 @@ def session():
     shot(mw, "grown")
     mine = {**mw.addonManager.getConfig(ADDON), "surprise": False}
     mw.addonManager.writeConfig(ADDON, mine)
-    addon()._read_settings()
+    addon().read_settings()
     mw.deckBrowser.refresh()
     yield 800
     own = yield shown()
     check("without the random ones it is your own", "[{}" in own[3].replace(" ", ""), own[3])
     mw.addonManager.writeConfig(ADDON, {**mine, "surprise": True})
-    addon()._read_settings()
+    addon().read_settings()
     check("the garden over the weeks is kept", journal()[-1]["week"] >= before, [before, journal()[-1]["week"]])
     import_module(f"{ADDON}.service").SESSION_BREAK_SECS = 1  # the break is over sooner
     addon()._rested()
@@ -848,8 +848,8 @@ def shop():
     def opened():
         place = (yield (mw.web, LAYOUT))["strip"]
         yield from click(mw.web, place["left"] + 200, place["top"] + 90)
-        yield from until(lambda: addon().settings_dialog is not None, 3)
-        dialog = addon().settings_dialog
+        yield from until(lambda: addon().control.dialog is not None, 3)
+        dialog = addon().control.dialog
         yield 1500
         check("a click on the glasshouse opens the flower shop", dialog.pages.currentIndex() == 1
               and dialog.shop is not None)
@@ -889,7 +889,7 @@ def shop():
         }).map(e => e.getAttribute('aria-label'));
         press('Undo'); return JSON.stringify(out); })()""")
     check("with everything out, the plus of each place can be clicked", hidden == [], hidden)
-    check("Escape puts the pot down and does not close the window", addon().settings_dialog is not None)
+    check("Escape puts the pot down and does not close the window", addon().control.dialog is not None)
     dialog.reject()
     yield 300
     check("Cancel keeps the old garden", config()["spots"] == {}, config()["spots"])
@@ -941,9 +941,9 @@ def lost():
     shot(mw, "deck")
     seen = len(REFRESHES)
     menu("Garden settings").trigger()
-    yield from until(lambda: addon().settings_dialog is not None, 3)
+    yield from until(lambda: addon().control.dialog is not None, 3)
     yield 600
-    dialog = addon().settings_dialog
+    dialog = addon().control.dialog
     check("the settings have a button for it", dialog.revive.isVisible(), dialog.revive.text())
     shot(dialog, "settings")
     dialog.revive.click()
@@ -1069,9 +1069,9 @@ def settings():
         return next(b for b in dialog.findChildren(QPushButton) if b.text().startswith(label))
 
     def opened():
-        yield from until(lambda: addon().settings_dialog is not None, 3)
+        yield from until(lambda: addon().control.dialog is not None, 3)
         yield 600
-        return addon().settings_dialog
+        return addon().control.dialog
 
     menu("Garden settings").trigger()
     dialog = yield from opened()
@@ -1143,7 +1143,7 @@ def settings():
     dialog.reject()
     yield 300
     check("Cancel changes nothing", manager.getConfig(ADDON)["start"] is None
-          and terms(garden_file()) == terms(before) and addon().settings_dialog is None)
+          and terms(garden_file()) == terms(before) and addon().control.dialog is None)
 
     addons = dialogs.open("AddonsDialog", manager)
     yield 500
@@ -1252,7 +1252,7 @@ def new_garden():
 
     for answer in ("No", "Yes"):
         seen = len(REFRESHES)
-        addon().ask_new_garden()
+        addon().control.ask_new_garden()
         yield from until(question, 3)
         box = question()
         check(f"it asks first ({answer})", box is not None and box.text()
@@ -1290,12 +1290,12 @@ def sill():
     """The windowsill between the card and the answer buttons. ``sill-gold``
     finishes the day, at night."""
     yield from settled()
-    check("there is none on the deck screen", addon().sill is None)
+    check("there is none on the deck screen", addon().sill.web is None)
     messages, high = len(MESSAGES), mw.web.height()
     mw.moveToState("review")
-    yield from until(lambda: mw.reviewer.card is not None and addon().sill is not None, 5)
+    yield from until(lambda: mw.reviewer.card is not None and addon().sill.web is not None, 5)
     yield 1500
-    web = addon().sill
+    web = addon().sill.web
     order = [mw.mainLayout.itemAt(i).widget() for i in range(mw.mainLayout.count())]
     check("it stands between the card and the buttons",
           order.index(mw.web) + 1 == order.index(web) == order.index(mw.bottomWeb) - 1)
@@ -1327,7 +1327,7 @@ def sill():
     yield (mw.web, "(document.getElementById('tall').remove(),window.scrollTo(0,0),1)")
     seen = len(REFRESHES)
     yield from study(5 if NAME == "sill-gold" else 8)
-    check("it is still there", addon().sill is web, mw.state)
+    check("it is still there", addon().sill.web is web, mw.state)
     for n in range(40):
         state = yield (web, "JSON.stringify(Garden.debug())")
         if state["items"][0]["event"]:
@@ -1361,7 +1361,7 @@ def sill():
           not any(r["main"] or r["error"] for r in REFRESHES[seen:]))
     mw.moveToState("deckBrowser")
     yield BEAT_MS + 1500
-    check("it goes with the cards", addon().sill is None and mw.mainLayout.count() == len(order) - 1)
+    check("it goes with the cards", addon().sill.web is None and mw.mainLayout.count() == len(order) - 1)
     check("and the strip has its moment", said("beat"), said("beat"))
     shot(mw, "deck")
     quiet()
@@ -1651,19 +1651,19 @@ def background():
     check("awake, it has its one loop", d["awake"] and d["loops"] == 1, d["loops"])
     awake = yield from measure_cpu("deck screen, Anki in front")
 
-    sent, send = [], addon()._send
+    sent, send = [], addon().link._send
 
     def count(name, what, js, tries):
         sent.append((name, what))
         send(name, what, js, tries)
 
-    addon()._send = count
+    addon().link._send = count
     for front in (False, True, False, True, False):
         bring(front)
     d = yield from awake_as(mw.web, False)
     check("a burst of focus changes puts it to sleep with one message",
           d["awake"] is False and sent == [("strip", "awake")], sent)
-    addon()._send = send
+    addon().link._send = send
 
     a, page = (yield from debug()), (yield (mw.web, PAGE))
     asleep = yield from measure_cpu("deck screen, Anki behind")
@@ -1716,15 +1716,15 @@ def background():
           and (yield from debug())["items"][0]["event"] is None, said("beat"))
 
     # Nothing forced: what Qt says now, read by the garden's own code.
-    forced = addon().__dict__.pop("_app_active")
+    forced = addon().link.__dict__.pop("_app_active")
     real = QApplication.applicationState() == Qt.ApplicationState.ApplicationActive
-    told = addon()._app_active()
+    told = addon().link._app_active()
     yield from rebuild()
     d = yield from debug()
     still = QApplication.applicationState() == Qt.ApplicationState.ApplicationActive
     check("unforced, the garden reads Qt's real state and a new deck screen has it",
           told is real and d["awake"] is still, f"Qt says {really()}, awake {d['awake']}")
-    addon()._app_active = forced
+    addon().link._app_active = forced
     bring(True)
     yield from awake_as(mw.web, True)
 
@@ -2044,9 +2044,9 @@ if OURS:
 if OURS and NAME != "play":
     REPORT["had_garden"] = (Path(BASE) / "Garden" / "garden").exists()
     watch_refreshes()
-    addon()._app_active = lambda: FRONT[0]
+    addon().link._app_active = lambda: FRONT[0]
     mw.app.applicationStateChanged.connect(on_state)
-    garden, send_again = addon(), addon()._send_again
+    garden, send_again = addon(), addon().link._send_again
     garden._send_again = lambda *args: (AGAIN.append(args[0]), send_again(*args))
     gui_hooks.webview_will_set_content.append(on_content)
     gui_hooks.webview_did_receive_js_message.append(on_message)

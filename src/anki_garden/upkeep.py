@@ -1,19 +1,35 @@
 """Anki Flower Garden: what keeps it running well inside Anki, and needs no Anki itself.
 
-One refresh at a time, when to look at the clock, the error log, and two things that
+No error that reaches Anki, one refresh at a time, when to look at the clock, the error log, and two things that
 can go wrong around an add-on.
 """
 
 from __future__ import annotations
 
 import contextlib
+import functools
 import os
 import signal
 import threading
 import time
 import traceback
 from pathlib import Path
-from typing import Callable, Optional, Union
+from typing import Any, Callable, Optional, Union
+
+
+def guarded(method: Callable) -> Callable:
+    """For methods that Anki or Qt calls: what goes wrong is logged with ``self.log``,
+    and they return None."""
+
+    @functools.wraps(method)
+    def wrapper(self: Any, *args: Any) -> Any:
+        try:
+            return method(self, *args)
+        except Exception as exc:
+            self.log(method.__name__, exc)
+            return None
+
+    return wrapper
 
 
 class Coalescer:

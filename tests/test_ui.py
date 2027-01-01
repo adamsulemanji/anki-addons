@@ -294,7 +294,8 @@ class Desk:
         self.root = tmp_path
         self.folder = tmp_path / "A"
         self.folder.mkdir()
-        monkeypatch.delitem(sys.modules, "anki_garden.ui", raising=False)
+        for name in ("ui", "page_link", "windowsill", "settings_control"):  # what imports aqt
+            monkeypatch.delitem(sys.modules, f"anki_garden.{name}", raising=False)
         self.module = importlib.import_module("anki_garden.ui")
         self.ui = self.module.setup(self.mw)
         self.refreshed = []
@@ -409,7 +410,7 @@ def test_a_state_lost_on_the_way_is_sent_again(desk):
     desk.mw.web.lost = 1000  # a page that never has a garden
     desk.ui.show_known()
     assert len(desk.mw.web.sent) == 1
-    assert desk.mw.web.lost == 1000 - desk.module.PUSH_TRIES
+    assert desk.mw.web.lost == 1000 - sys.modules["anki_garden.page_link"].PUSH_TRIES
     assert desk.log == ""
 
 
@@ -495,7 +496,7 @@ def test_focus_changes_without_a_profile_or_a_working_qt_do_no_harm(desk):
     assert SLEEP not in desk.mw.web.sent and "ZeroDivisionError" in desk.log
     desk.mw.progress.single_shot = lambda *_: 1 / 0
     desk.app(2, 4)  # neither raises nor stays "due"
-    assert desk.ui._awake_due is False
+    assert desk.ui.link._awake_due is False
 
 
 def test_nothing_is_pushed_into_the_reviewer(desk):
@@ -595,7 +596,7 @@ def test_a_card_cannot_speak_for_the_garden(desk):
     reviewer = object()
     handled = (False, "kept")
     assert desk.say("garden:open", reviewer, handled) is handled
-    assert desk.ui.settings_dialog is None
+    assert desk.ui.control.dialog is None
 
 
 def test_messages_for_others_pass_untouched(desk):
@@ -637,13 +638,13 @@ def test_the_seedlings_come_back_by_themselves_after_a_break(desk):
 def test_a_click_on_the_glasshouse_opens_the_flower_shop(desk):
     desk.draw()
     desk.say("garden:open")
-    dialog = desk.ui.settings_dialog
+    dialog = desk.ui.control.dialog
     assert dialog.page == 1
     desk.say("garden:open")  # it is open already
-    assert desk.ui.settings_dialog is dialog and desk.log == ""
+    assert desk.ui.control.dialog is dialog and desk.log == ""
     dialog.reject()
     desk.menu("Garden settings\u2026")
-    assert desk.ui.settings_dialog.page == 0
+    assert desk.ui.control.dialog.page == 0
 
 
 def test_the_strip_waits_until_every_answer_is_counted(desk):
@@ -653,7 +654,7 @@ def test_the_strip_waits_until_every_answer_is_counted(desk):
     session, owed = desk.ui.session, {"from": 0.25, "to": 0.5, "since": None}
     # a deck that is done gets its petals once; the next one, and the next session, get their own
     study = {"done": 4, "cards": 4, "progress": 1.0, "seed": 7, "left": 0, "deck": 1}
-    at = lambda **more: desk.ui._strip_state({"event": None, "session": {**study, **more}}).get("finish")
+    at = lambda **more: desk.ui.strip_state({"event": None, "session": {**study, **more}}).get("finish")
     assert at(progress=0.9) is None and at(cards=0) is None
     first = at()
     desk.ui._deck_done = (desk.ui._deck_done[0], 5)
@@ -661,19 +662,19 @@ def test_the_strip_waits_until_every_answer_is_counted(desk):
     desk.ui._deck_done = (desk.ui._deck_done[0], 5)
     assert at(deck=2, seed=8) != {"since": 5}
     state = {"day": "2026-07-01", "week": 3.0, "watered": 0.5, "event": owed}
-    assert desk.ui._strip_state(state) is state
+    assert desk.ui.strip_state(state) is state
     desk.hooks.reviewer_did_answer_card(object(), object(), 3)
-    held = desk.ui._strip_state(state)
+    held = desk.ui.strip_state(state)
     assert (held["watered"], held["event"]) == (0.25, None)
     playing = {**state, "event": {**owed, "since": 12}}
-    assert desk.ui._strip_state(playing) is playing  # one that began goes on
+    assert desk.ui.strip_state(playing) is playing  # one that began goes on
     desk.ui.refresh()
     desk.hooks.reviewer_did_answer_card(object(), object(), 3)  # while it reads
     desk.run_op()
-    assert desk.ui._strip_state(state) is not state
+    assert desk.ui.strip_state(state) is not state
     desk.ui.refresh()
     desk.run_op()
-    assert desk.ui._strip_state(state) is state and session.counted == 2
+    assert desk.ui.strip_state(state) is state and session.counted == 2
 
 
 # -- the windowsill ---------------------------------------------------------
@@ -684,13 +685,13 @@ def test_the_sill_is_there_while_cards_are_answered(desk):
     desk.run_op()
     bars = list(desk.mw.mainLayout)
     desk.go("overview")
-    assert desk.ui.sill is None
+    assert desk.ui.sill.web is None
     desk.go("review")
-    sill = desk.ui.sill
+    sill = desk.ui.sill.web
     assert desk.mw.mainLayout == ["toolbar", "card", sill, "bottom"]
     assert 'data-garden="sill"' in sill.html and "gh-sill.js" in sill.html
     desk.go("review")  # the next deck
-    assert desk.ui.sill is sill
+    assert desk.ui.sill.web is sill
     desk.mw.web.sent.clear()
     desk.hooks.reviewer_did_answer_card(object(), object(), 3)
     desk.run_op()
@@ -698,9 +699,9 @@ def test_the_sill_is_there_while_cards_are_answered(desk):
     desk.go("overview")  # the last card was answered
     sill.sent.clear()
     desk.ui.show_known()
-    assert desk.ui.sill is sill and sill.sent
+    assert desk.ui.sill.web is sill and sill.sent
     desk.go("deckBrowser")
-    assert desk.mw.mainLayout == bars and sill.cleaned == 1 and desk.ui.sill is None
+    assert desk.mw.mainLayout == bars and sill.cleaned == 1 and desk.ui.sill.web is None
     assert desk.log == ""
 
 
@@ -708,19 +709,19 @@ def test_the_sill_can_be_off_and_switched_while_reviewing(desk):
     desk.config["show_sill"] = False
     desk.saved(None)
     desk.go("review")
-    assert desk.ui.sill is None
+    assert desk.ui.sill.web is None
     desk.config = {**desk.config, "show_sill": True}
     desk.saved(None)
-    assert desk.ui.sill is not None
+    assert desk.ui.sill.web is not None
     desk.config = {**desk.config, "show_sill": False}
     desk.saved(None)
-    assert desk.ui.sill is None and len(desk.mw.mainLayout) == 3
+    assert desk.ui.sill.web is None and len(desk.mw.mainLayout) == 3
 
 
 def test_a_small_window_keeps_its_room_for_the_card(desk):
     desk.high = web_pages.ROOM_FOR_SILL - 1
     desk.go("review")
-    assert desk.ui.sill is None and desk.log == ""
+    assert desk.ui.sill.web is None and desk.log == ""
 
 
 def test_the_sill_follows_the_size_of_the_window(desk):
@@ -729,24 +730,24 @@ def test_the_sill_follows_the_size_of_the_window(desk):
     desk.high, desk.later = web_pages.ROOM_FOR_SILL - 1, []
     for _ in range(5):  # somebody drags the edge
         desk.ui._watch.eventFilter(None, sizes)
-    assert desk.ui.sill is not None and len(desk.later) == 1
-    desk.ui._fit_sill()
-    assert desk.ui.sill is None and len(desk.mw.mainLayout) == 3
+    assert desk.ui.sill.web is not None and len(desk.later) == 1
+    desk.ui.sill._fit_sill()
+    assert desk.ui.sill.web is None and len(desk.mw.mainLayout) == 3
     desk.high = web_pages.ROOM_FOR_SILL
     desk.ui._watch.eventFilter(None, sizes)
-    desk.ui._fit_sill()
-    sill = desk.ui.sill
+    desk.ui.sill._fit_sill()
+    sill = desk.ui.sill.web
     assert sill is not None
-    desk.ui._fit_sill()
-    assert desk.ui.sill is sill and len(desk.mw.mainLayout) == 4
+    desk.ui.sill._fit_sill()
+    assert desk.ui.sill.web is sill and len(desk.mw.mainLayout) == 4
     desk.go("deckBrowser")
     desk.ui._watch.eventFilter(None, sizes)
-    assert desk.ui.sill is None and not desk.ui._fit_due and desk.log == ""
+    assert desk.ui.sill.web is None and not desk.ui.sill._fit_due and desk.log == ""
 
 
 def test_the_sill_goes_with_the_profile_and_sleeps_with_anki(desk):
     desk.go("review")
-    sill = desk.ui.sill
+    sill = desk.ui.sill.web
     desk.app(2)
     assert sill.sent[-1] == SLEEP
     desk.hooks.profile_will_close()
@@ -756,7 +757,7 @@ def test_the_sill_goes_with_the_profile_and_sleeps_with_anki(desk):
 def test_a_sill_that_cannot_be_made_leaves_the_reviewer_alone(desk):
     desk.mw.mainLayout.insertWidget = lambda *_: 1 / 0
     desk.go("review")
-    assert desk.ui.sill is None and "ZeroDivisionError" in desk.log
+    assert desk.ui.sill.web is None and "ZeroDivisionError" in desk.log
 
 
 def test_answers_without_a_window_cost_nothing(desk):
@@ -776,7 +777,7 @@ def test_new_garden_asks_first(desk):
         lambda s, animate, hour: made.append(1)
         or {"week": 0, "day": "2026-07-01", "watered": 0.0, "event": None},
     )
-    desk.ui.ask_new_garden()
+    desk.ui.control.ask_new_garden()
     text, answer = desk.asked[0]
     assert text == (
         "Reset your progress and start again from today? "
@@ -794,7 +795,7 @@ def test_a_new_garden_that_fails_says_so(desk):
         raise OSError("read-only")
 
     desk.monkeypatch.setattr(desk.module.GardenService, "new_garden", fail)
-    desk.ui.ask_new_garden()
+    desk.ui.control.ask_new_garden()
     desk.asked[0][1](0)
     assert len(desk.tips) == 1 and "read-only" in desk.log
 
@@ -838,7 +839,7 @@ class TestSettingsDialog:
 
     def open(self, desk):
         assert desk.config_button() is None  # False would open Anki's editor
-        return desk.ui.settings_dialog
+        return desk.ui.control.dialog
 
     def garden(self, desk):
         return json.loads((desk.folder / "garden" / "state.json").read_text("utf-8"))
@@ -848,10 +849,10 @@ class TestSettingsDialog:
 
     def test_one_dialog_from_the_menu_or_the_list_of_addons(self, desk):
         desk.menu("Garden settings")
-        dialog = desk.ui.settings_dialog
+        dialog = desk.ui.control.dialog
         assert dialog.shown == 1 and self.open(desk) is dialog
         dialog.reject()
-        assert desk.ui.settings_dialog is None and desk.log == ""
+        assert desk.ui.control.dialog is None and desk.log == ""
         assert self.open(desk) is not dialog
 
     def test_all_plants_are_revived_at_one_click(self, desk):
@@ -902,14 +903,14 @@ class TestSettingsDialog:
             monkeypatch.setattr(updates, "newer", answer)
             ask(heard.append)
         assert heard == ["9.0.0", "", None] and desk.log == ""
-        desk.ui.settings_dialog = None
+        desk.ui.control.dialog = None
         desk.ui.package = "1234567890"
         assert self.open(desk).ask_version is None
 
     @pytest.mark.parametrize("days", [-40, 8])
     def test_other_dates_apply_without_a_question(self, desk, days):
         desk.config.update(earn=False, grow="weeks")  # where the dates alone set the week
-        desk.ui._read_settings()
+        desk.ui.read_settings()
         desk.ui.current().service.new_garden()
         before = len(self.archives(desk))
         dialog = self.open(desk)
@@ -1060,7 +1061,7 @@ class TestSettingsDialog:
     def test_it_closes_with_the_profile(self, desk):
         dialog = self.open(desk)
         desk.hooks.profile_will_close()
-        assert dialog.rejected and desk.ui.settings_dialog is None
+        assert dialog.rejected and desk.ui.control.dialog is None
         dialog.form.pick_start(self.TODAY - timedelta(days=40))
         dialog.ok()  # too late
         assert not dialog.accepted and "start" not in desk.config
@@ -1201,9 +1202,9 @@ def test_a_broken_op_start_does_not_raise_or_block(desk):
 def test_ok_saves_what_was_planted_and_shows_it_at_once(desk):
     desk.config["other"] = 1
     desk.config["surprise"] = False
-    desk.ui._read_settings()
+    desk.ui.read_settings()
     assert desk.config_button() is None
-    dialog = desk.ui.settings_dialog
+    dialog = desk.ui.control.dialog
     dialog.flowers = {"spots": ((3, "none"), (8, "viola")), "pots": ((8, "teal"),), "decor": ((1, "lantern"),)}
     dialog.ok()
     assert dialog.accepted == 1 and desk.config["other"] == 1
@@ -1214,7 +1215,7 @@ def test_ok_saves_what_was_planted_and_shows_it_at_once(desk):
 
 def test_cancel_forgets_what_was_planted(desk):
     assert desk.config_button() is None
-    dialog = desk.ui.settings_dialog
+    dialog = desk.ui.control.dialog
     dialog.flowers = {"spots": ((3, "none"),), "pots": ()}
     dialog.reject()
     assert not desk.config.get("spots") and desk.ui.settings.spots == ()
