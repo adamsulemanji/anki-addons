@@ -21,7 +21,6 @@ STATE = {
     "rain": False,
     "overcast": False,
     "event": None,
-    "seen": {"watered": 0, "week": 6},
     "animate": True,
     "hour": None,
 }
@@ -34,8 +33,6 @@ def test_real_messages_get_through():
     assert shell.parse_message("garden:open")[:2] == ("open", ())
     beat = 'garden:beat:{"from":0.25,"to":0.5,"since":517000}'
     assert shell.parse_message(beat)[:2] == ("beat", (0.25, 0.5, 517000))
-    seen = 'garden:seen:{"watered":1,"week":16}'
-    assert shell.parse_message(seen)[:2] == ("seen", (1, 16))
 
 
 def test_the_line_under_the_strip_has_its_room_from_the_start():
@@ -75,10 +72,6 @@ def test_the_line_under_the_strip_has_its_room_from_the_start():
         'garden:beat:{"from":0,"to":Infinity,"since":5}',
         'garden:beat:{"from":0,"to":1,"since":' + "9" * 5000 + "}",
         "garden:beat:" + "[" * 280,
-        'garden:seen:{"watered":0.5}',
-        'garden:seen:{"watered":0.5,"week":17}',
-        'garden:seen:{"watered":0.5,"week":[1]}',
-        'garden:seen:{"watered":2,"week":1}',
     ],
 )
 def test_anything_else_is_ignored(text):
@@ -252,7 +245,7 @@ def test_messages_with_any_number_in_them_are_read_or_refused(monkeypatch):
     random = Random(5)
     values = ["1" * 400, "-" + "9" * 400, "1" * 5000, "1e999", "NaN", "-Infinity", "null", "[]", '"1"', "0", "1", "0.5"]
     for _ in range(2000):
-        kind, keys = random.choice([("beat", ("from", "to", "since")), ("seen", ("watered", "week"))])
+        kind, keys = "beat", ("from", "to", "since")
         body = ",".join(f'"{k}":{random.choice(values)}' for k in keys)
         got = shell.parse_message(f"garden:{kind}:{{{body}}}")
         assert got is None or all(0 <= v <= shell.TICKS_PER_DAY for v in got.values)
@@ -506,12 +499,10 @@ def test_every_hour_has_one_light_and_the_picture_is_early(season):
 
 
 def test_always_in_full_bloom_changes_only_what_is_shown():
-    state = {"day": "2026-12-31", "week": -1.0, "watered": 0.4, "thirst": 9.0,
-             "seen": {"watered": 0.1, "week": -1.0}}
+    state = {"day": "2026-12-31", "week": -1.0, "watered": 0.4, "thirst": 9.0}
     before = json.dumps(state)
     shown = shell.dressed(state, shell.Settings(bloom=True))
     assert (shown["week"], shown["thirst"], shown["watered"]) == (16.0, 0.0, 0.4)
-    assert shown["seen"] == {"watered": 0.1, "week": 16.0}
     assert json.dumps(state) == before
 
 

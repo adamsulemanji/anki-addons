@@ -158,23 +158,6 @@ class GardenService:
             garden.shown = max(garden.shown, level)
             self._save(garden)
 
-    def window_seen(self, watered: float, week: float) -> None:
-        """The garden window showed this."""
-        with self._lock:
-            garden = self._load()
-            record = self._last_record(garden.day) or {}
-            level = self._believable(garden, watered)
-            if level is not None:
-                garden.seen_watered = max(garden.seen_watered, level)
-            today = self._today(garden)
-            shown_week = min(number(week), self._week(garden, record, today))
-            # An earned garden can shrink, and what comes back is new again.
-            garden.seen_week = (
-                shown_week if self._earned else max(garden.seen_week, shown_week)
-            )
-            if garden.epoch is not None:
-                self._save(garden)
-
     def new_garden(self, animate: bool = True, hour: Optional[float] = None) -> dict:
         """Archive the garden and start again at week 0 today. Returns the
         empty garden; follow it with a refresh. An ``OSError`` means that the old
@@ -194,7 +177,7 @@ class GardenService:
             self._unsaved, self._unsaved_records = None, {}
             fresh = GardenFile(day=garden.day, day_ends=garden.day_ends)
             start, end = self._wish(garden)
-            fresh.take(resolve(today, end, today), today)
+            fresh.take(resolve(today, end, today))
             if start or end:  # the start is today now, whatever was chosen
                 fresh.choose(None, end)
             # If never refreshed, only the collection knows which Anki day it
@@ -237,7 +220,7 @@ class GardenService:
             if not old.chose:
                 # Its dates are its own. Those in the shared settings may be
                 # from after it was put away.
-                old.take(old.term or self._term(old, today), today)
+                old.take(old.term or self._term(old, today))
                 old.choose(None, None)
                 self._save(old)
             if old.day is None:  # only the new one knew when the day ends
@@ -352,7 +335,6 @@ class GardenService:
             garden.day = today
             garden.shown = 0.0
             garden.event = None
-            garden.seen_watered = 0.0
         garden.day_ends = snapshot.day_ends
         if self._by_session:
             garden.session_seed, garden.session_last = self._studying.seed, self._studying.last
@@ -380,7 +362,7 @@ class GardenService:
                 moved = Term(snapshot.today, term.end)
                 term = follow(moved, *self._wish(garden))
         garden.epoch = (epoch if before_epoch else snapshot.epoch).isoformat()
-        garden.take(term, snapshot.today)
+        garden.take(term)
         record = {
             **state.journal_record(),
             "week": term.week(snapshot.today),
@@ -467,10 +449,8 @@ class GardenService:
             rain, overcast = bool(record.get("rain")), bool(record.get("overcast"))
         else:
             rain, overcast = self._weather_ahead(record, today)
-        week, seen_week = self._week(garden, record, today), garden.seen_week
+        week = self._week(garden, record, today)
         ahead = self._ahead(garden, record, today) if self._earned else []
-        if self._earned and not seen_week:
-            seen_week = BARE  # never looked at: the first plants are news too
         studying = self._studying if self.session_left() else StudySession()
         # Which garden this session has. Before the first refresh, and after a break
         # that nobody measured, the garden file knows.
@@ -492,10 +472,6 @@ class GardenService:
             "overcast": overcast,
             "thirst": self._condition(garden, record, today)[0],
             "event": garden.event if same_day else None,
-            "seen": {
-                "watered": garden.seen_watered if same_day else 0.0,
-                "week": seen_week,
-            },
             "animate": bool(animate),
             "hour": hour,
         }

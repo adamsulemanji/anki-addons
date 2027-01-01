@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- One page of the add-on, without Anki. Query:
-       state=JSON     window.GARDEN_STATE            kinds=strip,window  canvases to mount
+       state=JSON     window.GARDEN_STATE            kinds=strip,sill    canvases to mount
        host=CSS       style of the strip's parent    pycmd=late|none     when window.pycmd appears
        head=1         load garden.js before the canvases exist
        asleep=1       the page is built while Anki is not in front
@@ -32,7 +32,7 @@
 <body>
 <script>
   (Q.get('kinds') || 'strip').split(',').forEach(function (k) {
-    document.write(k !== 'window' ? '<div id="host" style="' + (Q.get('host') || '') + '"><canvas data-garden="' + k + '"></canvas></div>' : '<canvas data-garden="window"></canvas>');
+    document.write('<div id="host" style="' + (Q.get('host') || '') + '"><canvas data-garden="' + k + '"></canvas></div>');
   });
   if (!Q.has('head')) document.write('<script src="/web/garden.js"><\/script>');
 </script>

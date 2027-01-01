@@ -94,7 +94,7 @@ def test_day_one_with_no_file(world):
         "v": 1, "day": "2026-07-01", "week": 0.0, "ahead": [], "session": None,
         "watered": 0.0, "rain": False,
         "overcast": False, "thirst": 0.0, "event": None,
-        "seen": {"watered": 0.0, "week": 0.0}, "animate": True, "hour": None,
+        "animate": True, "hour": None,
     }
     assert list(world.folder.iterdir()) == []
 
@@ -171,26 +171,10 @@ class TestReturnBeat:
         world.do(10)
         world.next_day()
         world.service.beat_started(0.0, 0.5, 9)
-        world.service.window_seen(0.5, 0.1)
         s = world.do(5)
         assert s["event"] == {"from": 0.0, "to": 0.25, "since": None}
-        assert s["seen"]["watered"] == 0.0
-
-
-class TestSeen:
-    def test_watered_resets_daily_and_week_persists(self, world):
-        world.service.configure(d(1, 6), None)
-        world.do(10)
-        world.service.window_seen(0.5, 0.1)
-        assert world.rebuilt()["seen"] == {"watered": 0.5, "week": 0.1}
-        world.service.window_seen(0.2, 0.05)  # never backwards
-        assert world.rebuilt()["seen"] == {"watered": 0.5, "week": 0.1}
-        world.next_day()
-        assert world.rebuilt()["seen"] == {"watered": 0.0, "week": 0.1}
-        assert world.service.refresh(None)["seen"] == {"watered": 0.0, "week": 0.1}
 
     def test_before_the_first_refresh_nothing_is_written(self, world):
-        world.service.window_seen(0.5, 1)
         world.service.beat_started(0, 0.5, 1)
         assert list(world.folder.iterdir()) == []
 
@@ -289,11 +273,9 @@ class TestNewGarden:
         world.do(20)
         world.next_day()
         world.do(20)
-        world.service.window_seen(1.0, 0.4)
         s = world.service.new_garden()
         assert s["day"] == "2026-07-02"
         assert (s["week"], s["watered"], s["event"]) == (0.0, 0.0, None)
-        assert s["seen"] == {"watered": 0.0, "week": 0.0}
         assert world.rebuilt() == s
         archive = world.folder / "garden" / "archive-2026-07-02"
         assert len((archive / "journal.jsonl").read_text("utf-8").splitlines()) == 2
@@ -353,7 +335,6 @@ class TestTerm:
         assert world.do(20)["week"] == week(0, term)
         assert (world.file["epoch"], world.file["term_start"]) == ("2026-07-01", "2026-05-01")
         assert [r["G"] for r in world.lines] == [1]
-        assert world.service.cached_state()["seen"]["week"] == 0  # the window grows there
 
     def test_before_a_future_start_the_garden_waits(self, world):
         world.service.configure(d(3), None)
@@ -408,16 +389,6 @@ class TestTerm:
         assert world.service.dates()[0] == standard(EPOCH)
         world.service.configure(None, d(15))
         assert world.service.dates()[0].end == d(15)
-
-    def test_the_window_shows_growth_again_after_the_week_went_back(self, world):
-        world.service.configure(d(1, 5), d(1, 9))
-        s = world.do(20)
-        world.service.window_seen(1, s["week"])
-        world.service.configure(d(1), d(1, 9))
-        assert world.service.refresh(None)["seen"]["week"] == 0
-        world.next_day()
-        s = world.do(20)
-        assert s["seen"]["week"] == 0 < s["week"]
 
     def test_a_new_garden_starts_its_term_today(self, world):
         world.service.configure(d(1, 5), d(1, 9))
@@ -535,7 +506,6 @@ def test_many_threads_leave_a_valid_file(world):
     jobs = [
         lambda i: world.service.refresh(None),
         lambda i: world.service.beat_started(0.0, 0.5, i),
-        lambda i: world.service.window_seen(0.5, 0.1),
         lambda i: world.service.cached_state(),
     ]
     threads = [threading.Thread(target=hammer, args=(j,)) for j in jobs]
@@ -543,7 +513,7 @@ def test_many_threads_leave_a_valid_file(world):
     [t.join() for t in threads]
     assert errors == []
     s = world.rebuilt()
-    assert s["watered"] == 0.5 and s["seen"]["watered"] == 0.5
+    assert s["watered"] == 0.5
 
 
 class TestUnwritableFolder:
@@ -573,8 +543,6 @@ class TestUnwritableFolder:
         assert world.service.cached_state() == state
         world.service.beat_started(0, 1, 5)
         assert world.service.cached_state()["event"]["since"] == 5
-        world.service.window_seen(1, 0)
-        assert world.service.cached_state()["seen"] == {"watered": 1, "week": 0}
 
     def test_it_is_all_saved_once_it_can_be(self, world, disk):
         for _ in range(3):
@@ -819,12 +787,6 @@ class TestEarned:
             world.next_day()
             world.do(0)
         assert world.service.cached_state()["week"] == before
-
-    def test_the_window_sees_the_first_plants_as_new(self, world):
-        s = world.do(20)
-        assert s["seen"]["week"] == -1 < s["week"]
-        world.service.window_seen(1, s["week"])
-        assert world.service.cached_state()["seen"]["week"] == s["week"]
 
     def test_the_page_knows_what_the_next_days_bring(self, world):
         before = world.do(10)

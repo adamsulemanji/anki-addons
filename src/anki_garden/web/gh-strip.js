@@ -446,7 +446,7 @@
   /** The life layer's own cast, except that once in three minutes a bird on the ridge takes the place of the second glint. */
   function ambient(f, A, light, taken) {
     const loop = GH.life.MIN * 3, u = ((f % loop) + loop) % loop - GH.life.MIN - BIRD_AT;
-    if (taken || light > 4 || u < 0 || u >= GH.life.MIN - BIRD_AT) return GH.life.ambient(f, A, { mode: 'strip', light: light });
+    if (taken || light > 4 || u < 0 || u >= GH.life.MIN - BIRD_AT) return GH.life.ambient(f, A, { light: light });
     const q = GH.life.bird(u, A.perches[0], A.bounds, {}); if (q.done) { q.behind = []; q.names = []; }
     q.bird = q.behind[0] || null; q.behind = []; return q;
   }
@@ -679,36 +679,5 @@
   GH.strip = { passing: passing, isGlass: function (x, y) { return inWing(x, y) || inArch(x, y, 3) && y < 62; }, ambient: ambient, w: W, h: H, height: H, draw: draw, drawCan: drawCan, drawWater: drawWater, state: state, anchors: anchors, plan: plan, EVENT: EVENT, HOVER: HOVER, SLOTS: SLOTS,
     busy: busy, wet: function (week, watered) { return wetCount(watered, plan(week).length); } };
 
-  /* ================= the dev board ================= */
-  const panel = function (label, o, caption, fn) { return { label: label, w: W, h: H, caption: caption, draw: function (g, f) { draw(g, f, state(fn ? fn(f) : o)); } }; };
-  const named = {
-    week0: panel('Day one', { week: 0, watered: 0 }, 'Two pots planted. Stacked pots, a crate, seed packets, empty baskets.'), week1: panel('Week 1', { week: 1, watered: 0.5 }, 'Two sprouts in a painted house.'), week4: panel('Week 4', { week: 4, watered: 0.5 }, 'First flowers, first basket.'),
-    week8: panel('Week 8', { week: 8, watered: 0.5 }, 'Both baskets and the window box.'), week12: panel('Week 12', { week: 12, watered: 0.5 }, 'Pots spread along the wall.'), week16: panel('Week 16', { week: 16, watered: 0.5 }, 'Full, and the climber is over the ridge.'),
-    morning: panel('Early', { watered: 0, light: 'morning' }, '5:00 to 8:00. Dry soil, everything a little slack.'), soft: panel('Day', { watered: 0.5, light: 'day' }, '8:00 to 17:00, whatever the count.'), idle: panel('Nothing happening', { watered: 1, life: false }, 'Plants, baskets and climber only.'), half: panel('Half watered', { watered: 0.5 }, 'The doorstep, the left wing and the start of the doorway are done.'), gold: panel('All watered', { watered: 1 }, 'Caught up: gold at any hour.'),
-    rainy: panel('Rain', { watered: 0.5, light: 'rain' }, 'Outside the glass.'), rainlit: panel('Rain, all watered', { watered: 1, light: 'rain' }, 'Lit from inside.'),
-    back: panel('Back from reviews', {}, 'Plays once.', function (f) { const k = f % 96; return { life: false, event: { wateredFrom: 0.35, wateredTo: 0.6, sinceTick: f - k + 12 } }; }),
-    last: panel('Last of the day', {}, 'Ends in the turn to gold.', function (f) { const k = f % 96; return { life: false, event: { wateredFrom: 0.7, wateredTo: 1, sinceTick: f - k + 12 } }; }),
-    hover: panel('Pointer', {}, 'The doors open wider, the lantern lights, the can hops. The light stays the hour\'s.', function (f) { const k = f % 48; return { watered: 0.5, life: false, hover: k >= 12 ? f - k + 12 : null, left: k >= 36 ? f - k + 36 : null }; }),
-    afternoon: panel('Late afternoon', { watered: 0.5, hour: 18 }, '17:00 to 19:00.'),
-    evening: panel('Evening', { watered: 0.5, hour: 20 }, '19:00 to 21:00. Dusk in the panes, the doorway warm.'), night: panel('Night', { watered: 0.5, hour: 23 }, '21:00 to 5:00. Lit by the lantern and the doorway.'),
-    eveningrain: panel('Evening, rain', { watered: 0.4, hour: 20, rain: true }, 'Rain in the hour\'s own light.'), nightrain: panel('Night, rain', { watered: 0.4, hour: 23, rain: true }, 'Rain in the hour\'s own light.'),
-    lastnight: panel('Last of the day, at night', {}, 'The lamps come up, then gold.', function (f) { const k = f % 96; return { hour: 23, life: false, event: { from: 0.7, to: 1, since: f - k + 12 } }; }),
-    hovernight: panel('Pointer, at night', {}, 'The doors open and the doorway comes up to amber in two swaps. Never gold.', function (f) { const k = f % 48; return { hour: 23, watered: 0.5, life: false, hover: k >= 12 ? f - k + 12 : null, left: k >= 36 ? f - k + 36 : null }; }),
-  };
-  const panels = Object.assign({ extras: Object.keys(named).map(function (k) { return named[k]; }) }, named);
-  panels.extras.forEach(function (p, i) { panels['extras' + i] = p; });
-  PX.direction({ id: 'strip', name: 'Strip', fps: 12, palette: Object.keys(C).map(function (k) { return { name: GH.ROLES[k][0], hex: C[k], role: GH.ROLES[k][1] }; }), panels: panels, motion: [
-    ['The can goes out', '2 still, 2 lift, 4 to 14 a leg', 'Lifts 2 px a tick, then walks in whole pixels at one speed, 2 px up while it travels. Ticks are shared out by distance. It passes behind everything that flowers, carried low, and is lifted only at the pot. To a wing it goes in through the door and moves among the pots there, in front of the leaves and behind the flowers.'],
-    ['A pour', '1 tilt, 6 pour, 1 upright', 'Water reaches the soil on the 3rd tick. Lights run down the stream 2 px a tick, the splash swaps every tick, and on the 6th only the lower half of the stream is left. Two pours at most: the first and the last of the pots earned where the can can be seen; one if there is only one.'],
-    ['Soil and plants', '2, 3, 2, 4 ticks', 'Soil turns dark at once. Plant: slack 2, dips 3, half up 2, stands 1 px tall 4, rest. Every other pot earned takes its turn between the two pours, in the fixed order; those past the last pour follow 2 ticks apart, by tick 37.'],
-    ['Turn to gold', '3 ticks, then held', 'Only after the can is home, at tick 43 at the latest. Lower panes warm first for 3 ticks, then all the glass, the step and the lantern together. From evening one amber step of 3 ticks instead; from night the lamps come up for 2 ticks, amber for 2, then gold. Palette swaps, no fades. The whole beat is 48 ticks.'],
-    ['Light', '1 swap', 'The local clock picks it, not the watering: early 5 to 8, day to 17, warm to 19, evening to 21, night to 5. Gold means caught up.'],
-    ['Idle plants', '10 to 28 ticks in 240', 'Each species moves its own parts: peonies nod one after another, lavender flicks spike by spike, faces dip. Golden-ratio phases. Dry plants keep still.'],
-    ['Baskets', '7 poses × 4 ticks in 480', 'The basket leads by 1 px, the middle follows 4 ticks later, the tips 4 after that. A watered one is pushed once: 5 poses × 2 ticks.'],
-    ['Climber', '1 leaf × 4 ticks', 'A shiver climbs one leaf every 2 ticks from root to tip, two leaves 1 px down at a time. Once in 480, and not while it is dry.'],
-    ['Pointer on the house', '3 ticks, then held', 'Doors go from 6 px to 8 to 11, the lantern lights by day, and the can hops 1 px for 4 ticks. At night the doorway comes up to amber in two swaps. The pointer never brings gold or cream: those mean caught up. Going: 2 ticks half open, then shut back.'],
-    ['Rain', 'every tick', '7 px streaks, 6 px a tick, leaning 1 px in 2, one to a column. By day the glass is a step below overcast, with cloud under the roof, so the white shows. Drawn only where the house already has a pixel, so no streak falls on the bare page. Splashes on ridge, eave and step: 3 ticks, 1 px wider each.'],
-    ['Robin', '94 ticks, once in 3 minutes', 'By day only. The bird from the life layer, drawn solid because we are outside with it. Lands on the right ridge, flicks its tail twice, looks back, goes.'],
-  ].map(function (m) { return { name: m[0], frames: m[1], note: m[2] }; }) });
   GH.PAINTS = PAINTS; GH.paintHouse = paintHouse;
 })();

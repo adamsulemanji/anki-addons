@@ -23,7 +23,7 @@ def record(day, **over):
 def garden():
     return GardenFile(
         epoch="2026-07-01", term_start="2026-07-13", term_end="2026-11-24", day="2026-07-09", day_ends=1.5e9, shown=0.3,
-        event={"from": 0.1, "to": 0.3, "since": 99}, seen_watered=0.2, seen_week=1.4,
+        event={"from": 0.1, "to": 0.3, "since": 99},
     )
 
 
@@ -60,7 +60,7 @@ class TestState:
     @pytest.mark.parametrize("field,bad", [
         ("epoch", 7), ("epoch", "soon"), ("day", None), ("shown", "x"),
         ("shown", float("nan")), ("event", [1]), ("event", {"from": 1}),
-        ("seen_week", {}), ("term_start", "13 July"), ("term_end", 20261124),
+        ("term_start", "13 July"), ("term_end", 20261124),
     ])
     def test_a_bad_field_falls_back_alone(self, store, field, bad):
         store.save(garden())
@@ -69,7 +69,6 @@ class TestState:
         store.state_path.write_text(json.dumps(data), "utf-8")
         loaded = store.load()
         assert getattr(loaded, field) == getattr(GardenFile(), field)
-        assert loaded.seen_watered == 0.2
 
     @pytest.mark.parametrize("raw", [b"", b"{\"epoch\": \"2026", b"[]", b"\xff\xfe\x00"])
     def test_unreadable_file_is_kept_aside(self, store, raw):

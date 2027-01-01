@@ -29,7 +29,7 @@ for (const scale of [1, 1.25, 1.5, 1.75, 2, 2.25, 2.8]) test(`the art is on the 
   try {
     const page = await browser.newPage({ viewport: null }), errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
-    for (const kinds of ['strip', 'window']) {
+    for (const kinds of ['strip', 'sill']) {
       await page.goto(query(server, { kinds, state: S({ animate: false }) }));
       const got = await page.evaluate(wrongPixels, (await page.screenshot()).toString('base64'));
       expect(got.dpr).toBeCloseTo(scale, 3);

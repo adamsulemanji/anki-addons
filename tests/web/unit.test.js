@@ -28,7 +28,7 @@ describe('clocks', () => {
 
 describe('normalize', () => {
   test('nothing at all is day one', () => {
-    expect(_.normalize(null)).toEqual({ day: null, week: 0, watered: 0, rain: false, overcast: false, thirst: 0, season: null, event: null, finish: null, seen: null, spots: {}, pots: {}, decor: {}, paint: '', ahead: [], session: null, animate: true, hour: null });
+    expect(_.normalize(null)).toEqual({ day: null, week: 0, watered: 0, rain: false, overcast: false, thirst: 0, season: null, event: null, finish: null, spots: {}, pots: {}, decor: {}, paint: '', ahead: [], session: null, animate: true, hour: null });
   });
   test('overcast is a plain yes or no, and an older engine that does not send it means no', () => {
     expect(_.normalize({ week: 3 }).overcast).toBe(false);
@@ -36,8 +36,8 @@ describe('normalize', () => {
     expect(_.normalize({ week: 3, overcast: 1 }).overcast).toBe(true);
   });
   test('out of range and broken values are made safe', () => {
-    const s = _.normalize({ week: 40, watered: NaN, hour: '7', event: { from: 0.1 }, seen: {} });
-    expect([s.week, s.watered, s.hour, s.event, s.seen]).toEqual([16, 0, null, null, null]);
+    const s = _.normalize({ week: 40, watered: NaN, hour: '7', event: { from: 0.1 } });
+    expect([s.week, s.watered, s.hour, s.event]).toEqual([16, 0, null, null]);
   });
   test('hour 0 is midnight, not the real clock', () => expect(_.normalize({ hour: 0 }).hour).toBe(0));
 });
@@ -92,42 +92,11 @@ describe('the return beat', () => {
   });
 });
 
-describe('the garden window', () => {
-  const seen = { watered: 0.3, week: 3 };
-  test('begins with what it last showed, never ahead of what is true', () => {
-    expect(_.lastSeen(state({ week: 3.4, watered: 0.5, seen }))).toEqual({ watered: 0.3, week: 3 });
-    expect(_.lastSeen(state({ week: 2, watered: 0.1, seen }))).toEqual({ watered: 0.1, week: 2 });
-    expect(_.lastSeen(state({ week: 3.4, watered: 0.5, seen: { watered: 0.3 } }))).toEqual({ watered: 0.3, week: 3.4 });
-  });
-  test('nobody knows what it last showed: what is true, so nothing plays', () => expect(_.lastSeen(state({ week: 3, watered: 0.5 }))).toEqual({ watered: 0.5, week: 3 }));
-
-  // an art where a plant grows at every whole week, 20 ticks each, and a pot takes 10 ticks, and gold 5
-  const GH = {
-    SCENE_TAIL: 100,
-    sceneGrowLength: (week, from) => Math.max(0, Math.floor(week) - Math.floor(from)) * 20,
-    sceneEventLength: (week, from, to) => (wet(week, to) - wet(week, from)) * 10 + (to >= 1 && from < 1 ? 5 : 0),
-    sceneSequence: (week, o) => { const g = o.grow ? o.grow.since + GH.sceneGrowLength(week, o.grow.from) : 0; return { end: o.event ? Math.max(g, o.event.since) + GH.sceneEventLength(week, o.event.from, o.event.to) : g }; },
-  };
-  const seq = (from, to) => _.sequence({ watered: 0.3, week: 3, ...from }, { watered: 0.3, week: 3, ...to }, 500, GH);
-  test('growth and settle together: one start, one end, and then the tail', () => {
-    expect(seq({}, { watered: 0.5, week: 4 })).toEqual({ since: 500, grow: { from: 3, since: 500 }, event: { from: 0.3, to: 0.5, since: 500 }, end: 540, until: 640 });
-  });
-  test('only what has something to show is handed on', () => {
-    expect(seq({}, { watered: 0.5, week: 3.4 })).toMatchObject({ grow: null, end: 520 });
-    expect(seq({}, { watered: 0.31, week: 5 })).toMatchObject({ event: null, grow: { from: 3 }, end: 540 });
-    expect(seq({}, { watered: 0.31, week: 3.4 })).toBeNull();
-    expect(seq({}, {})).toBeNull();
-  });
-  test('the last step to 1 is always worth seeing', () => expect(seq({ watered: 0.99 }, { watered: 1 }).end).toBeGreaterThan(500));
-});
-
 describe('size', () => {
   const whole = (x) => expect(Math.abs(x - Math.round(x))).toBeLessThan(1e-6);
   test('whole device pixels per art pixel at every display scale', () => {
     for (const dpr of [1, 1.1, 1.25, 1.5, 1.75, 2, 2.2, 2.5, 3]) {
       whole(_.fitStrip(900, dpr, 264).scale * dpr);
-      const w = _.fitWindow(1280, 720, dpr, 320, 180);
-      whole(w.scale * dpr); whole(w.left * dpr); whole(w.top * dpr);
     }
     expect(_.fitStrip(900, 2, 264)).toEqual({ scale: 2, width: 264 });
     expect(_.fitStrip(900, 1, 264)).toEqual({ scale: 2, width: 264 });
@@ -137,12 +106,6 @@ describe('size', () => {
     expect(_.fitStrip(527, 1, 264).width).toBe(262);
     expect(_.fitStrip(391, 1, 264).width).toBe(194);
     expect(_.fitStrip(0, 1, 264).width).toBe(2);
-  });
-  test('the window takes the largest whole scale and centres it', () => {
-    expect(_.fitWindow(1280, 720, 1, 320, 180)).toEqual({ scale: 4, left: 0, top: 0 });
-    expect(_.fitWindow(1279, 720, 1, 320, 180).scale).toBe(3);
-    expect(_.fitWindow(1000, 700, 1, 320, 180)).toEqual({ scale: 3, left: 20, top: 80 });
-    expect(_.fitWindow(200, 100, 1, 320, 180).scale).toBe(1);
   });
 });
 
@@ -173,7 +136,7 @@ test('a page starts awake unless it was built asleep', () => {
 });
 
 test('how long a page goes untouched before it dozes', () => {
-  expect([_.dozeAfter(['strip']), _.dozeAfter(['window']), _.dozeAfter(['strip', 'window'])]).toEqual([180000, 600000, 600000]);
-  expect([_.dozeAfter(['strip'], 5000), _.dozeAfter(['window'], 0)]).toEqual([5000, 0]); // 0: never
+  expect([_.dozeAfter(['strip']), _.dozeAfter(['sill'])]).toEqual([180000, 180000]);
+  expect([_.dozeAfter(['strip'], 5000), _.dozeAfter(['sill'], 0)]).toEqual([5000, 0]); // 0: never
   for (const bad of [undefined, null, NaN, -1, Infinity, '5000', true]) expect(_.dozeAfter(['strip'], bad)).toBe(180000);
 });

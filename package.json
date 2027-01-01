@@ -5,8 +5,8 @@
   "scripts": {
     "lint": "bun tests/web/lint.js",
     "test:web": "bun test ./tests/web/ && bun test ./tests/web/scales.js",
-    "test:web:one": "bun test ./tests/web/browser.test.js -t '^ ?(mounting|the return beat|the garden window|the pointer|the term|the loop|timing of the art|asleep)'",
-    "test:web:two": "bun test ./tests/web/unit.test.js ./tests/web/moments.test.js && bun test ./tests/web/browser.test.js -t '^(?! ?(mounting|the return beat|the garden window|the pointer|the term|the loop|timing of the art|asleep))' && bun test ./tests/web/scales.js"
+    "test:web:one": "bun test ./tests/web/page.test.js ./tests/web/scenes.test.js ./tests/web/unit.test.js ./tests/web/moments.test.js ./tests/web/pictures.test.js",
+    "test:web:two": "bun test ./tests/web/rest.test.js ./tests/web/shop.test.js && bun test ./tests/web/scales.js"
   },
   "devDependencies": {
     "playwright-core": "^1.66.1"

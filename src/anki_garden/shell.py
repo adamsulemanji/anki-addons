@@ -497,8 +497,8 @@ def awake_js(awake: bool) -> str:
     return f"window.Garden?(window.Garden.setAwake({to_js(bool(awake))}),true):false"
 
 
-# Somebody is studying next to the garden window. That is as good as a touch on
-# it, or the garden would doze through the very work that waters it.
+# A card was answered. That is as good as a touch on the windowsill, or it would
+# doze through the very work that waters it.
 TOUCH_JS = "window.Garden&&window.Garden.touch()"
 
 
@@ -677,8 +677,7 @@ def dressed(state: dict, settings: Settings) -> dict:
     day = iso_date(state.get("day")) or _date.today()
     if settings.bloom:  # only what is shown: the garden's own progress goes on
         full = float(GARDEN_WEEKS)
-        seen = {**(state.get("seen") or {"watered": 0.0}), "week": full}
-        state = {**state, "week": full, "thirst": 0.0, "seen": seen, "ahead": []}
+        state = {**state, "week": full, "thirst": 0.0, "ahead": []}
     elif settings.grow == "session" and state.get("session"):
         state = in_session(state)
     if settings.bloom or settings.grow != "session":
@@ -713,7 +712,6 @@ def in_session(state: dict) -> dict:
         "watered": 1.0 if done else PERKY,
         # Only finishing the day is worth the watering can.
         "event": {**event, "from": PERKY} if event and done else None,
-        "seen": {"watered": PERKY, "week": week},
     }
 
 
@@ -779,7 +777,7 @@ def preview_state(
 
 
 class Message(NamedTuple):
-    kind: str  # "open", "beat" or "seen"
+    kind: str  # "open" or "beat"
     values: Tuple[float, ...] = ()
 
 
@@ -801,13 +799,6 @@ def parse_message(text: Any) -> Optional[Message]:
         if start is None or to is None or since is None or start > to:
             return None
         return Message("beat", (start, to, since))
-    if text.startswith("garden:seen:"):
-        data = _json_object(text[len("garden:seen:") :])
-        watered = _between(data.get("watered"), 0, 1)
-        week = _between(data.get("week"), -1, WEEKS)  # -1: still bare
-        if watered is None or week is None:
-            return None
-        return Message("seen", (watered, week))
     return None
 
 

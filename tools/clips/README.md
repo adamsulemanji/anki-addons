@@ -7,7 +7,7 @@ pictures, and a change to the art only needs a new run.
 
 ```bash
 node tools/clips/render.mjs                    # everything, into dist/clips/
-node tools/clips/render.mjs semester light     # only these shots
+node tools/clips/render.mjs banner light       # only these shots
 node tools/clips/render.mjs --list             # the shots and their lengths
 node tools/clips/render.mjs --sheet weather    # a contact sheet, to check a shot quickly
 ```
@@ -19,7 +19,7 @@ To watch a shot, open `tools/clips/stage.html?shot=semester&play=1` in a browser
 
 ## What is where
 
-- `shots.js`: the shots. Each is a function of the frame number that hands `GH.scene` or
+- `shots.js`: the shots. Each is a function of the frame number that hands
   `GH.strip.draw` a tick and the options the page runtime would. The timings a person may
   want to change are constants at the top of each shot; the week times of the semester
   (`WEEK_AT`) sit on the beats of the music.

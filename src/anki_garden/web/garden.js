@@ -5,9 +5,8 @@
  *   <canvas data-garden="strip">    the glasshouse from outside, 2 CSS px per art px, centred in its parent
  *   <canvas data-garden="sill">     the windowsill under the cards, drawn like the strip at half its size. Needs gh-sill.js. It is only looked at:
  *                                   it takes no clicks and tells Python nothing, so the strip still gets its own beat
- *   <canvas data-garden="window">   the garden, at the largest whole scale that fits the page
  *
- * draws them at once from window.GARDEN_STATE (docs/overview.md §7.1) and runs one clock for both.
+ * draws them at once from window.GARDEN_STATE (docs/overview.md §7.1) and runs one clock for all of them.
  *
  * Garden.setState(state)   show a newer state. The page decides whether it earns the return beat.
  * Garden.setAwake(flag)    false while Anki is not the app in front: every picture stands still, as on a hidden page, and what
@@ -15,7 +14,7 @@
  * Dozing                   the same standing still, when nobody has touched the page for a while: see DOZE. A touch, setAwake
  *                          turning true, or the page coming back into view ends it. window.GARDEN_DOZE_MS sets another
  *                          length in milliseconds, 0 for never. With motion off there is nothing to stop and it never dozes.
- * Garden.touch()           someone is here, though not on this page: they are studying next to the garden window. Ends a doze.
+ * Garden.touch()           someone is here, though not on this page: a card was answered. Ends a doze.
  * Garden.items             what is mounted
  * Garden.stopAll()         stop everything and let go of the page (also runs if this file is evaluated twice)
  * Garden.debug()           the current tick, hour and light, and counters, for tests. drawn: how often the art was asked for a
@@ -27,8 +26,7 @@
  *   garden:open                         the strip was clicked, or Enter or Space was pressed on it
  *   garden:beat:{"from","to","since"}   the strip's return beat started on tick `since`, or a rise that Python
  *                                       marked as owed was too small for one and is simply on screen
- *   garden:seen:{"watered","week"}      the garden window has shown this much, or has begun to water or grow its way there
- * Beat and seen wait until pycmd exists (Anki adds it a moment after the page loads). A browser has none.
+ * A beat waits until pycmd exists (Anki adds it a moment after the page loads). A browser has none.
  *
  * Two clocks, kept apart: the tick counts twelfths of a second since midnight UTC and drives motion;
  * the hour is local time and drives the light.
@@ -40,7 +38,7 @@
   const DAY = 86400000, FPS = 12, TICKS = DAY / 1000 * FPS;
   const STRIP_CSS = 2;        // CSS px per art px on the deck screen
   const SILL_CSS = 1;         // and under the cards, where the card needs the room
-  const DOZE = { strip: 3 * 60000, sill: 3 * 60000, window: 10 * 60000 }; // ms without a touch before the pictures stand still
+  const DOZE = { strip: 3 * 60000, sill: 3 * 60000 }; // ms without a touch before the pictures stand still
   const DOZE_LATE = 60000;    // ms it may wait beyond that for an empty stage, so that no bee is left hanging in the air
   const EMPTY = 2 * FPS;      // ticks at the start of each of the life layer's minutes with no visitor about, on either picture
   const TOUCH = ['pointermove', 'pointerdown', 'wheel', 'keydown', 'touchstart'];
@@ -61,7 +59,7 @@
   /** Any state from Python, made safe to draw. */
   _.normalize = function (s) {
     s = s || {};
-    const ev = s.event, seen = s.seen;
+    const ev = s.event;
     return {
       day: s.day || null,
       week: num(s.week) ? clamp(s.week, -1, 16) : 0, // below 0: bare, nothing is earned yet
@@ -72,7 +70,6 @@
       season: typeof s.season === 'string' && window.GH && window.GH.SEASONS.indexOf(s.season) >= 0 ? s.season : null,
       event: ev && num(ev.from) && num(ev.to) ? { from: ev.from, to: ev.to, since: num(ev.since) ? ev.since : null } : null,
       finish: s.finish && num(s.finish.since) ? { since: s.finish.since } : null, // the deck of this session is done: petals on the strip
-      seen: seen && num(seen.watered) ? { watered: seen.watered, week: num(seen.week) ? seen.week : null } : null,
       spots: s.spots && typeof s.spots === 'object' ? s.spots : {}, // what grows where, from the flower shop; none: as composed
       pots: s.pots && typeof s.pots === 'object' ? s.pots : {},
       decor: s.decor && typeof s.decor === 'object' ? s.decor : {}, paint: typeof s.paint === 'string' ? s.paint : '', // what stands in the yard and behind the house (gh-items.js)
@@ -108,33 +105,10 @@
     return { event: beat, report: beat };
   };
 
-  /** What the garden window shows first: what it last showed today, or, when nobody knows, what is true now. */
-  _.lastSeen = function (s) {
-    const seen = s.seen || s;
-    return { watered: Math.min(seen.watered, s.watered), week: seen.week === null ? s.week : Math.min(seen.week, s.week) };
-  };
-
-  /** What the garden window plays to get from one { watered, week } to a later one, starting now: the plants that grew, then
-   *  the pots that were earned. GH: the art, which knows how long each takes.
-   *  Returns { since, grow, event, end, until } or null when there is nothing to see. grow and event (either may be null) go to
-   *  GH.scene; end: the tick it is over; until: the tick from which the scene no longer needs to be told of it. */
-  _.sequence = function (from, to, now, GH) {
-    const grow = GH.sceneGrowLength(to.week, from.week) > 0 ? { from: from.week, since: now } : null;
-    const event = to.watered > from.watered && GH.sceneEventLength(to.week, from.watered, to.watered) > 0 ? { from: from.watered, to: to.watered, since: now } : null;
-    if (!grow && !event) return null;
-    const end = GH.sceneSequence(to.week, { grow: grow, event: event }).end;
-    return { since: now, grow: grow, event: event, end: end, until: end + GH.SCENE_TAIL };
-  };
-
   /** The strip in a parent `avail` CSS px wide. art: its full width. css: CSS px per art px, if not the strip's. Width stays even, so the house stays centred. */
   _.fitStrip = function (avail, dpr, art, css) {
     const scale = Math.max(1, Math.round((css || STRIP_CSS) * dpr)) / dpr, room = Math.floor(avail / scale + 1e-6);
     return { scale: scale, width: Math.max(2, Math.min(art, room - room % 2)) };
-  };
-  /** The garden in a page vw x vh CSS px. Whole device px per art px, as large as fits, never below one. */
-  _.fitWindow = function (vw, vh, dpr, w, h) {
-    const scale = Math.max(1, Math.floor(Math.min(vw * dpr / w, vh * dpr / h) + 1e-6)) / dpr;
-    return { scale: scale, left: _.snap((vw - w * scale) / 2, dpr), top: _.snap((vh - h * scale) / 2, dpr) };
   };
   _.snap = function (css, dpr) { return Math.round(css * dpr) / dpr; };
 
@@ -179,15 +153,14 @@
   const ART = { // what differs between the two pictures
     strip: { w: function () { return window.GH.strip.w; }, h: function () { return window.GH.strip.h; } },
     sill: { w: function () { return window.GH.sill.w; }, h: function () { return window.GH.sill.h; } },
-    window: { w: function () { return window.GH.W; }, h: function () { return window.GH.H; } },
   };
 
   /** The strip's art, or the sill's, which has the same shape. */
   const artOf = function (it) { return it.kind === 'sill' ? window.GH.sill : window.GH.strip; };
 
-  /** The light on tick f. Until a beat or a settle is over it is the light from before; the art stages the turn to gold itself. */
-  function lightOf(it, f) {
-    const p = it.play, v = it.kind !== 'window' ? (it.event ? it.event.from : it.state.watered) : p && p.event && f < p.end ? p.event.from : it.view.watered;
+  /** The light now. Until a beat is over it is the light from before; the art stages the turn to gold itself. */
+  function lightOf(it) {
+    const v = it.event ? it.event.from : it.state.watered;
     return window.GH.lightFor(hourFor(it.state), v >= 1, it.state.season);
   }
 
@@ -195,16 +168,11 @@
   function optsFor(it, still) {
     if (window.GH.choose) window.GH.choose(it.state.spots, it.state.pots, !!it.state.session, it.state.decor, it.state.paint);
     const s = it.state, o = { hour: hourFor(s), rain: s.rain, overcast: s.overcast, season: s.season, thirst: s.thirst, life: !still, still: !!still };
-    if (it.kind !== 'window') {
-      o.grew = still ? null : it.grew; o.finish = still ? null : it.finish;
-      o.week = s.week; o.watered = s.watered; o.event = still ? null : it.event || it.after;
-      // with motion off the pointer's answer is its last frame, held
-      o.hover = still ? (it.over ? -1000 : null) : it.hover; o.left = still ? null : it.left;
-      o.theme = document.querySelector('.nightMode, .night-mode') ? 'dark' : 'light';
-    } else {
-      const p = still ? null : it.play;
-      o.week = it.view.week; o.watered = it.view.watered; o.event = p && p.event; o.grow = p && p.grow; o.pointer = still ? null : it.pointer;
-    }
+    o.week = s.week; o.watered = s.watered; o.event = still ? null : it.event || it.after;
+    o.grew = still ? null : it.grew; o.finish = still ? null : it.finish;
+    // with motion off the pointer's answer is its last frame, held
+    o.hover = still ? (it.over ? -1000 : null) : it.hover; o.left = still ? null : it.left;
+    o.theme = document.querySelector('.nightMode, .night-mode') ? 'dark' : 'light';
     return o;
   }
 
@@ -221,24 +189,12 @@
   function paint(it, f, still) {
     const g = blank(it.surface);
     try {
-      const o = optsFor(it, still);
-      if (it.kind !== 'window') artOf(it).draw(g, f, o); else window.GH.scene(g, f, o);
+      artOf(it).draw(g, f, optsFor(it, still));
       show(it, g);
     } catch (e) { // keep the last good picture and the clock
       if (!count.errors++) console.error('Garden: drawing the ' + it.kind + ' failed', e);
     }
-    it.checked = f; it.light = lightOf(it, f); it.dirty = false; it.drawn++; count.drawn++;
-    if (it.kind === 'window') seen(it);
-  }
-
-  /** The garden window tells Python once it has shown a level. What waits behind a settle has not been shown yet. */
-  function seen(it) {
-    if (asleep() || !it.known) return;
-    const now = { watered: it.view.watered, week: it.view.week }, key = it.state.day + JSON.stringify(now);
-    if (key === it.told) return;
-    it.told = key;
-    if (window.GARDEN_STATE) window.GARDEN_STATE = Object.assign({}, window.GARDEN_STATE, { seen: now });
-    tell('garden:seen:' + JSON.stringify(now));
+    it.checked = f; it.light = lightOf(it); it.dirty = false; it.drawn++; count.drawn++;
   }
 
   /** The count has gone backwards since this picture was drawn: midnight UTC, or someone set the clock back. */
@@ -246,12 +202,10 @@
     if (it.checked === null || f >= it.checked) return;
     if (it.checked - f > TICKS / 2) { // midnight UTC: the count starts again, what is playing carries on
       const back = function (o) { return o && Object.assign({}, o, { since: o.since - TICKS }); };
-      it.event = back(it.event); it.after = back(it.after); it.pointer = back(it.pointer); it.arrived = back(it.arrived);
-      if (it.play) it.play = Object.assign(back(it.play), { event: back(it.play.event), grow: back(it.play.grow), end: it.play.end - TICKS, until: it.play.until - TICKS });
-      it.grew = back(it.grew); it.finish = back(it.finish);
+      it.event = back(it.event); it.after = back(it.after); it.grew = back(it.grew); it.finish = back(it.finish);
       if (it.hover !== null) it.hover -= TICKS;
       if (it.left !== null) it.left -= TICKS;
-    } else it.grew = it.finish = it.after = it.pointer = it.arrived = it.hover = it.left = null; // the clock was set back, or this is the morning after: all of it is over
+    } else it.grew = it.finish = it.after = it.hover = it.left = null; // the clock was set back, or this is the morning after: all of it is over
     it.checked = f; it.dirty = true;
   }
 
@@ -262,20 +216,13 @@
       const t = f - it.event.since;
       if (t < 0 || t >= artOf(it).EVENT) { it.after = t < 0 ? null : it.event; it.event = null; decide(it, f); it.dirty = true; }
     }
-    if (it.kind === 'window') {
-      follow(it, f);
-      if (it.arrived && f > it.arrived.since + 1) { // still on that plant a whole tick later: it did not just sweep past
-        if (!playing(it, f)) { it.pointer = Object.assign({}, it.arrived, { since: f }); it.dirty = true; }
-        it.arrived = null;
-      }
-    }
     const rest = artOf(it).HOVER;
     if (it.left !== null && f - it.left > rest) { it.hover = it.left = null; it.dirty = true; }
-    if (it.dirty || it.checked === null || lightOf(it, f) !== it.light) return true;
+    if (it.dirty || it.checked === null || lightOf(it) !== it.light) return true;
     if (f === it.checked) return false;
     if (it.event || it.left !== null || it.hover !== null && f - it.hover <= rest || f - it.checked > FPS) return true;
-    const busy = it.kind !== 'window' ? artOf(it).busy : window.GH.sceneBusy, o = optsFor(it, false);
-    for (let k = it.checked; k < f; k++) if (busy(k, o)) return true;
+    const o = optsFor(it, false);
+    for (let k = it.checked; k < f; k++) if (artOf(it).busy(k, o)) return true;
     it.checked = f; // the same picture still holds on this tick
     return false;
   }
@@ -338,31 +285,6 @@
     if (!moving(it)) { it.event = null; it.shown = s.watered; } // it lands at once
   }
 
-  const playing = function (it, f) { return !!it.play && f < it.play.end; };
-
-  /** Bring the garden window's picture after its state. What is playing plays to its end, and only then does the next thing start. */
-  function follow(it, f) {
-    const v = it.view, to = { watered: it.state.watered, week: it.state.week };
-    if (it.play && (!moving(it) || f < it.play.since || f >= it.play.until)) { it.play = null; it.dirty = true; } // motion went off, it is long over, or the clock was set back
-    if (v.watered === to.watered && v.week === to.week) return;
-    const back = to.watered < v.watered || to.week < v.week; // an undo, or a new garden: there at once
-    if (!back && it.play && (f < it.play.end || !clear(it, f))) return;
-    it.play = back || !moving(it) ? null : _.sequence(v, to, f, window.GH);
-    it.view = to; it.dirty = true;
-  }
-
-  /** After a settle the scene keeps visitors away that should have come during it. Forgetting it while one of them would be on
-   *  its way makes a bee appear in mid air, so the next settle waits until the picture is the same with and without. */
-  const spare = [];
-  function clear(it, f) {
-    const o = optsFor(it, false), d = [o, Object.assign({}, o, { event: null, grow: null })].map(function (q, i) {
-      const g = blank(spare[i] || (spare[i] = new window.PX.Surface(window.GH.W, window.GH.H)));
-      try { window.GH.scene(g, f, q); } catch (e) { g.d.fill(0); } // paint() is the one that reports it
-      return g.d;
-    });
-    return d[0].every(function (v, i) { return v === d[1][i]; });
-  }
-
   /** Has a plant reached its next stage since the last state? Another choice of flowers, or another deck, is not growth. */
   function grewOn(it, was, s) {
     const same = function (k) { return JSON.stringify(was[k]) === JSON.stringify(s[k]); };
@@ -375,14 +297,8 @@
     const f = tick(), known = it.known, newDay = known && it.state.day && s.day && it.state.day !== s.day, was = it.state;
     rewind(it, f);
     it.state = s; it.known = it.dirty = true;
-    const words = (it.kind === 'window' ? 'The garden: ' : 'Garden: ') + _.label(s);
+    const words = 'Garden: ' + _.label(s);
     if (it.words !== words) { it.words = words; it.canvas.setAttribute('aria-label', words); }
-    if (it.kind === 'window') {
-      if (!known) { it.play = null; it.view = _.lastSeen(s); } // from here on the page knows better than `seen` what it has shown
-      else if (newDay) { it.play = null; it.view = { watered: 0, week: it.view.week }; }
-      follow(it, f);
-      return;
-    }
     if (s.watered !== was.watered || s.week !== was.week) it.after = null;
     if (known && grewOn(it, was, s)) it.grew = { from: was.week, since: f };
     if (newDay) { it.event = null; it.shown = 0; it.played = null; }
@@ -401,8 +317,8 @@
     if (it.kind === 'sill') s = Object.assign({}, s, { event: null }); // that one is the strip's
     if (!asleep()) { it.pending = null; apply(it, s); return; }
     if (!it.known) { // the first picture of a page that starts asleep: the level from before whatever is owed
-      const owed = s.event && s.event.since === null, before = it.kind === 'window' ? _.lastSeen(s) : owed ? { watered: s.event.from } : {};
-      apply(it, Object.assign({}, s, { event: owed ? null : s.event, seen: null }, before));
+      const owed = s.event && s.event.since === null, before = owed ? { watered: s.event.from } : {};
+      apply(it, Object.assign({}, s, { event: owed ? null : s.event }, before));
     }
     it.pending = s;
   }
@@ -424,7 +340,7 @@
   function land() {
     items.forEach(function (it) {
       if (!it.known || moving(it)) return;
-      if (it.kind === 'window') follow(it, tick()); else { it.event = null; it.shown = it.state.watered; }
+      it.event = null; it.shown = it.state.watered;
     });
   }
   /** The page was hidden or shown, or Anki went to the back or came to the front. */
@@ -460,10 +376,7 @@
       return (((f - from) % min) + min) % min < EMPTY;
     });
   }
-  const acting = function (it, f) {
-    if (it.kind !== 'window') return !!it.event || it.left !== null || it.hover !== null && f - it.hover <= artOf(it).HOVER;
-    return playing(it, f) || it.view.watered !== it.state.watered || it.view.week !== it.state.week;
-  };
+  const acting = function (it, f) { return !!it.event || it.left !== null || it.hover !== null && f - it.hover <= artOf(it).HOVER; };
   /** The strip's answer to the pointer, if it came or went. */
   function answer(it) {
     const open = it.hover !== null && it.left === null;
@@ -483,12 +396,6 @@
   }
   function fit(it) {
     const st = it.canvas.style, W = ART[it.kind].w(), H = ART[it.kind].h();
-    if (it.kind === 'window') {
-      const p = _.fitWindow(window.innerWidth, window.innerHeight, dpr, W, H);
-      size(it, W, H); it.scale = p.scale;
-      st.width = W * p.scale + 'px'; st.height = H * p.scale + 'px'; st.left = p.left + 'px'; st.top = p.top + 'px';
-      return;
-    }
     st.width = '0px'; st.left = '0px'; // out of the way, so the parent shows its own width
     let host = it.canvas.parentElement, box = inner(host);
     while (box[1] < 1 && host.parentElement) { host = host.parentElement; box = inner(host); }
@@ -517,18 +424,13 @@
       finish: null,   // the day, or the deck of this session, was done while somebody watched: { since }. The strip is told by Python
       grew: null,     // the garden has got further while somebody watched: { from: the week before, since }
       played: null, over: false, hover: null, left: null,
-      // the garden window's own
-      view: { watered: 0, week: 0 }, // what is on screen; during a settle, what it ends on
-      play: null,     // the growth and settle that are playing, or have just played: see _.sequence
-      told: null,     // what Python has heard was seen
-      plant: -1, arrived: null, pointer: null, // the plant under the pointer; { x, y, since } of an arrival, and of the one being answered
       last: null,     // the pixels on the canvas; null while it is blank
       checked: null,  // the last tick the picture on screen is right for
       light: null, dirty: true, drawn: 0, written: 0, skipped: 0 };
     on(canvas, 'contextrestored', function () { it.last = null; it.dirty = true; run(); }); // the browser lost the canvas and gives it back blank
-    st.display = 'block'; st.imageRendering = 'pixelated'; st.maxWidth = 'none'; st.margin = '0';
+    st.position = 'relative'; st.display = 'block'; st.imageRendering = 'pixelated'; st.maxWidth = 'none'; st.margin = '0';
     if (kind === 'strip') {
-      st.position = 'relative'; st.cursor = 'pointer';
+      st.cursor = 'pointer';
       canvas.tabIndex = 0; canvas.setAttribute('role', 'button'); canvas.setAttribute('aria-label', 'Garden');
       const stir = function (over) {
         it.over = over;
@@ -544,20 +446,7 @@
         e.preventDefault(); e.stopPropagation();
         if (!e.repeat) open();
       });
-    } else if (kind === 'sill') {
-      st.position = 'relative'; canvas.setAttribute('role', 'img');
-    } else {
-      st.position = 'fixed';
-      on(canvas, 'pointermove', function (e) {
-        if (asleep()) return;
-        const r = canvas.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / it.scale), y = Math.floor((e.clientY - r.top) / it.scale), plant = window.GH.sceneHit(it.view.week, x, y);
-        if (plant !== it.plant) { it.plant = plant; it.arrived = plant < 0 ? null : { x: x, y: y, since: tick() }; } // due() takes it from here
-      });
-      on(canvas, 'pointerleave', function () { it.plant = -1; it.arrived = null; });
-      canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', 'The garden');
-      document.documentElement.style.background = document.body.style.background = window.GH.C.leaf1;
-      document.body.style.margin = '0'; document.documentElement.style.overflow = 'hidden';
-    }
+    } else canvas.setAttribute('role', 'img');
     items.push(it);
   }
 
@@ -596,11 +485,10 @@
     const first = items[0];
     return Object.assign({}, count, {
       loops: looping ? 1 : 0, tick: tick(), hidden: document.hidden, awake: awake, dozing: dozing, dpr: dpr, waiting: outbox.length,
-      hour: first ? hourFor(first.state) : null, light: first ? lightOf(first, tick()) : null,
+      hour: first ? hourFor(first.state) : null, light: first ? lightOf(first) : null,
       items: items.map(function (it) {
-        const common = { kind: it.kind, drawn: it.drawn, written: it.written, skipped: it.skipped, light: it.light, pending: !!it.pending, moving: moving(it), width: it.surface.w, height: it.surface.h, scale: it.scale };
-        return Object.assign(common, it.kind !== 'window' ? { shown: it.shown, event: it.event, finish: it.finish, hover: it.hover, left: it.left }
-          : { shown: it.view.watered, week: it.view.week, play: it.play, playing: playing(it, tick()), pointer: it.pointer });
+        return { kind: it.kind, drawn: it.drawn, written: it.written, skipped: it.skipped, light: it.light, pending: !!it.pending, moving: moving(it), width: it.surface.w, height: it.surface.h, scale: it.scale,
+          shown: it.shown, event: it.event, finish: it.finish, hover: it.hover, left: it.left };
       }),
     });
   }

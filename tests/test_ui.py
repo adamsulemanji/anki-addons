@@ -1178,7 +1178,6 @@ def test_no_hook_ever_raises(desk):
     assert (page.head, page.body) == ("", "<table>")
     desk.run_op()
     desk.say('garden:beat:{"from":0,"to":1,"since":0}')
-    desk.say('garden:seen:{"watered":0,"week":0}')
     desk.say("garden:open")
     desk.hooks.theme_did_change()
     desk.hooks.sync_did_finish()

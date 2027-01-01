@@ -773,7 +773,6 @@ def test_no_garbage_in_the_garden_files_raises(desk):
             desk.service.cached_state,
             desk.refresh,
             lambda: desk.service.beat_started(rng.choice(JUNK), 1.0, 3),
-            lambda: desk.service.window_seen(1.0, rng.choice(JUNK)),
             desk.service.new_garden,
         ]
         rng.shuffle(calls)
@@ -1055,7 +1054,6 @@ class TestReadOnly:
             future = anki_collection_thread.submit(desk.refresh)
             for _ in range(20):
                 desk.service.cached_state()
-                desk.service.window_seen(0.5, 0.0)
             assert future.result(10)["watered"] == 0.5
 
 
