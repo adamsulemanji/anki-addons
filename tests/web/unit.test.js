@@ -28,7 +28,7 @@ describe('clocks', () => {
 
 describe('normalize', () => {
   test('nothing at all is day one', () => {
-    expect(_.normalize(null)).toEqual({ day: null, week: 0, watered: 0, rain: false, overcast: false, thirst: 0, season: null, event: null, seen: null, spots: {}, pots: {}, decor: {}, paint: '', ahead: [], session: null, animate: true, hour: null });
+    expect(_.normalize(null)).toEqual({ day: null, week: 0, watered: 0, rain: false, overcast: false, thirst: 0, season: null, event: null, finish: null, seen: null, spots: {}, pots: {}, decor: {}, paint: '', ahead: [], session: null, animate: true, hour: null });
   });
   test('overcast is a plain yes or no, and an older engine that does not send it means no', () => {
     expect(_.normalize({ week: 3 }).overcast).toBe(false);
