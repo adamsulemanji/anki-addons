@@ -43,6 +43,8 @@ def test_the_line_under_the_strip_has_its_room_from_the_start():
     assert room({"week": -1}) == room({"week": 3.0, "ahead": [3.1]}) > 0
     assert room({"week": 16.0, "ahead": [16.0]}) == room({"week": 3.0, "ahead": []}) == 0
     assert room({}) == 0
+    assert room({"week": 16.0, "ahead": [], "thirst": 4.0, "watered": 0.5}) == 24
+    assert room({"week": 16.0, "ahead": [], "thirst": 4.0, "watered": 0.8}) == 0
 
 
 @pytest.mark.parametrize(
