@@ -5,44 +5,43 @@
  * GH.sill = { w, h, draw(g, f, state), busy(f, state), wet(week, watered), plan(week), EVENT, HOVER }, used like GH.strip.
  *   state: week, watered, hour, event, still, season (for the hours of its light), thirst. There is no weather, no creature and no pointer here.
  *
- * It stands next to something that is being read, so NOTHING MOVES on it, except that the can comes out when an answer has
- * earned another pot its water. That is once in several cards, and at most once for each pot in a day.
+ * It stands next to something that is being read, so it moves very little: each pot sways for a second or so about twice a
+ * minute, one after another; a plant that has grown perks up in a few sparks; and the can comes out when an answer has earned another
+ * pot its water. With `still` nothing moves at all.
  */
 (function () {
   'use strict';
   const GH = window.GH, C = GH.C, S = GH.S;
-  const W = 264, H = 46, M = 132, EVENT = 48, BASE = 40;
+  const W = 336, H = 50, M = 168, EVENT = 48, BASE = 40;
 
   /* ================= what is planted, where and when =================
-   * [x, species, week, pot, most grown it gets here, week it flourishes]. A pot is planted in its own place and stays there.
+   * [x, species, week, pot, most grown it gets here, week it flourishes]. Every pot that stands in the glasshouse has its place
+   * here, in the same order from left to right; gh-plants.js says which one each is, and keeps flower, pot and weeks the same.
    * Only small plants: the tallest leaves room for the can, and the shelf stays under the card. */
-  const SLOTS = [
-    [-46, 'sdaisy', 0, 'cream', 4, 8],
-    [2, 'slav', 0, 'clay', 4, 6.5],
-    [-94, 'vio', 1, 'teal', 4, 10],
-    [50, 'spoppy', 2.4, 'clay', 3],
-    [-22, 'vio', 4, 'lilac', 4, 14],
-    [-118, 'slav', 5.5, 'clay', 4, 11],
-    [26, 'sdaisy', 7, 'teal', 3],
-    [-70, 'spoppy', 9.5, 'cream', 4, 15],
-    [74, 'vio', 12, 'lilac', 3],
-  ];
-  const HOME = 102; // where the can stands, right of the last pot
+  const SLOTS = [];
+  for (let k = 0; k < 12; k++) SLOTS.push([-150 + 24 * k, 'sdaisy', k, 'clay', 3, undefined]);
+  const HOME = 142; // where the can stands, right of the last pot
   const plans = {}; GH.CACHES.push(plans);
+  const stageIn = function (s, week) { return s[6] ? GH.youngAt(week, s[6], s[4]) : GH.stageAt(week, s[2], s[4], s[5]); };
   function plan(week) {
     if (plans[week]) return plans[week];
-    const L = SLOTS.map(function (s, i) { return { i: i, x: s[0], sp: s[1], from: s[2], pot: s[3], st: s[6] ? GH.youngAt(week, s[6], s[4]) : GH.stageAt(week, s[2], s[4], s[5]) }; }).filter(function (q) { return q.from <= week; });
+    const L = SLOTS.map(function (s, i) { return { i: i, x: s[0], sp: s[1], from: s[2], pot: s[3], st: stageIn(s, week), was: function (before) { return s[2] > before ? null : stageIn(s, before); } }; }).filter(function (q) { return q.from <= week; });
     L.slice().sort(function (a, b) { return b.x - a.x; }).forEach(function (q, k) { q.ord = k; }); // the can starts at its own end
     return (plans[week] = L);
   }
   const wetCount = function (w, n) { return n < 1 ? 0 : w >= 1 ? n : w <= 0 ? 0 : Math.min(n - 1, Math.max(1, Math.round(w * n))); };
 
   /* ================= the shelf ================= */
+  // a board with a lip, on two iron brackets and an iron rail in the green of the glasshouse
+  const IRON = ['aaaaaaaaa', 'bc.....cb', '.bc...cb.', '..bbbbb..'], scroll = GH.spr(IRON, { a: C.leaf2, b: C.leaf2, c: C.leaf3 });
   function shelf(g, gold) {
-    const c = gold ? [C.cream, C.gold, C.wood3, C.wood2] : [C.terra4, C.wood3, C.wood2, C.wood1];
-    g.hline(-M, BASE + 1, W, c[0]); g.rect(-M, BASE + 2, W, 2, c[1]); g.hline(-M, BASE + 4, W, c[2]); g.hline(-M, BASE + 5, W, c[3]);
-    [[-120, 9], [-83, 14], [-36, 7], [-8, 12], [37, 8], [63, 13], [112, 9]].forEach(function (p, k) { g.hline(p[0], BASE + 2 + (k & 1), p[1], c[2]); }); // the grain
-    [-88, 0, 88].forEach(function (x) { g.vline(x, BASE + 2, 3, c[3]); }); // three boards
+    const c = gold ? [C.cream, C.gold, C.wood3, C.wood2] : [C.terra4, C.wood3, C.wood2, C.wood1], a = -M + 3, w = W - 6;
+    g.hline(a + 1, BASE + 1, w - 2, c[0]); g.rect(a, BASE + 2, w, 2, c[1]); g.hline(a + 1, BASE + 4, w - 2, c[3]);
+    [[-151, 9], [-118, 14], [-71, 7], [-30, 12], [15, 8], [58, 13], [99, 9], [136, 11]].forEach(function (p, k) { g.hline(p[0], BASE + 2 + (k & 1), p[1], c[2]); }); // the grain
+    [-84, 0, 84].forEach(function (x) { g.vline(x, BASE + 2, 2, c[2]); }); // four boards
+    g.hline(a + 5, BASE + 5, w - 10, C.leaf3);
+    [-126, -42, 42, 126].forEach(function (x) { g.spr(scroll, x - 4, BASE + 6); });
+    [a - 1, a + w - 2].forEach(function (x) { g.rect(x, BASE + 1, 3, 4, C.leaf2); g.vline(x + 1, BASE, 4, C.leaf3); }); // an iron cap on each end
   }
 
   /* ================= the can: out, a pour or two, home =================
@@ -71,7 +70,7 @@
   }
 
   /* ================= what is true at this tick ================= */
-  const PERK = [['slack', 2], ['dip', 3], ['half', 2], ['up', 4]], PLEN = 11;
+  const PERK = [['slack', 2], ['dip', 3], ['half', 2], ['up', 4]], PLEN = 11, SWAY = 360;
   function resolve(f, st) {
     const L = plan(st.week), n = L.length, ev = st.still ? null : st.event, t = ev ? f - ev.since : -1;
     if (!ev || t >= EVENT || t < 0) {
@@ -93,8 +92,10 @@
     now.L.forEach(function (q) {
       const t = now.since(q), set = (GH.SET[q.sp] || GH.SET.sdaisy)[q.st], pot = GH.POTSM[q.pot][t < 0 ? 'dry' : 'wet'];
       const bad = q.st < 1 ? 0 : GH.healthOf(q.ord, now.L.length, left);
-      const fr = bad ? GH.ail(set.slack, bad, true) : set[t < 0 ? 'slack' : t < PLEN ? PX.seq(t, PERK) : 'rest'] || set.rest;
+      const u = t >= PLEN && !bad ? GH.grewAt(q, f, st) : -1, now2 = u >= 0 && u < PLEN ? PX.seq(u, PERK) : st.still || u >= 0 ? 'rest' : GH.idleFrame(set, q.i, f, SWAY);
+      const fr = bad ? GH.ail(set.slack, bad, true) : set[t < 0 ? 'slack' : t < PLEN ? PX.seq(t, PERK) : now2] || set.rest;
       g.spr(pot, q.x, BASE, { anchor: 'bc' }); g.spr(fr, q.x, BASE - pot.h + 3, { anchor: 'bc' });
+      if (u >= 0) GH.sparks(g, q.x, BASE - pot.h + 3, set.rest, u);
     });
     GH.strip.drawCan(g, now.can || REST);
     if (now.can) GH.strip.drawWater(g, now.can, now.t);
@@ -104,6 +105,12 @@
   }
 
   GH.sill = { w: W, h: H, draw: draw, plan: plan, EVENT: EVENT, HOVER: 0, SLOTS: SLOTS,
-    busy: function (f, st) { return resolve(f, st).on || resolve(f + 1, st).on; },
+    busy: function (f, st) {
+      const now = resolve(f, st); if (now.on || resolve(f + 1, st).on) return true; if (st.still) return false;
+      return now.L.some(function (q) {
+        if (now.since(q) < 0) return false; if (GH.grewAt(q, f, st) >= 0 || GH.grewAt(q, f + 1, st) >= 0) return true;
+        const set = (GH.SET[q.sp] || GH.SET.sdaisy)[q.st]; return GH.idleFrame(set, q.i, f, SWAY) !== GH.idleFrame(set, q.i, f + 1, SWAY);
+      });
+    },
     wet: function (week, watered) { return wetCount(watered, plan(week).length); } };
 })();

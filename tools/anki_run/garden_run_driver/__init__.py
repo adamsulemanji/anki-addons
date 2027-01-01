@@ -1188,6 +1188,22 @@ def sill():
     at = web.mapTo(mw, web.rect().center())
     check("a click goes through it", mw.childAt(at) is not web
           and not web.isAncestorOf(mw.childAt(at) or mw), str(mw.childAt(at)))
+    # A card with a picture far higher than the window, as Sketchy cards have.
+    yield (mw.web, """(() => { const d = document.createElement('div'); d.id = 'tall';
+        d.style.cssText = 'width:420px;height:2400px;margin:auto;background:linear-gradient(#9cc,#c9c)';
+        document.body.appendChild(d); return 1; })()""")
+    yield 300
+    place = web.geometry()
+    tops = []
+    for y in (0, 900, 99999):
+        tops.append((yield (mw.web, f"(window.scrollTo(0,{y}),Math.round(window.scrollY))")))
+        yield 150
+        if y == 900:
+            shot(mw, "scrolled")
+    end = yield (mw.web, "Math.round(document.getElementById('tall').getBoundingClientRect().bottom - innerHeight)")
+    check("a tall card scrolls to its end above the shelf, which stays", tops[0] == 0 and tops[1] == 900
+          and tops[2] > 1500 and end <= 1 and web.geometry() == place, [tops, end])
+    yield (mw.web, "(document.getElementById('tall').remove(),window.scrollTo(0,0),1)")
     seen = len(REFRESHES)
     yield from study(5 if NAME == "sill-gold" else 8)
     check("it is still there", addon().sill is web, mw.state)
@@ -1210,9 +1226,9 @@ def sill():
               and state["items"][0]["shown"] == 1 and state["items"][0]["light"] == 2, state["items"])
     shot(mw, "after")
     had = state["items"][0]["written"]
-    yield 3000
+    yield 6000
     state = yield (web, "JSON.stringify(Garden.debug())")
-    check("then it stands still", state["items"][0]["written"] == had,
+    check("then it moves only a little", state["items"][0]["written"] - had < 25,
           [had, state["items"][0]["written"]])
     check("it said nothing, so the strip still has its moment", len(MESSAGES) == messages,
           MESSAGES[messages:])

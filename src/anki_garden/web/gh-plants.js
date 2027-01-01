@@ -89,8 +89,9 @@
   }
   const growsIn = function (spots) { return PLACES.map(function (q, n) { return spots[n] || q.own; }); };
 
-  /* The sill has room for nine small pots. Each is one of the glasshouse's own, in its glaze, and grows with it day by day. */
-  const ON_SILL = [0, 1, 2, 3, 6, 7, 8, 10, 11];
+  /* The sill has every pot that stands in the glasshouse, not what hangs, climbs or is a box. Each keeps its flower and its glaze,
+   * and grows with it day by day. */
+  const ON_SILL = [12, 6, 2, 11, 7, 1, 0, 14, 13, 3, 10, 8]; // from left to right, as they stand in the glasshouse
   function reflect(grows) {
     if (GH.sill && GH.sill.SLOTS) GH.sill.SLOTS.forEach(function (s, i) { // [x, species, week, pot, most, week it flourishes]
       const n = ON_SILL[i], from = slots[n], id = grows[n];

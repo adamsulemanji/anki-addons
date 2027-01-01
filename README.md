@@ -72,7 +72,8 @@ reviews, and carry on.
 
 ## While you review
 
-A small windowsill with nine of your pots keeps you company below the cards. It stands still until your
+A small shelf with the same flowers and pots as your glasshouse keeps you company below the cards. The pots sway a little now and
+then and sparkle when they grow, and the can comes when your
 answers have earned a pot its water.
 
 <p align="center">

@@ -191,10 +191,11 @@ One garden: the **strip** on the deck screen, and some of its pots on the **wind
   if a card was waiting since then when Anki was next opened; each line keeps that as `waited`.
 - **Season.** `season` in the state is one of the four names. `GH.SUN` and `shell.SUN` hold the hours
   of light for each, and a test keeps them equal.
-- **The windowsill.** A shelf with up to nine small pots, 264×46 art pixels at 1×, half the strip's size, between the card
+- **The windowsill.** A shelf with the twelve pots that stand in the glasshouse, 336×50 art pixels at 1×, between the card
   and the answer buttons. It is a web view of its own, so a card's style and scripts cannot reach
   it, nor it the card. It comes with the first card, stays on the deck's page after the last one,
-  and goes on any other screen. It has no weather, no visitors and no idle motion: only the can,
+  and goes on any other screen. It has no weather, no visitors and very little idle motion: a pot sways for a second about twice a minute, a plant that grew
+  gives off a few sparks (`state.grew`), and the can comes,
   when an answer wets one more pot. It takes no clicks and no focus, and it reports nothing, so
   the strip's return beat is still owed afterwards. In a window under 480 points high, and with
   `show_sill` off, there is none.
