@@ -1437,10 +1437,17 @@ describe('the flower shop', () => {
     await press('.tile', 'Pink climbing glory'); await spot(15); expect((await last()).spots[15]).toBe('pink-climbing-glory');
     await press('.tool', 'Undo'); expect((await last()).spots[15]).toBeUndefined();
     await press('.tool', 'Surprise me'); expect(Object.values((await last()).spots)).not.toContain('none');
+    await press('.tool', 'Reset');
     await press('.tile', 'Garden gnome'); await spot(3); expect((await last()).decor).toEqual({}); await spot(17); expect((await last()).decor).toEqual({ 1: 'gnome' });
     await spot(17); expect((await last()).decor).toEqual({}); await spot(16);
     await press('.tile', 'Cherry tree'); await spot(19); expect((await last()).decor).toEqual({ 0: 'gnome', 3: 'cherry' });
     await press('.glaze[title=teacup]'); await spot(1); expect((await last()).pots[1]).toBe('teacup');
+    const seen = new Set();
+    for (let k = 0; k < 12; k++) {
+      await press('.tool', 'Surprise me'); const g = await last(), all = await page.evaluate((t) => { const u = GH.tidy(t.spots, t.pots, t.decor); return JSON.stringify(u) === JSON.stringify(t); }, g);
+      expect(all).toBe(true); expect(Object.keys(g.decor)).toEqual(['0', '1', '2', '3', '4']); expect(new Set(Object.values(g.decor)).size).toBe(5); seen.add(JSON.stringify(g));
+    }
+    expect(seen.size).toBe(12);
     await press('.tool', 'Reset'); expect(await last()).toEqual({ spots: {}, pots: {}, decor: {} });
   });
 });
