@@ -987,8 +987,10 @@ def settings():
     yield from ok(dialog)
     yield from refreshed(seen)
     conf = manager.getConfig(ADDON)
-    check("OK saves what was typed", conf["end"] == str(wanted) and conf["start"] is None
-          and conf["hour"] == 20, conf)
+    check("OK saves what was typed", garden_file()["chosen_end"] == str(wanted)
+          and garden_file()["chosen_start"] is None and conf["hour"] == 20, conf)
+    check("the dates stay out of the settings that all profiles share",
+          conf["start"] is None and conf["end"] is None, conf)
     check("the garden has the new end date", garden_file()["term_end"] == str(wanted))
     state = yield (mw.web, "JSON.stringify(GARDEN_STATE)")
     check("the page has the new hour without a restart", state["hour"] == 20, state)
@@ -1041,9 +1043,20 @@ def settings():
     check("the button resets the garden", "archived, not deleted" in text, text)
     yield from refreshed(seen)
     garden = garden_file()
-    check("the settings follow it", manager.getConfig(ADDON)["start"] == str(day(0))
-          == garden["term_start"] == garden["epoch"] and dialog.start.date().toPyDate() == day(0)
-          and len(archives()) == 1, manager.getConfig(ADDON))
+    check("the settings follow it", str(day(0)) == garden["term_start"] == garden["epoch"]
+          and dialog.start.date().toPyDate() == day(0) and len(archives()) == 1, garden)
+    check("the last garden can be brought back now", dialog.back.isVisible())
+    shot(dialog, "dialog-after-reset")
+    seen = len(REFRESHES)
+    dialog.back.click()
+    text = yield from reply("Yes")
+    check("it asks first", "archived, not deleted" in text, text)
+    yield from refreshed(seen)
+    check("the last garden is back with its dates", terms(garden_file()) == (str(first), str(last))
+          and garden_file()["epoch"] == before["epoch"] and len(journal()) == lines
+          and dialog.form.term == (first, last) and len(archives()) == 1, garden_file())
+    state = yield (mw.web, "JSON.stringify(GARDEN_STATE)")
+    check("and on the strip", abs(state["week"] - 8) < 0.1, state["week"])
     number("the dates after it", f"{dialog.start.text()} to {dialog.end.text()}, "
            f"{dialog.status.text()}")
     yield from ok(dialog)
@@ -1092,6 +1105,106 @@ def new_garden():
     shot(mw, "deck")
     yield from page_checks()
     quiet("QMessageBox")
+
+
+def sill():
+    """The windowsill between the card and the answer buttons. ``sill-gold``
+    finishes the day, at night."""
+    yield from settled()
+    check("there is none on the deck screen", addon().sill is None)
+    messages, high = len(MESSAGES), mw.web.height()
+    mw.moveToState("review")
+    yield from until(lambda: mw.reviewer.card is not None and addon().sill is not None, 5)
+    yield 1500
+    web = addon().sill
+    order = [mw.mainLayout.itemAt(i).widget() for i in range(mw.mainLayout.count())]
+    check("it stands between the card and the buttons",
+          order.index(mw.web) + 1 == order.index(web) == order.index(mw.bottomWeb) - 1)
+    check("the card keeps most of the window", mw.web.height() > high * 0.6, [high, mw.web.height()])
+    state = yield (web, "JSON.stringify(Garden.debug())")
+    first = state["items"][0]
+    check("it shows today", first["kind"] == "sill" and first["shown"] > 0, first)
+    shot(mw, "before")
+    focus = QApplication.focusWidget()
+    yield from click(mw.web, 20, 20)
+    at = web.mapTo(mw, web.rect().center())
+    check("a click goes through it", mw.childAt(at) is not web
+          and not web.isAncestorOf(mw.childAt(at) or mw), str(mw.childAt(at)))
+    seen = len(REFRESHES)
+    yield from study(5 if NAME == "sill-gold" else 8)
+    check("it is still there", addon().sill is web, mw.state)
+    for n in range(40):
+        state = yield (web, "JSON.stringify(Garden.debug())")
+        if state["items"][0]["event"]:
+            break
+        yield 250
+    yield 1200
+    shot(mw, "watering")
+    quiet_for = 0
+    while quiet_for < 8:  # one pot after another, until all that were earned have theirs
+        yield 500
+        state = yield (web, "JSON.stringify(Garden.debug())")
+        quiet_for = 0 if state["items"][0]["event"] else quiet_for + 1
+    check("the answers watered it", state["items"][0]["shown"] > first["shown"],
+          [first["shown"], state["items"][0]["shown"]])
+    if NAME == "sill-gold":
+        check("the last card turns it gold", mw.state == "overview"
+              and state["items"][0]["shown"] == 1 and state["items"][0]["light"] == 2, state["items"])
+    shot(mw, "after")
+    had = state["items"][0]["written"]
+    yield 3000
+    state = yield (web, "JSON.stringify(Garden.debug())")
+    check("then it stands still", state["items"][0]["written"] == had,
+          [had, state["items"][0]["written"]])
+    check("it said nothing, so the strip still has its moment", len(MESSAGES) == messages,
+          MESSAGES[messages:])
+    check("no refresh was on the main thread, and none failed",
+          not any(r["main"] or r["error"] for r in REFRESHES[seen:]))
+    mw.moveToState("deckBrowser")
+    yield BEAT_MS + 1500
+    check("it goes with the cards", addon().sill is None and mw.mainLayout.count() == len(order) - 1)
+    check("and the strip has its moment", said("beat"), said("beat"))
+    shot(mw, "deck")
+    quiet()
+
+
+def study_beside():
+    """The garden window stays open while cards are answered in Anki's own."""
+    yield from settled()
+    menu("Garden").trigger()
+    yield from until(lambda: said("seen"))
+    win = addon().window
+    yield 1500
+    before = yield (win.web, "JSON.stringify(Garden.debug())")
+    shot(win, "before")
+    seen = len(REFRESHES)
+    started = time.time()
+    yield from study(10)
+    ran = len(REFRESHES) - seen
+    check("still in the review screen", mw.state == "review", mw.state)
+    check("the answers have refreshed the garden, but not one by one",
+          0 < ran <= 1 + (time.time() - started) / 1.5, ran)
+    for _ in range(40):  # what was playing when they came plays to its end first
+        state = yield (win.web, "JSON.stringify(Garden.debug())")
+        item = state["items"][0]
+        if item["shown"] > before["items"][0]["shown"]:
+            break
+        yield 500
+    check("the open window is being watered", item["shown"] > before["items"][0]["shown"],
+          [before["items"][0]["shown"], item["shown"]])
+    check("no refresh was on the main thread, and none failed",
+          not any(r["main"] or r["error"] for r in REFRESHES), REFRESHES[-3:])
+    number("refreshes while studying", ran)
+    number("their time in ms", [r["ms"] for r in REFRESHES[seen:]])
+    yield from until(lambda: False, 6)
+    shot(win, "after")
+    win.reject()
+    yield 300
+    mw.moveToState("deckBrowser")
+    yield BEAT_MS + 1500
+    check("and the strip still has its own moment", said("beat"), said("beat"))
+    shot(mw, "deck")
+    quiet("GardenWindow")
 
 
 def reinstall():
@@ -1339,6 +1452,7 @@ def profile_switch():
     shot(mw, "first")
     menu("Garden").trigger()
     yield from until(lambda: said("seen"))
+    addon().session.service.choose(day(-20), day(200))  # for this profile only
     kept, seen = (first / "state.json").read_text(encoding="utf-8"), len(REFRESHES)
     gone = []
     mw.unloadProfile(lambda: gone.append(1))
@@ -1356,6 +1470,9 @@ def profile_switch():
     state = yield (mw.web, "JSON.stringify(GARDEN_STATE)")
     check("the second profile has its own garden", garden_folder() != first
           and second > week + 3 and abs(state["week"] - second) < 0.01, f"{week}, then {second}")
+    check("dates chosen in the first are not the second's",
+          garden_file()["term_start"] != json.loads(kept)["chosen_start"]
+          and not garden_file()["chose"], garden_file())
     check("the first garden was not touched", (first / "journal.jsonl").read_text(encoding="utf-8") == before
           and (first / "state.json").read_text(encoding="utf-8") == kept)
     shot(mw, "second")
@@ -1772,7 +1889,8 @@ SCENARIOS = {
     "day-one": day_one, "partial": partial, "review-return": review_return,
     "caught-up": caught_up, "night": night, "evening": evening,
     "overcast": overcast, "rain": rain,
-    "window": window, "window-grow": window_grow, "new-garden": new_garden, "reinstall": reinstall,
+    "window": window, "window-grow": window_grow, "new-garden": new_garden,
+    "sill": sill, "sill-gold": sill, "study-beside": study_beside, "reinstall": reinstall,
     "past-start": past_start, "year": past_start, "term-end": term_end, "settings": settings,
     "motion-off": motion_off, "narrow": narrow, "strip-off": strip_off,
     "errors": errors, "hurry": hurry, "profile-switch": profile_switch,

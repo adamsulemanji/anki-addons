@@ -378,8 +378,9 @@ describe('the garden window', () => {
 describe('the pointer and the keyboard', () => {
   test('hover answers, click and keys open the garden, and it has a name', async () => {
     await visit({ state: S({ watered: 0.4 }) });
-    const c = page.locator('canvas');
-    expect(await c.evaluate((e) => [e.title, e.getAttribute('aria-label'), e.getAttribute('role'), getComputedStyle(e).cursor])).toEqual(['watering', 'Garden: watering', 'button', 'pointer']);
+    const c = page.locator('canvas'), LABEL = await page.evaluate(() => Garden._.label(Garden.items[0].state));
+    expect(LABEL).toContain('watering');
+    expect(await c.evaluate((e) => [e.title, e.getAttribute('aria-label'), e.getAttribute('role'), getComputedStyle(e).cursor])).toEqual(['watering', 'Garden: ' + LABEL, 'button', 'pointer']);
     await c.hover();
     await page.waitForTimeout(400);
     expect((await debug()).items[0].hover).not.toBeNull();
@@ -1204,4 +1205,72 @@ test('zero off-palette pixels: every hour, across weeks, levels, rain, beats and
   console.log('palette sweep:', JSON.stringify(r));
   expect(r).toMatchObject({ off: 0, alpha: 0, errors: 0, notPlain: 0 });
   expect(Object.keys(r.lights)).toEqual(['0', '1', '2', '4', '5', '6']); // every light there is, gold included
+});
+
+describe('studying next to the garden window', () => {
+  test('Garden.touch() ends a doze, so that answers water it, but not the sleep of a page behind another app', async () => {
+    await visit({ state: S({ week: 8, watered: 0.2 }), kinds: 'window', doze: 1000 }, { clock: new Date(2026, 6, 1, 12) });
+    await page.clock.runFor(70000);
+    expect((await debug()).dozing).toBe(true);
+    await set(S({ week: 8, watered: 0.8 }));
+    expect((await debug()).items[0]).toMatchObject({ pending: true, playing: false });
+    await page.evaluate(() => Garden.touch());
+    expect((await debug()).dozing).toBe(false);
+    expect((await debug()).items[0]).toMatchObject({ pending: false, playing: true });
+    await page.evaluate(() => { Garden.setAwake(false); Garden.touch(); });
+    expect((await debug()).loops).toBe(0);
+  });
+  test('the window has words for what it shows, and they follow it', async () => {
+    await visit({ state: S({ week: 8, watered: 0, overcast: true }), kinds: 'window' });
+    const label = () => page.locator('canvas').getAttribute('aria-label');
+    expect(await label()).toBe('The garden: filling with flowers, thirsty, a grey sky');
+    await set(S({ week: 8, watered: 1 }));
+    expect(await label()).toBe('The garden: filling with flowers, watered, in golden light');
+  });
+});
+
+describe('the windowsill under the cards', () => {
+  const it0 = async () => (await debug()).items[0];
+  const clock = { clock: new Date(2026, 6, 1, 12) };
+  test('it waters a pot when one is earned, stands still otherwise, and leaves the beat to the strip', async () => {
+    await visit({ state: S({ week: 12, watered: 0.3, event: { from: 0, to: 0.3, since: null } }), kinds: 'sill' }, clock);
+    expect(await it0()).toMatchObject({ kind: 'sill', event: null, shown: 0.3, width: 264, height: 46, scale: 1 }); // what is owed to the strip is not played here
+    const still = (await it0()).written;
+    await page.clock.runFor(60000);
+    expect((await it0()).written).toBe(still);
+    await set(S({ week: 12, watered: 0.31 })); // not a whole pot
+    expect((await it0()).event).toBeNull();
+    await set(S({ week: 12, watered: 0.6, event: { from: 0.3, to: 0.6, since: null } }));
+    expect((await it0()).event).toMatchObject({ from: 0.31, to: 0.6 });
+    await page.clock.runFor(5000);
+    expect(await it0()).toMatchObject({ event: null, shown: 0.6 });
+    expect((await it0()).written).toBeGreaterThan(still + 20);
+    expect(await page.evaluate(() => window.sent)).toEqual([]);
+    await page.locator('canvas').click();
+    expect(await page.evaluate(() => window.sent)).toEqual([]);
+    expect(await page.locator('canvas').evaluate((c) => [c.tabIndex, c.title, c.getAttribute('role'), c.getAttribute('aria-label')])).toEqual([-1, '', 'img', 'Garden: filling with flowers, watering']);
+  });
+  test('palette, edges and the watering, in every week and light', async () => {
+    await visit({ state: S(), kinds: 'sill' });
+    const r = await page.evaluate(() => {
+      Garden.stopAll();
+      const ok = new Set(Object.values(GH.C).map(PX.u32)), out = { off: 0, tall: 0, worse: 0, late: 0, home: 0, pictures: 0 }, g = new PX.Surface(264, 46);
+      const draw = (f, o) => { g.d.fill(0); GH.sill.draw(g, f, { event: null, ...o }); out.pictures++; for (const v of g.d) if (v && !ok.has(v)) out.off++; return g.d.slice(); };
+      for (let week = 0; week <= 16; week += 0.5) for (const hour of [6, 12, 18, 20, 23]) for (const watered of [0, 0.5, 1]) {
+        draw(0, { week, hour, watered });
+      }
+      for (let week = 0; week <= 16; week += 1) for (const [from, to] of [[0, 0.1], [0, 1], [0.3, 0.6], [0.8, 1]]) {
+        const event = { from, to, since: 0 }, o = { week, hour: 12, watered: to };
+        const end = draw(0, o).join(), before = draw(0, { ...o, watered: from }).join();
+        if (GH.sill.wet(week, to) > GH.sill.wet(week, from)) {
+          if (draw(GH.sill.EVENT, { ...o, event }).join() !== end || draw(GH.sill.EVENT - 1, { ...o, event }).join() !== end) out.home++;
+          if (draw(0, { ...o, event }).join() !== before) out.late++;
+          for (let f = 0; f < GH.sill.EVENT; f++) draw(f, { ...o, event });
+        }
+      }
+      for (let w = 0; w < 16; w += 0.5) { const a = GH.sill.plan(w), b = GH.sill.plan(w + 0.5); for (const q of a) { const n = b.find((p) => p.i === q.i); if (!n || n.st < q.st || n.x !== q.x) out.worse++; } }
+      return out;
+    });
+    expect(r).toMatchObject({ off: 0, worse: 0, late: 0, home: 0 });
+  });
 });

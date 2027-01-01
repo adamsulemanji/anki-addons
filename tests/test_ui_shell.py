@@ -95,7 +95,7 @@ def test_anything_else_is_ignored(text):
     ],
 )
 def test_settings_survive_whatever_was_typed(config, expected):
-    assert tuple(shell.read_settings(config)[0]) == (*expected, None, None)
+    assert tuple(shell.read_settings(config)[0]) == (*expected, None, None, True)
 
 
 JUNK = [
@@ -111,7 +111,7 @@ def test_a_bad_setting_spoils_only_itself_and_is_named(key, junk):
     settings, bad = shell.read_settings({**typed, key: junk})
     fine = {
         "animate": isinstance(junk, bool), "show_strip": isinstance(junk, bool),
-        "hour": junk is None or junk is JUNK[3],
+        "show_sill": isinstance(junk, bool), "hour": junk is None or junk is JUNK[3],
     }.get(key, junk is None)
     assert bad == ([] if fine else [key])
     for other in set(typed) - {key}:
@@ -133,7 +133,7 @@ def test_a_config_is_written_as_it_is_read():
     settings = shell.Settings(False, True, 6.5, date(2026, 8, 17), None)
     config = shell.new_config({"hour": 3, "other": 1}, settings)
     assert config == {"animate": False, "show_strip": True, "hour": 6.5,
-                      "start": "2026-08-17", "end": None, "other": 1}
+                      "start": "2026-08-17", "end": None, "show_sill": True, "other": 1}
     assert shell.read_settings(json.loads(json.dumps(config))) == (settings, [])
     assert shell.new_config(None, shell.Settings())["start"] is None
 

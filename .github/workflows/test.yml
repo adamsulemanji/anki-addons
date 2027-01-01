@@ -1,0 +1,49 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: "3.12", anki: anki }
+          - { os: macos-latest, python: "3.12", anki: anki }
+          - { os: windows-latest, python: "3.12", anki: anki }
+          - { os: ubuntu-latest, python: "3.9", anki: "anki==23.10" } # the oldest supported
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      # Not test_perf.py: it measures time, which says nothing on a shared machine.
+      - run: uv run --python ${{ matrix.python }} --with pytest --with "${{ matrix.anki }}" pytest --ignore=tests/test_perf.py
+
+  web:
+    runs-on: ubuntu-latest # has Chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run test:web
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/build_addon.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anki-flower-garden
+          path: dist/anki-flower-garden.ankiaddon

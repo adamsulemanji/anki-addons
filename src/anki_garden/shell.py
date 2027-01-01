@@ -27,10 +27,13 @@ from .term import (
 
 # Load order matters: garden.js runs the page and needs all the others.
 SCRIPTS = ("px.js", "gh-art.js", "gh-life.js", "gh-strip.js", "garden.js")
+SILL_SCRIPTS = SCRIPTS[:-1] + ("gh-sill.js",) + SCRIPTS[-1:]
 WEB_EXPORTS = r"web/[a-z-]+\.js"  # what Anki's web server may hand out
 
 STRIP_W, STRIP_H = 264, 88  # art pixels, shown at 2 CSS pixels each
 GARDEN_W, GARDEN_H = 320, 180
+SILL_H = 46  # the windowsill under the cards, as wide as the strip, at 1 CSS pixel each
+ROOM_FOR_SILL = 480  # with less of the window than this, the card needs it all
 STRIP_ID = "anki-garden-strip"
 # How large garden.js will show one art pixel of the strip: the whole number of
 # screen pixels nearest to 2 CSS pixels. That is 2 at the usual screen scales,
@@ -65,6 +68,7 @@ class Settings(NamedTuple):
     hour: Optional[float] = None
     start: Optional[_date] = None  # None: choose for me
     end: Optional[_date] = None
+    show_sill: bool = True
 
 
 def read_settings(config: Any) -> Tuple[Settings, List[str]]:
@@ -176,6 +180,18 @@ class TermForm:
         return f"{GARDEN_WEEKS} steps, {'one a day' if days == 1 else f'one every {days} days'}"
 
 
+def changed_dates(
+    chosen: Tuple[Optional[_date], Optional[_date]], old: Settings, new: Settings
+) -> Tuple[Optional[_date], Optional[_date]]:
+    """What is chosen after somebody edited the shared settings by hand: a date
+    they changed there counts, and one they left alone stays as it was."""
+    start, end = chosen
+    return (
+        new.start if new.start != old.start else start,
+        new.end if new.end != old.end else end,
+    )
+
+
 def new_config(old: Any, settings: Settings) -> dict:
     """The add-on's config with these settings in it. Anything else that is in
     there stays."""
@@ -243,9 +259,14 @@ def awake_js(awake: bool) -> str:
     return f"window.Garden?(window.Garden.setAwake({to_js(bool(awake))}),true):false"
 
 
-def _scripts(package: str) -> str:
+# Somebody is studying next to the garden window. That is as good as a touch on
+# it, or the garden would doze through the very work that waters it.
+TOUCH_JS = "window.Garden&&window.Garden.touch()"
+
+
+def _scripts(package: str, names: Tuple[str, ...] = SCRIPTS) -> str:
     return "".join(
-        f'<script src="/_addons/{package}/web/{name}"></script>' for name in SCRIPTS
+        f'<script src="/_addons/{package}/web/{name}"></script>' for name in names
     )
 
 
@@ -296,6 +317,18 @@ def window_head(state: dict, awake: bool = True) -> str:
         f"<style>html,body{{margin:0;overflow:hidden;background:{GARDEN_BACKDROP}}}</style>"
         + state_head(state, awake)
     )
+
+
+def sill_html(package: str) -> str:
+    return (
+        '<div style="display:flex;justify-content:center;overflow:hidden">'
+        f'<canvas data-garden="sill" width="{STRIP_W}" height="{SILL_H}"></canvas></div>'
+        + _scripts(package, SILL_SCRIPTS)
+    )
+
+
+def sill_head(state: dict, awake: bool = True) -> str:
+    return "<style>html,body{margin:0;overflow:hidden}</style>" + state_head(state, awake)
 
 
 def light_name(hour: float) -> str:

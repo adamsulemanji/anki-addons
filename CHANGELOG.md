@@ -2,6 +2,22 @@
 
 What a user would notice, newest first. Versions match `human_version` in the add-on's manifest.
 
+## Unreleased
+
+- A windowsill below the cards while you review: a low shelf with some of your plants. The can
+  comes out when your answers have earned a pot its water, and the shelf turns gold with the last
+  card. Nothing else on it moves, and it takes no clicks or keys. A switch in the settings hides it.
+- The garden window waters while you study. Leave it open next to your cards and the can comes
+  out as you answer, without going back to the deck list.
+- The settings window is wider and lower, so that it fits a small laptop: the season on the left,
+  the view on the right, and Reset progress… at the bottom.
+- Bring back the last garden…, in the settings, undoes a reset. The garden you have then is
+  archived in its place, so you can change your mind again.
+- Each Anki profile has its own dates. Choosing or resetting them in one profile used to move
+  the garden of the others too.
+- Screen readers hear how grown the garden is, how watered, and when the sky is grey, on the
+  deck screen and in the garden window.
+
 ## 1.0.0 (2026-12-29)
 
 The first version.

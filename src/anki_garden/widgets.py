@@ -113,6 +113,8 @@ class Switch(QCheckBox):
         super().__init__(text)
         self.note, self.look = note, look
         self.setAccessibleDescription(note)
+        # A Mac gives a check box room around it, which puts the text out of line.
+        self.setAttribute(Qt.WidgetAttribute.WA_LayoutUsesWidgetRect)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 

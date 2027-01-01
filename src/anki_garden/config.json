@@ -1,6 +1,7 @@
 {
     "animate": true,
     "show_strip": true,
+    "show_sill": true,
     "hour": null,
     "start": null,
     "end": null

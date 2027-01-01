@@ -44,7 +44,8 @@ from .widgets import DAY, NIGHT, DateField, HourSlider, SeasonBar, Switch, sheet
 FIRST, LAST = _date(2000, 1, 1), _date(2198, 12, 31)
 MARGIN = 20
 # With less of the screen than this, the picture would push OK off it.
-ROOM_FOR_PICTURE = 760
+ROOM_FOR_PICTURE = 680
+CARD_W = 410  # the two cards stand side by side, so that a laptop's screen is high enough
 
 
 def _to_qt(day: _date) -> QDate:
@@ -64,6 +65,8 @@ class SettingsDialog(QDialog):
     """``dates``: asks for the garden's dates as they are now. ``saved``: called
     with this dialog when OK is pressed; it closes the dialog if all went well.
     ``new_garden``: called with this dialog by the button "Reset progress".
+    ``bring_back``: the same for "Bring back the last garden", a button that is
+    there only while ``can_bring_back`` says that there is one.
     ``log``: is told what went wrong with the picture."""
 
     def __init__(
@@ -73,12 +76,15 @@ class SettingsDialog(QDialog):
         dates: Callable[[], Tuple[Term, _date]],
         saved: Callable[["SettingsDialog"], None],
         new_garden: Callable[["SettingsDialog"], None],
+        bring_back: Callable[["SettingsDialog"], None],
+        can_bring_back: Callable[[], bool],
         package: str,
         log: Callable[[str, BaseException], None],
     ) -> None:
         super().__init__(parent)
         self._before = settings
         self._dates, self._log = dates, log
+        self._can_bring_back = can_bring_back
         self._try_hour = False  # the slider was moved: the picture shows that hour
         self._showing = False  # the fields are being set, not edited
         self.web: Any = None
@@ -88,7 +94,7 @@ class SettingsDialog(QDialog):
 
         look = self._look()
         self.start, self.end = DateField(look), DateField(look)
-        self.season, self.status = SeasonBar(look), QLabel()
+        self.season, self.status, self.pace = SeasonBar(look), QLabel(), QLabel()
         self.spans = {name: QPushButton(name) for name, _end in shell.SPANS}
         for name, button in self.spans.items():
             button.setObjectName("span")
@@ -98,22 +104,27 @@ class SettingsDialog(QDialog):
             button.setToolTip(f"{name} from the start date")
             button.setAccessibleName(f"{name} from the start date")
         self.animate = Switch(
-            "Animate the garden", "Bees, a breeze and falling water. Off shows a still picture.", look
+            "Animate the garden", "Bees, a breeze, falling water. Off: a still picture.", look
         )
         self.show_strip = Switch(
-            "Show the glasshouse above the deck list", "Off leaves it in Tools > Garden.", look
+            "Glasshouse above the deck list", "Off leaves it in Tools > Garden.", look
+        )
+        self.show_sill = Switch(
+            "Windowsill below the cards", "A few small pots, watered as you study.", look
         )
         self.hold = Switch(
-            "Hold the light at one hour", "Off lets it follow your clock through the day.", look
+            "Hold the light at one hour", "Off lets it follow your clock.", look
         )
         self.hour, self.light = HourSlider(look), QLabel()
         self._drawn = (self.start, self.end, self.season, self.animate, self.show_strip,
-                       self.hold, self.hour)
-        reset = QPushButton("Reset progress\u2026")
-        reset.setObjectName("link")
-        reset.setCursor(Qt.CursorShape.PointingHandCursor)
-        reset.setAutoDefault(False)  # Enter is OK
-        reset.setToolTip("Start again from today. The garden you have now is archived.")
+                       self.show_sill, self.hold, self.hour)
+        reset = self._link(
+            "Reset progress\u2026", "Start again from today. The garden you have now is archived."
+        )
+        self.back = self._link(
+            "Bring back the last garden\u2026",
+            "The garden from before your last reset. The one you have now is archived.",
+        )
         self.buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
@@ -126,6 +137,7 @@ class SettingsDialog(QDialog):
 
         self.animate.setChecked(settings.animate)
         self.show_strip.setChecked(settings.show_strip)
+        self.show_sill.setChecked(settings.show_sill)
         self.hold.setChecked(settings.hour is not None)
         self.hour.setValue(round((_now() if settings.hour is None else settings.hour) * 2))
         self._hour_shown = self.hour.value()
@@ -147,6 +159,7 @@ class SettingsDialog(QDialog):
         qconnect(self.hour.valueChanged, lambda *_: self._hour_picked())
         qconnect(self.hour.sliderMoved, lambda *_: self._hour_picked())
         qconnect(reset.clicked, lambda *_: new_garden(self))
+        qconnect(self.back.clicked, lambda *_: bring_back(self))
         qconnect(self.buttons.accepted, lambda: self._ok(saved))
         qconnect(self.buttons.rejected, self.reject)
         gui_hooks.theme_did_change.append(self._theme_changed)
@@ -156,6 +169,15 @@ class SettingsDialog(QDialog):
     @staticmethod
     def _look() -> Any:
         return NIGHT if theme_manager.night_mode else DAY
+
+    @staticmethod
+    def _link(text: str, tip: str) -> QPushButton:
+        link = QPushButton(text)
+        link.setObjectName("link")
+        link.setCursor(Qt.CursorShape.PointingHandCursor)
+        link.setAutoDefault(False)  # Enter is OK
+        link.setToolTip(tip)
+        return link
 
     def _lay_out(self, reset: QPushButton) -> None:
         self.layout_ = page = QVBoxLayout(self)
@@ -167,10 +189,13 @@ class SettingsDialog(QDialog):
         for button in self.spans.values():
             button.setFont(smaller(self.font()))
             lengths.addWidget(button)
-        season = self._card(page, "Your season", lengths)
+        cards = QHBoxLayout()
+        cards.setSpacing(12)
+        page.addLayout(cards)
+        season = self._card(cards, "Your season", lengths)
         dates = QHBoxLayout()
         dates.setSpacing(16)
-        for name, field in (("Start date", self.start), ("End date", self.end)):
+        for name, field in (("Starts on", self.start), ("In full bloom on", self.end)):
             column = QVBoxLayout()
             column.setSpacing(4)
             label = self._muted(QLabel(name))
@@ -180,34 +205,39 @@ class SettingsDialog(QDialog):
             column.addWidget(field)
             dates.addLayout(column, 1)
         season.addLayout(dates)
-        season.addSpacing(4)
+        season.addStretch()
         season.addWidget(self.season)
-        under = QHBoxLayout()
-        under.addWidget(self._muted(self.status))
-        under.addStretch()
-        under.addWidget(reset)
-        season.addLayout(under)
+        season.addWidget(self.status)
+        season.addWidget(self._muted(self.pace))
+        season.addStretch()
+        about = self._muted(QLabel(
+            "The garden grows with the calendar, whatever you do. Your reviews water it."
+        ))
+        about.setWordWrap(True)
+        season.addWidget(about)
 
-        view = self._card(page, "The view")
-        view.addWidget(self.animate)
-        view.addWidget(self._rule())
-        view.addWidget(self.show_strip)
-        view.addWidget(self._rule())
+        view = self._card(cards, "The view")
+        for switch in (self.show_strip, self.show_sill, self.animate):
+            view.addWidget(switch)
+            view.addWidget(self._rule())
         view.addWidget(self.hold)
         view.addWidget(self.hour)
         view.addWidget(self._muted(self.light))
 
         foot = QHBoxLayout()
+        foot.addWidget(reset)
+        foot.addWidget(self.back)
         foot.addStretch()
         foot.addWidget(self.buttons)
         page.addLayout(foot)
         page.setSizeConstraint(QVBoxLayout.SizeConstraint.SetFixedSize)
         for field in (self.start, self.end):
-            field.setMinimumWidth(shell.STRIP_W - 30)
+            field.setMinimumWidth(180)
 
-    def _card(self, page: QVBoxLayout, name: str, beside: Any = None) -> QVBoxLayout:
+    def _card(self, cards: QHBoxLayout, name: str, beside: Any = None) -> QVBoxLayout:
         card, title = QFrame(), QLabel(name)
         card.setObjectName("card")
+        card.setFixedWidth(CARD_W)
         title.setObjectName("title")
         inside = QVBoxLayout(card)
         inside.setContentsMargins(16, 12, 16, 12)
@@ -218,7 +248,7 @@ class SettingsDialog(QDialog):
         if beside is not None:
             top.addLayout(beside)
         inside.addLayout(top)
-        page.addWidget(card)
+        cards.addWidget(card)
         return inside
 
     def _muted(self, label: QLabel) -> QLabel:
@@ -285,6 +315,7 @@ class SettingsDialog(QDialog):
     def load_dates(self, settings: Settings) -> None:
         """Show the garden's dates, as at the start and after a reset."""
         self.form = TermForm(*self._dates(), settings.start, settings.end)
+        self.back.setVisible(self._can_bring_back())
         self._show()
 
     def _show(self) -> None:
@@ -295,7 +326,7 @@ class SettingsDialog(QDialog):
             self.end.setDate(_to_qt(form.end))
             self.status.setText(form.status())
             self.season.show_week(form.term.week(form.today))
-            self.season.setToolTip(form.pace())
+            self.pace.setText(form.pace())
             for name, button in self.spans.items():
                 button.setChecked(name == form.span)
         finally:
@@ -378,6 +409,7 @@ class SettingsDialog(QDialog):
         return Settings(
             animate=self.animate.isChecked(),
             show_strip=self.show_strip.isChecked(),
+            show_sill=self.show_sill.isChecked(),
             hour=hour,
             start=self.form.chosen_start,
             end=self.form.chosen_end,

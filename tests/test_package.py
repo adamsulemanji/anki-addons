@@ -68,6 +68,7 @@ def test_holds_exactly_what_ships(addon):
         "web/gh-art.js",
         "web/gh-life.js",
         "web/gh-strip.js",
+        "web/gh-sill.js",
         "web/px.js",
     }
     assert all(addon.values())

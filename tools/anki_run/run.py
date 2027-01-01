@@ -80,6 +80,9 @@ SCENARIOS = {
     "window": {"seed": GROWN},
     "window-grow": {"seed": {"full_days": 30, "left": 0, "done": 36, "settled": True, "away": 12}},
     "new-garden": {"seed": GROWN},
+    "sill": {"seed": {"full_days": 60, "left": 24, "done": 12, "settled": True}},
+    "sill-gold": {"seed": {"full_days": 75, "left": 5, "done": 30, "settled": True}, "config": {"hour": 23}},
+    "study-beside": {"seed": {"full_days": 30, "left": 24, "done": 12, "settled": True}},
     "past-start": {"seed": {**DAY_ONE, "before": 0}, "term": {"start": -60, "end": 51}},
     "year": {"seed": {**DAY_ONE, "before": 0}, "term": {"start": -60, "end": 304}},
     "term-end": {"seed": GROWN},
@@ -148,7 +151,8 @@ def fresh(folder: Path) -> Path:
 
 def seed(what: str, quiet: bool = False, **args: object) -> None:
     subprocess.run(
-        [sys.executable, "-B", str(HERE / "seed.py"), what, json.dumps(args)],
+        # It needs Anki's packages: those of the Python given, or of the app.
+        [PYTHON or sys.executable, "-B", str(HERE / "seed.py"), what, json.dumps(args)],
         check=True, stdout=subprocess.DEVNULL if quiet else None,
     )
 

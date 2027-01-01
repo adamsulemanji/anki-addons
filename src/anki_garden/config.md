@@ -8,6 +8,8 @@ Anki and the window is back. Changes take effect as soon as you press OK.
   computer is set to reduce motion, the garden is still either way.
 - **show_strip**: `true` shows the glasshouse above your deck list. `false` hides it, and
   Tools > Garden still opens the garden.
+- **show_sill**: `true` shows a windowsill with some of your plants below the cards while you
+  review. The can waters it as you answer, and nothing else on it moves. `false` hides it.
 - **hour**: `null` lets the light follow your computer's clock. A number from 0 to 24 holds
   the garden at that hour, for example `20` for evening. This is mostly for screenshots.
 - **start**: the day your garden begins, written like `"2027-01-04"`, or `null` to let the
@@ -23,8 +25,10 @@ reviews decide how it is doing: watered, golden, or in the rain.
 When the garden chooses, it starts on the day you install it and is full after sixteen weeks.
 Once your garden has its dates, `null` keeps them. To start again from today, use **Reset
 progress** in the settings window or the Tools menu. The garden you had is archived, not
-deleted.
+deleted, and **Bring back the last garden** in the settings window undoes it.
 
 Your garden is kept in the `garden` folder of your Anki profile, not here. Updating or
-reinstalling the add-on does not touch it. These settings are the same for all your Anki
-profiles, so dates you choose here are the dates of the garden in each of them.
+reinstalling the add-on does not touch it. Dates chosen in the settings window are kept there
+too, so every profile has its own. The `start` and `end` here are only for gardens whose dates
+nobody has chosen that way; change one here and it counts for the profile that is open. The
+other settings are the same for all your Anki profiles.

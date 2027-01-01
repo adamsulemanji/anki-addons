@@ -22,12 +22,13 @@
 <script src="/web/gh-art.js"></script>
 <script src="/web/gh-life.js"></script>
 <script src="/web/gh-strip.js"></script>
+<script src="/web/gh-sill.js"></script>
 <script>if (Q.has('head')) document.write('<script src="/web/garden.js"><\/script>');</script>
 </head>
 <body>
 <script>
   (Q.get('kinds') || 'strip').split(',').forEach(function (k) {
-    document.write(k === 'strip' ? '<div id="host" style="' + (Q.get('host') || '') + '"><canvas data-garden="strip"></canvas></div>' : '<canvas data-garden="window"></canvas>');
+    document.write(k !== 'window' ? '<div id="host" style="' + (Q.get('host') || '') + '"><canvas data-garden="' + k + '"></canvas></div>' : '<canvas data-garden="window"></canvas>');
   });
   if (!Q.has('head')) document.write('<script src="/web/garden.js"><\/script>');
 </script>

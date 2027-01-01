@@ -568,7 +568,7 @@
       const w = a.wetAt(q); return w >= 0 && w < 12 || String(swing(q.i, f)) !== String(swing(q.i, f + 1));
     });
   }
-  GH.strip = { ambient: ambient, w: W, h: H, height: H, draw: draw, state: state, anchors: anchors, plan: plan, EVENT: EVENT, HOVER: HOVER, SLOTS: SLOTS,
+  GH.strip = { ambient: ambient, w: W, h: H, height: H, draw: draw, drawCan: drawCan, drawWater: drawWater, state: state, anchors: anchors, plan: plan, EVENT: EVENT, HOVER: HOVER, SLOTS: SLOTS,
     busy: busy, wet: function (week, watered) { return wetCount(watered, plan(week).length); } };
 
   /* ================= the dev board ================= */

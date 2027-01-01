@@ -607,3 +607,100 @@ def test_a_new_garden_that_cannot_start_leaves_the_old_one(world, monkeypatch):
         world.service.new_garden()
     assert world.service.cached_state() == before == world.rebuilt()
     assert world.do(20) == before
+
+
+class TestChosenDates:
+    """Dates chosen for one garden. Those in Anki's settings, which every profile
+    shares, count only until then."""
+
+    def test_they_win_over_the_shared_ones_and_last(self, world):
+        world.do(5)
+        world.service.configure(d(1, 6), None)
+        assert world.service.chosen() == (d(1, 6), None)
+        world.service.choose(None, d(30, 9))
+        assert world.service.dates()[0] == (EPOCH, d(30, 9))
+        world.do(6)
+        again = world.again()
+        again.configure(d(1, 6), None)
+        assert again.chosen() == (None, d(30, 9))
+        assert again.dates()[0] == (EPOCH, d(30, 9))
+
+    def test_a_new_garden_keeps_only_the_end(self, world):
+        world.do(5)
+        world.service.configure(d(1, 6), None)
+        world.service.choose(d(2, 6), d(30, 9))
+        world.service.new_garden()
+        assert world.service.chosen() == (None, d(30, 9))
+        world.do(5)
+        assert world.service.dates()[0] == (EPOCH, d(30, 9))
+
+    def test_during_a_refresh(self, world):
+        world.do(5)
+        world.during_collect = lambda: world.service.choose(d(1, 6), d(30, 9))
+        assert world.do(6)["week"] == Term(d(1, 6), d(30, 9)).week(EPOCH)
+        assert world.file["term_start"] == "2026-06-01" and world.file["chose"]
+
+
+class TestBringBack:
+    def test_nothing_to_bring_back(self, world):
+        world.do(5)
+        before = world.file
+        assert not world.service.can_bring_back()
+        assert world.service.bring_back() is None and world.file == before
+
+    def test_undoes_a_reset_and_counts_the_days_between(self, world):
+        world.do(20)
+        world.next_day()
+        world.do(20)
+        world.service.choose(d(1, 6), d(30, 9))
+        kept = world.do(20)
+        world.service.new_garden()
+        world.next_day()
+        world.do(10)
+        assert world.service.can_bring_back()
+        s = world.service.bring_back()
+        assert s["day"] == "2026-07-03"
+        assert s["week"] == Term(d(1, 6), d(30, 9)).week(d(3)) > kept["week"]
+        world.do(10)
+        assert [r["G"] for r in world.lines] == [1, 2, 2.5]
+        assert world.file["epoch"] == "2026-07-01"
+
+    def test_twice_is_as_before_however_often(self, world):
+        world.do(20)
+        world.service.choose(None, d(30, 9))
+        world.service.new_garden()
+        world.service.choose(None, d(30, 10))
+        ends = []
+        for _ in range(4):
+            world.service.bring_back()
+            world.do(20)
+            ends.append(world.service.dates()[0].end)
+        assert ends == [d(30, 9), d(30, 10)] * 2
+        assert len(list((world.folder / "garden").glob("archive-*"))) == 1
+
+    def test_an_old_garden_keeps_its_dates_whatever_the_shared_ones_say(self, world):
+        world.do(20)
+        world.service.new_garden()
+        world.do(20)
+        world.service.configure(d(1, 5), d(30, 12))
+        world.service.bring_back()
+        world.do(20)
+        assert world.service.dates()[0] == standard(EPOCH)
+
+    def test_what_cannot_be_moved_leaves_everything(self, world, monkeypatch):
+        world.do(20)
+        world.service.new_garden()
+        before = world.do(5)
+        real = os.replace
+
+        def replace(source, target):
+            if "archive-" in str(source) and str(source).endswith("state.json"):
+                raise PermissionError("in use")
+            real(source, target)
+
+        monkeypatch.setattr(os, "replace", replace)
+        with pytest.raises(PermissionError):
+            world.service.bring_back()
+        monkeypatch.setattr(os, "replace", real)
+        assert world.service.cached_state() == before == world.rebuilt()
+        assert world.service.can_bring_back() and world.service.bring_back()["watered"] == 1

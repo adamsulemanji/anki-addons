@@ -81,6 +81,13 @@ Click the glasshouse to go in. By the end there are 33 pots and a few visitors.
   </tr>
 </table>
 
+While you review, a small windowsill keeps you company below the cards. It stands still until your
+answers have earned a pot its water.
+
+<p align="center">
+  <img src="docs/media/windowsill.png" width="528" alt="The review screen: a question, and below it a shelf of potted flowers with a watering can pouring over one of them">
+</p>
+
 ## Install
 
 You need Anki 23.10 or later on a computer. Tested on macOS, and with automated tests on
@@ -115,10 +122,12 @@ A new garden takes sixteen weeks. Working toward an exam or a trip? Give it your
 3. Press OK. The garden will be in full bloom on your end date.
 
 <p align="center">
-  <img src="docs/media/settings.png" width="400" alt="The Garden settings window: buttons for 16 weeks, 6 months and 1 year, a start and an end date, and switches for the animation, the glasshouse above the deck list and the light">
+  <img src="docs/media/settings.png" width="600" alt="The Garden settings window: on the left buttons for 16 weeks, 6 months and 1 year, the day it starts and the day it is in full bloom; on the right switches for the glasshouse, the windowsill, the animation and the light">
 </p>
 
-"Reset progress…" starts a fresh garden today and archives the old one.
+"Reset progress…" starts a fresh garden today and archives the old one. Changed your mind?
+"Bring back the last garden…" appears next to it. Each Anki profile has its own garden and its
+own dates.
 
 ## Questions
 

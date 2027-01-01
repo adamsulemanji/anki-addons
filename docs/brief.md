@@ -10,7 +10,7 @@ Details: [overview.md](overview.md) (engine and contracts), [design-guide.md](de
 
 You open Anki and a small glasshouse stands above your decks. Your reviews water it. Click it and you
 step inside: benches, shelves and hanging baskets that fill with flowers over a semester.
-Two views, nothing more.
+Two views, and a windowsill of the same plants under the cards while you review.
 
 ## How time works
 

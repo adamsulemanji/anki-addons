@@ -40,7 +40,7 @@ bun run test:web                                        # page and art, in headl
 uv run --python 3.12 python tools/build_addon.py        # dist/anki-flower-garden.ankiaddon
 ```
 
-On a Mac with Anki installed, `tools/anki_run/run.sh all` runs the add-on through 32 scenarios
+On a Mac with Anki installed, `tools/anki_run/run.sh all` runs the add-on through 35 scenarios
 in a real Anki, on a throwaway profile. Quit your own Anki first. Its
 [README](tools/anki_run/README.md) explains the safety rules.
 

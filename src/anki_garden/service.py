@@ -19,11 +19,15 @@ each day at 0.
 
 THE TERM. The garden week comes from the calendar and the garden's two dates, and
 from nothing else. The dates are resolved when a garden is made and kept in its
-file. ``configure`` says what the settings hold; every state follows that at once,
-and the next refresh writes it down. None leaves a date as it is.
+file. So is what somebody chose for it (``choose``): every profile has its own
+garden, and Anki's add-on settings are shared by all of them. ``configure`` says
+what those shared settings hold, which counts until dates were chosen for this
+garden. Every state follows both at once, and the next refresh writes the dates
+down. None leaves a date as it is.
 
 WHEN THE FILES CANNOT BE READ OR WRITTEN (a read-only folder, a full disk),
-nothing is raised except by ``new_garden`` and ``dates``.
+nothing is raised except by ``new_garden``, ``bring_back``, ``choose``,
+``chosen`` and ``dates``.
 ``file_error`` holds the error until a later write succeeds. Meanwhile the garden
 is kept in memory and shown from there, and every refresh tries to write it
 again; it is lost when Anki closes.
@@ -55,7 +59,7 @@ class GardenService:
     ) -> None:
         self._store = GardenStore(profile_dir)
         self._clock = clock
-        # The start and end date in the settings. Kept here, not passed to
+        # The start and end date in Anki's shared settings. Kept here, not passed to
         # ``refresh``: one that was waiting while a new garden was started would
         # bring the old start date back.
         self._asked: Tuple[Optional[_date], Optional[_date]] = (None, None)
@@ -157,9 +161,8 @@ class GardenService:
         empty garden; follow it with a refresh. An ``OSError`` means that the old
         garden could not be put away; it is then exactly as it was.
 
-        The state's ``day`` is the new start date. If the settings hold another
-        one, whoever keeps them must put this in its place, or that one would
-        come back the next time Anki starts.
+        The state's ``day`` is the new start date. A chosen end date stays; a
+        chosen start date has done its work and is forgotten.
 
         JUDGMENT: today becomes install day, so the work already done today
         counts for the new garden, as it does on any install day.
@@ -171,8 +174,10 @@ class GardenService:
             self._garden_id += 1
             self._unsaved, self._unsaved_records = None, {}
             fresh = GardenFile(day=garden.day, day_ends=garden.day_ends)
-            fresh.take(resolve(today, self._asked[1], today), today)
-            self._asked = (None, self._asked[1])
+            start, end = self._wish(garden)
+            fresh.take(resolve(today, end, today), today)
+            if start or end:  # the start is today now, whatever was chosen
+                fresh.choose(None, end)
             # If never refreshed, only the collection knows which Anki day it
             # is, so the next refresh sets the epoch.
             if garden.day is not None:
@@ -180,12 +185,59 @@ class GardenService:
             self._save(fresh)
             return self._view(fresh, None, animate, hour, today)
 
+    def can_bring_back(self) -> bool:
+        """Whether an older garden is archived."""
+        with self._lock:
+            return self._store.last_archive() is not None
+
+    def bring_back(
+        self, animate: bool = True, hour: Optional[float] = None
+    ) -> Optional[dict]:
+        """Undo the last ``new_garden``: the garden archived last comes back with
+        its own dates, and the one there is now is archived in its place, so
+        doing it twice changes nothing. None if there is no archive; follow
+        it with a refresh, which counts the days it was away. An ``OSError``
+        means that it could not be done, and everything is as it was.
+        """
+        with self._lock:
+            garden = self._load()
+            day, day_ends, today = garden.day, garden.day_ends, self._today(garden)
+            if self._store.bring_back(today) is None:
+                return None
+            self._garden_id += 1
+            self._unsaved, self._unsaved_records = None, {}
+            old = self._load()
+            if not old.chose:
+                # Its dates are its own. Those in the shared settings may be
+                # from after it was put away.
+                old.take(old.term or self._term(old, today), today)
+                old.choose(None, None)
+                self._save(old)
+            if old.day is None:  # only the new one knew when the day ends
+                old.day, old.day_ends = day, day_ends
+            return self._view(old, self._last_record(old.day), animate, hour, today)
+
     # -- the term ------------------------------------------------------------
 
     def configure(self, start: Optional[_date], end: Optional[_date]) -> None:
-        """The dates in the settings, None for "choose for me"."""
+        """The dates in Anki's shared settings, None for "choose for me"."""
         with self._lock:
             self._asked = (start, end)
+
+    def choose(self, start: Optional[_date], end: Optional[_date]) -> None:
+        """Dates for this garden and no other, None for "choose for me"."""
+        with self._lock:
+            garden = self._load()
+            garden.choose(start, end)
+            self._save(garden)
+
+    def chosen(self) -> Tuple[Optional[_date], Optional[_date]]:
+        """What was chosen for this garden."""
+        with self._lock:
+            return self._wish(self._load(keep_bad=False))
+
+    def _wish(self, garden: GardenFile) -> Tuple[Optional[_date], Optional[_date]]:
+        return garden.chosen if garden.chose else self._asked
 
     def dates(self) -> Tuple[Term, _date]:
         """The garden's dates, and today's."""
@@ -207,11 +259,11 @@ class GardenService:
             except OSError:
                 journal = []
             if not journal:
-                return resolve(*self._asked, today)
+                return resolve(*self._wish(garden), today)
             known = _line_term(journal[-1]) or standard(
                 iso_date(journal[0]["date"]) or today
             )
-        return follow(known, *self._asked)
+        return follow(known, *self._wish(garden))
 
     # -- the garden file, or memory while it cannot be written ---------------
 
@@ -277,10 +329,10 @@ class GardenService:
             # Install day has moved to today, and a term that began on it moves
             # along. One from a clock that was far ahead means nothing now.
             if (epoch - snapshot.today).days > 1:
-                term = resolve(*self._asked, snapshot.today)
+                term = resolve(*self._wish(garden), snapshot.today)
             elif term.start == epoch:
                 moved = Term(snapshot.today, term.end)
-                term = follow(moved, *self._asked)
+                term = follow(moved, *self._wish(garden))
         garden.epoch = (epoch if before_epoch else snapshot.epoch).isoformat()
         garden.take(term, snapshot.today)
         record = {

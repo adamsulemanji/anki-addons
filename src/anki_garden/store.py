@@ -3,8 +3,9 @@
 Lives in the *profile folder* (``<profile>/garden/``), never in the add-on
 folder or its config, so it survives add-on updates and reinstalls.
 
-- ``state.json``     epoch, the term's two dates, the day last observed, the
-                     strip's return beat, and what each surface last showed.
+- ``state.json``     epoch, the term's two dates and which of them were chosen,
+                     the day last observed, the strip's return beat, and what
+                     each surface last showed.
 - ``journal.jsonl``  one line per observed day, oldest first.
 
 Every write replaces the file atomically. A file that cannot be read is renamed
@@ -18,6 +19,7 @@ import contextlib
 import json
 import math
 import os
+import re
 import shutil
 import time
 import uuid
@@ -35,6 +37,7 @@ JOURNAL_KEYS = (
     "mercy",
 )
 
+_ARCHIVE = re.compile(r"archive-(\d{4}-\d\d-\d\d)(?:-(\d{1,9}))?")
 _TAIL_BYTES = 4096  # enough for the last few journal lines
 
 
@@ -69,6 +72,9 @@ class GardenFile:
     epoch: Optional[str] = None  # install day, ISO date
     term_start: Optional[str] = None  # the dates that set the garden week, ISO
     term_end: Optional[str] = None
+    chose: bool = False  # somebody chose dates for this garden, here:
+    chosen_start: Optional[str] = None  # ISO, or None for "choose for me"
+    chosen_end: Optional[str] = None
     day: Optional[str] = None  # the Anki day last observed, ISO date
     day_ends: float = 0.0  # when that day ends, epoch seconds
     shown: float = 0.0  # the level the strip last showed on ``day``
@@ -87,10 +93,14 @@ class GardenFile:
         epoch = iso_date(data.get("epoch")) or iso_date(data.get("epoch_date"))
         start, end = iso_date(data.get("term_start")), iso_date(data.get("term_end"))
         day = iso_date(data.get("day"))
+        chosen = [iso_date(data.get(k)) for k in ("chosen_start", "chosen_end")]
         return cls(
             epoch=epoch.isoformat() if epoch else None,
             term_start=start.isoformat() if start else None,
             term_end=end.isoformat() if end else None,
+            chose=data.get("chose") is True,
+            chosen_start=chosen[0].isoformat() if chosen[0] else None,
+            chosen_end=chosen[1].isoformat() if chosen[1] else None,
             day=day.isoformat() if day else None,
             day_ends=max(0.0, number(data.get("day_ends"))),
             shown=_within(data.get("shown"), 1.0),
@@ -108,6 +118,16 @@ class GardenFile:
         if start is None:
             return None
         return Term(start, end) if usable_end(end, start) else standard(start)
+
+    def choose(self, start: Optional[_date], end: Optional[_date]) -> None:
+        """Keep what was chosen for this garden, None for "choose for me"."""
+        self.chose = True
+        self.chosen_start = start.isoformat() if start else None
+        self.chosen_end = end.isoformat() if end else None
+
+    @property
+    def chosen(self) -> Tuple[Optional[_date], Optional[_date]]:
+        return iso_date(self.chosen_start), iso_date(self.chosen_end)
 
     def take(self, term: Term, today: _date) -> None:
         """Have these dates from now on. What the window has shown counts up to
@@ -158,6 +178,8 @@ def _put_back(source: Path, target: Path) -> None:
     except OSError:
         with contextlib.suppress(OSError):
             shutil.copy2(source, target)
+            # Or what is left would pass for an archive, and the last one.
+            os.unlink(source)
 
 
 def _create(path: Path) -> TextIO:
@@ -328,7 +350,7 @@ class GardenStore:
         present = [p for p in (self.state_path, self.journal_path) if p.exists()]
         if not present:
             return None
-        target = _free_path(self.garden_dir / f"archive-{on.isoformat()}")
+        target = self._next_archive(on)
         target.mkdir()
         moved: List[Path] = []
         try:
@@ -342,6 +364,61 @@ class GardenStore:
                 target.rmdir()
             raise
         return target
+
+    def _archives(self) -> List[Tuple[str, int, Path]]:
+        """(date, number, folder) of every archive there is, oldest first."""
+        found = []
+        for path in self.garden_dir.glob("archive-*"):
+            name = _ARCHIVE.fullmatch(path.name)
+            if name and path.is_dir():
+                found.append((name[1], int(name[2] or 1), path))
+        return sorted(found)
+
+    def _next_archive(self, on: _date) -> Path:
+        """A number above every other of that day, not the first free one: when
+        an archive has been brought back, its number is free again, and a newer
+        garden under an older number would not be the last one."""
+        day = on.isoformat()
+        last = max((n for d, n, _ in self._archives() if d == day), default=0)
+        name = f"archive-{day}" if last == 0 else f"archive-{day}-{last + 1}"
+        return _free_path(self.garden_dir / name)
+
+    def last_archive(self) -> Optional[Path]:
+        """The folder of the garden that was put away last, or None."""
+        for _, _, path in reversed(self._archives()):
+            if any((path / p.name).exists() for p in (self.state_path, self.journal_path)):
+                return path
+        return None
+
+    def bring_back(self, on: _date) -> Optional[Path]:
+        """Change places with the garden that was archived last: that one comes
+        back and the current one is archived. Returns the folder it came from,
+        or None if there is none. If a move fails, both are put back where they
+        were and the error is raised."""
+        source = self.last_archive()
+        if source is None:
+            return None
+        put_away = self.archive(on)
+        moved: List[Path] = []
+        try:
+            # The journal first: without state.json it can rebuild the garden.
+            for path in (self.journal_path, self.state_path):
+                if (source / path.name).exists():
+                    _replace(source / path.name, path)
+                    moved.append(path)
+        except OSError:
+            for path in moved:
+                _put_back(path, source / path.name)
+            if put_away is not None:
+                for path in (self.journal_path, self.state_path):
+                    if (put_away / path.name).exists():
+                        _put_back(put_away / path.name, path)
+                with contextlib.suppress(OSError):
+                    put_away.rmdir()
+            raise
+        with contextlib.suppress(OSError):  # somebody may keep a note in there
+            source.rmdir()
+        return source
 
     @staticmethod
     def _bad_path(path: Path) -> Path:

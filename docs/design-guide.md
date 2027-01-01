@@ -117,6 +117,7 @@ Light is chosen by `GH.lightFor(hour, caughtUp)` (overview §4). Seven lights:
 | Moment | Where | Length | What happens |
 |---|---|---|---|
 | Return beat | strip | 48 ticks | the can walks out, waters the newly earned pots (at most two pours, only where it can be seen), passes behind flower heads, and is home by tick 43; turn to gold by tick 43 if caught up |
+| Watering | windowsill | 48 ticks | the can visits the newly earned pots, two pours at most, from its own end; the shelf turns gold when the day is done. Otherwise the sill is a still picture: it stands next to something that is being read |
 | Pointer | strip | 3 ticks, held | doors open wider, the can hops 1 px, the lantern lights by day; at night the doorway comes up to amber in two swaps. No gold or cream, at any hour |
 | Window settle | garden | about 21 ticks a pot, 147 at most | the can travels to each newly earned pot (up to six; beyond that four are visited and the rest take one falling drop each); slack plants come up through their own frames; baskets swing from the push; ends in the turn to gold if caught up |
 | Growth moment | garden | 16 ticks a pot, 131 at most | each plant that reached a new stage since the window last showed arrives through held steps with a sparkle, in planting order, before the settle; a seed comes up as an unfurling leaf, a new pot is set down |
@@ -136,6 +137,8 @@ praise, no guilt. It observes; it never judges. v1 has almost no words:
 | strip tooltip, rain | "rain on the glass" |
 | menu | "Garden", "Garden settings…", "Reset progress…" |
 | reset confirm | "Reset your progress and start again from today? The garden you have now is archived, not deleted." |
+| label for a screen reader | the picture in words: "filling with flowers, watering, a grey sky". No numbers |
+| bring back confirm | "Bring back the garden from before your last reset? The garden you have now is archived, not deleted." |
 | strip tooltip, overcast | as without it: the grey glass says it |
 | settings status line | "Day 12 of 138 · step 1.2 of 16", or "Starts in 8 days" |
 
@@ -210,6 +213,7 @@ All art is code in `src/anki_garden/web/`:
 | `gh-art.js` | palette, parts, species (peony, daisy, poppy, lavender, morning glory, fuchsia, viola, sweet pea, lemon, trough violas), nine container kinds, the glasshouse interior, lights, watering, growth moment |
 | `gh-life.js` | bee, butterfly, ladybird, snail, bird, dust, glint, drops, condensation, petal, unfurl, and the scheduler |
 | `gh-strip.js` | the glasshouse from outside: building, doors, lantern, can, the semester order of pots, return beat, pointer response |
+| `gh-sill.js` | the windowsill: shelf, its order of pots, the can's way |
 | `garden.js` | the page runtime (no art) |
 
 ## 9. Quality gates

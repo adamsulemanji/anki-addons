@@ -116,10 +116,12 @@ class QDialog:
 class SettingsDialog(QDialog):
     """In place of settings.py, which is only widgets: what ui.py uses of it."""
 
-    def __init__(self, parent, settings, dates, saved, new_garden, package, log):
+    def __init__(self, parent, settings, dates, saved, new_garden, bring_back,
+                 can_bring_back, package, log):
         super().__init__()
         self.dates, self.ok = dates, lambda: saved(self)
         self.new_garden = lambda: new_garden(self)
+        self.bring_back, self.can_bring_back = lambda: bring_back(self), can_bring_back
         self.animate, self.finished, self.accepted = settings.animate, Hook(), 0
         self.load_dates(settings)
 
@@ -150,6 +152,18 @@ class Action:
         self.triggered = Hook()
 
 
+class Layout(list):
+    """Anki's main window, from top to bottom."""
+
+    def __init__(self, *parts):
+        super().__init__(parts)
+
+    def indexOf(self, part):
+        return self.index(part)
+
+    insertWidget, removeWidget = list.insert, list.remove
+
+
 class Desk:
     """The fake Anki, with the add-on installed in it."""
 
@@ -177,6 +191,8 @@ class Desk:
             deck_browser_did_render=Hook(),
             sync_did_finish=Hook(),
             theme_did_change=Hook(),
+            reviewer_did_answer_card=Hook(),
+            state_did_change=Hook(),
             profile_will_close=Hook(),
             profile_did_open=Hook(),
         )
@@ -195,6 +211,8 @@ class Desk:
         qt.QColor = lambda *_: None
         qt.Qt = types.SimpleNamespace(
             WindowType=types.SimpleNamespace(Window=1),
+            FocusPolicy=types.SimpleNamespace(NoFocus=0),
+            WidgetAttribute=types.SimpleNamespace(WA_TransparentForMouseEvents=51),
             ApplicationState=types.SimpleNamespace(ApplicationActive=4),
         )
         qt.QVBoxLayout = lambda *_: Web()
@@ -225,7 +243,7 @@ class Desk:
 
         self.timer = types.SimpleNamespace(setInterval=lambda ms: None)
         self.app_state, self.minimised, self.later = 4, False, None
-        self.filters, self.left_at = [], None
+        self.filters, self.left_at, self.high = [], None, 700
         self.mw = types.SimpleNamespace(
             app=types.SimpleNamespace(
                 applicationStateChanged=Hook(),
@@ -238,6 +256,10 @@ class Desk:
             state="deckBrowser",
             web=Web(),
             deckBrowser=self.DeckBrowser(),
+            bottomWeb="bottom",
+            mainLayout=Layout("toolbar", "card", "bottom"),
+            height=lambda: self.high,
+            devicePixelRatioF=lambda: 2.0,
             pm=types.SimpleNamespace(profileFolder=lambda: str(self.folder)),
             form=types.SimpleNamespace(
                 menuTools=types.SimpleNamespace(addAction=self.actions.append)
@@ -298,6 +320,10 @@ class Desk:
         self.hooks.webview_will_set_content(content, self.mw.deckBrowser)
         self.hooks.deck_browser_did_render(self.mw.deckBrowser)
         return content
+
+    def go(self, state):
+        old, self.mw.state = self.mw.state, state
+        self.hooks.state_did_change(state, old)
 
     def run_op(self):
         op = self.ops.pop(0)
@@ -628,6 +654,99 @@ def test_one_window_from_the_strip_or_the_menu(desk):
     assert desk.ui.window is not window
 
 
+# -- studying next to the window --------------------------------------------
+
+
+def test_answers_water_an_open_window_but_not_one_refresh_each(desk):
+    desk.ui.open_window()
+    desk.run_op()
+    window, desk.mw.state, desk.later = desk.ui.window.web, "review", []
+    touched = []
+    window.eval = touched.append
+    for _ in range(5):
+        desk.hooks.reviewer_did_answer_card(object(), object(), 3)
+    assert len(desk.later) == 1 and not desk.ops
+    window.sent.clear()
+    desk.mw.web.sent.clear()
+    desk.later.pop()()
+    assert touched == [shell.TOUCH_JS] and len(desk.ops) == 1
+    desk.run_op()
+    assert window.sent and not desk.mw.web.sent
+    desk.hooks.reviewer_did_answer_card(object(), object(), 3)
+    desk.ui.window.reject()  # before its turn
+    for late in desk.later:
+        late()
+    assert not desk.ops and not desk.ui._answers_due and desk.log == ""
+
+
+# -- the windowsill ---------------------------------------------------------
+
+
+def test_the_sill_is_there_while_cards_are_answered(desk):
+    desk.draw()
+    desk.run_op()
+    bars = list(desk.mw.mainLayout)
+    desk.go("overview")
+    assert desk.ui.sill is None
+    desk.go("review")
+    sill = desk.ui.sill
+    assert desk.mw.mainLayout == ["toolbar", "card", sill, "bottom"]
+    assert 'data-garden="sill"' in sill.html and "gh-sill.js" in sill.html
+    desk.go("review")  # the next deck
+    assert desk.ui.sill is sill
+    desk.mw.web.sent.clear()
+    desk.hooks.reviewer_did_answer_card(object(), object(), 3)
+    desk.run_op()
+    assert sill.sent and not desk.mw.web.sent and desk.ui.window is None
+    desk.go("overview")  # the last card was answered
+    sill.sent.clear()
+    desk.ui.show_known()
+    assert desk.ui.sill is sill and sill.sent
+    desk.go("deckBrowser")
+    assert desk.mw.mainLayout == bars and sill.cleaned == 1 and desk.ui.sill is None
+    assert desk.log == ""
+
+
+def test_the_sill_can_be_off_and_switched_while_reviewing(desk):
+    desk.config["show_sill"] = False
+    desk.saved(None)
+    desk.go("review")
+    assert desk.ui.sill is None
+    desk.config = {**desk.config, "show_sill": True}
+    desk.saved(None)
+    assert desk.ui.sill is not None
+    desk.config = {**desk.config, "show_sill": False}
+    desk.saved(None)
+    assert desk.ui.sill is None and len(desk.mw.mainLayout) == 3
+
+
+def test_a_small_window_keeps_its_room_for_the_card(desk):
+    desk.high = shell.ROOM_FOR_SILL - 1
+    desk.go("review")
+    assert desk.ui.sill is None and desk.log == ""
+
+
+def test_the_sill_goes_with_the_profile_and_sleeps_with_anki(desk):
+    desk.go("review")
+    sill = desk.ui.sill
+    desk.app(2)
+    assert sill.sent[-1] == SLEEP
+    desk.hooks.profile_will_close()
+    assert sill.cleaned == 1 and len(desk.mw.mainLayout) == 3
+
+
+def test_a_sill_that_cannot_be_made_leaves_the_reviewer_alone(desk):
+    desk.mw.mainLayout.insertWidget = lambda *_: 1 / 0
+    desk.go("review")
+    assert desk.ui.sill is None and "ZeroDivisionError" in desk.log
+
+
+def test_answers_without_a_window_cost_nothing(desk):
+    desk.later = []
+    desk.hooks.reviewer_did_answer_card(object(), object(), 3)
+    assert not desk.later and not desk.ops
+
+
 # -- a new garden -----------------------------------------------------------
 
 
@@ -749,9 +868,10 @@ class TestSettingsDialog:
         dialog.ok()
         assert dialog.accepted == 1 and not desk.asked
         assert desk.config == {
-            "animate": False, "show_strip": True, "hour": None, "start": None,
-            "end": None, "other": 1,
+            "animate": False, "show_strip": True, "show_sill": True, "hour": None,
+            "start": None, "end": None, "other": 1,
         }
+        assert not (desk.folder / "garden" / "state.json").exists()  # no dates were chosen
         assert '"animate":false' in desk.mw.web.sent[-1].replace(" ", "")
         assert desk.ops and not self.archives(desk)
 
@@ -765,7 +885,8 @@ class TestSettingsDialog:
         dialog.form.pick_end(end)
         dialog.ok()
         assert dialog.accepted == 1 and not desk.asked and desk.ops
-        assert (desk.config["start"], desk.config["end"]) == (str(start), str(end))
+        assert desk.config["start"] is desk.config["end"] is None  # not for every profile
+        assert desk.ui.session.service.chosen() == (start, end)
         assert desk.ui.session.service.dates()[0] == (start, end)
         assert len(self.archives(desk)) == before
         week = Term(start, end).week(self.TODAY)
@@ -787,16 +908,90 @@ class TestSettingsDialog:
         assert self.garden(desk)["term_start"] == str(self.TODAY)
         assert len(self.archives(desk)) == before + 1
 
-    def test_reset_progress_brings_the_start_date_along(self, desk):
+    def test_dates_are_for_the_open_profile_only(self, desk):
+        """They were in Anki's settings, which the profiles share, so choosing or
+        resetting them in one moved the garden of every other one."""
+        desk.ui.current().service.new_garden()
+        other = standard(self.TODAY)
+        first, start = desk.folder, self.TODAY - timedelta(days=40)
+        desk.hooks.profile_will_close()
+        desk.folder = desk.root / "B"
+        desk.folder.mkdir()
+        desk.draw()
+        desk.ui.current().service.new_garden()
+        dialog = self.open(desk)
+        dialog.form.pick_start(start)
+        dialog.form.pick_end(self.TODAY + timedelta(days=60))
+        dialog.ok()
+        assert desk.ui.session.service.dates()[0].start == start
+        desk.hooks.profile_will_close()
+        desk.folder = first
+        desk.draw()
+        assert desk.ui.session.service.dates()[0] == other
+        assert desk.ui.session.service.chosen() == (None, None)
+
+    def test_dates_typed_into_ankis_editor_still_count(self, desk):
+        start, end = (self.TODAY + timedelta(days=n) for n in (-40, 60))
+        desk.ui.current().service.choose(start, end)
+        desk.config["end"] = str(end + timedelta(days=9))
+        desk.saved(None)
+        assert desk.ui.session.service.chosen() == (start, end + timedelta(days=9))
+        desk.config["animate"] = False
+        desk.ui.session.service.choose(None, end)
+        desk.saved(None)  # another setting leaves the dates alone
+        assert desk.ui.session.service.chosen() == (None, end)
+
+    def test_dates_that_cannot_be_kept_say_so(self, desk):
+        def fail(*_):
+            raise OSError("read-only")
+
+        dialog = self.open(desk)
+        dialog.form.pick_start(self.TODAY - timedelta(days=40))
+        desk.monkeypatch.setattr(desk.module.GardenService, "choose", fail)
+        dialog.ok()
+        assert len(desk.tips) == 1 and "read-only" in desk.log and not dialog.accepted
+
+    def test_the_last_garden_can_be_brought_back(self, desk):
+        service = desk.ui.current().service
+        service.new_garden()
+        start, end = (self.TODAY + timedelta(days=n) for n in (-40, 60))
+        service.choose(start, end)
+        before = len(self.archives(desk))
+        dialog = self.open(desk)
+        dialog.new_garden()
+        desk.asked.pop()[1](0)
+        assert dialog.can_bring_back() and dialog.form.start == self.TODAY
+        dialog.bring_back()
+        text, answer = desk.asked.pop()
+        assert "archived, not deleted" in text
+        answer(1)
+        assert dialog.form.start == self.TODAY  # No
+        answer(0)
+        assert dialog.form.term == (start, end) == service.dates()[0]
+        assert len(self.archives(desk)) == before + 1 and desk.ops
+        assert not desk.tips and desk.log == ""
+
+    def test_a_garden_that_cannot_be_brought_back_says_so(self, desk):
+        dialog = self.open(desk)
+        assert not dialog.can_bring_back()
+        dialog.bring_back()
+        desk.asked.pop()[1](0)  # somebody deleted it meanwhile
+        assert len(desk.tips) == 1 and "brought back" in desk.tips[0]
+
+    def test_reset_progress_forgets_the_start_date(self, desk):
         start = self.TODAY - timedelta(days=40)
         desk.config["start"] = start.isoformat()
         desk.saved(None)
         dialog = self.open(desk)
         dialog.new_garden()
         desk.asked[0][1](0)
-        assert desk.config["start"] == self.garden(desk)["term_start"] == str(self.TODAY)
-        assert dialog.form.start == dialog.form.chosen_start == self.TODAY
+        assert self.garden(desk)["term_start"] == str(self.TODAY)
+        assert dialog.form.start == self.TODAY and dialog.form.chosen_start is None
         assert not dialog.accepted
+        assert desk.config["start"] == str(start)  # another profile may follow it
+        desk.hooks.profile_will_close()
+        desk.draw()  # and this one does not, also after a restart
+        assert desk.ui.session.service.dates()[0].start == self.TODAY
 
     def test_what_fails_changes_nothing_and_says_so(self, desk):
         def fail(*_):
@@ -955,6 +1150,7 @@ def test_no_hook_ever_raises(desk):
     desk.menu("Garden")
     desk.hooks.theme_did_change()
     desk.hooks.sync_did_finish()
+    desk.hooks.reviewer_did_answer_card(None, None, 1)
     desk.saved(None)
     desk.ui.on_day_check()
     desk.hooks.profile_will_close()

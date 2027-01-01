@@ -198,6 +198,26 @@ class TestArchive:
             assert (store.garden_dir / folder / "state.json").exists()
 
 
+    def test_a_newer_archive_never_gets_an_older_number(self, store):
+        """Bringing one back frees its number."""
+        for n in (1, 2):
+            store.record_days([record("2026-07-01", done=n)])
+            store.archive(date(2026, 7, 9))
+        (store.garden_dir / "archive-2026-07-09" / "journal.jsonl").unlink()
+        (store.garden_dir / "archive-2026-07-09").rmdir()
+        store.record_days([record("2026-07-01", done=3)])
+        assert store.archive(date(2026, 7, 9)).name == "archive-2026-07-09-3"
+        store.record_days([record("2026-07-01", done=4)])
+        store.bring_back(date(2026, 7, 9))
+        assert store.read_journal()[0]["done"] == 3
+
+    def test_numbers_are_numbers_and_other_folders_are_left_alone(self, store):
+        for name in ("archive-2026-07-09-2", "archive-2026-07-09-10", "archive-old"):
+            (store.garden_dir / name).mkdir(parents=True)
+            (store.garden_dir / name / "journal.jsonl").write_text("", "utf-8")
+        (store.garden_dir / "archive-2026-07-10").mkdir()  # empty
+        assert store.last_archive().name == "archive-2026-07-09-10"
+
     @pytest.mark.parametrize("stuck", ["state.json", "journal.jsonl"])
     @pytest.mark.parametrize("way_back", ["free", "stuck"])
     def test_a_failed_move_changes_nothing(self, store, monkeypatch, stuck, way_back):

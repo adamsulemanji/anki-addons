@@ -12,7 +12,7 @@ concept in [brief.md](brief.md).
 uv run --python 3.12 --with pytest --with anki pytest     # engine, service, shell
 bun run test:web                                          # runtime and art, headless Chrome
 uv run --python 3.12 python tools/build_addon.py          # dist/anki-flower-garden.ankiaddon
-tools/anki_run/run.sh all                                 # 32 scenarios in a real Anki, throwaway profile
+tools/anki_run/run.sh all                                 # 35 scenarios in a real Anki, throwaway profile
 tools/anki_run/run.sh play                                # a week-9 garden to try by hand, throwaway profile
 ```
 
@@ -40,6 +40,7 @@ anki-flower-garden/
 │       ├── gh-art.js             # palette, plants, containers, interior, lights
 │       ├── gh-life.js            # creatures and small events
 │       ├── gh-strip.js           # the glasshouse from outside (deck-screen strip)
+│       ├── gh-sill.js            # the windowsill under the cards
 │       └── garden.js             # page runtime: mount, loop, state, clock
 ├── tools/
 │   ├── simulate.py               # persona scripts → synthetic semester (fixture + tuner)
@@ -48,6 +49,7 @@ anki-flower-garden/
 │   └── clips/                    # films the README pictures and clips from the add-on's own art
 ├── tests/                        # pytest (engine, collect, store, service, ui, package)
 │   └── web/                      # bun tests for the renderer and runtime
+├── .github/workflows/test.yml    # the tests on Linux, macOS and Windows
 └── design/mockups/glasshouse/    # the art, live in a browser (loads src/anki_garden/web)
 ```
 
@@ -67,10 +69,8 @@ Reports on any of these are welcome:
 
 Known gaps:
 
-- Settings belong to Anki and not to a profile, so two profiles share the same dates.
-- The picture's label for screen readers says nothing about an overcast sky.
-- `design-guide.md` §5 still describes an older menu and says "no numbers on any surface". The
-  settings have a line with numbers.
+- Animation, the glasshouse on the deck list and the light belong to Anki and not to a profile,
+  so all profiles share them. The dates are each garden's own.
 
 **Parked** (overview §5): weeds and weed pull · milestone plaques · species portrait · habit
 fauna · calendar seasons · sound · day-one script · congratulations screen · diary scrubber.
@@ -105,3 +105,7 @@ fauna · calendar seasons · sound · day-one script · congratulations screen �
 | 2026-12-28 | **The public name is Anki Flower Garden.** AnkiWeb already lists an Anki Garden and an AnkiGarden. The package `anki_garden`, the `garden/` folder in the profile and the settings keep their names, so installed copies update in place |
 | 2026-12-28 | **No built-in term dates.** They fitted one calendar and surprised everybody else. A garden starts the day it is made and is full after sixteen weeks, unless the student chooses dates. "Start a new garden" became **Reset progress**, in the settings next to the dates and in the Tools menu |
 | 2026-12-28 | **A season can be up to a year, still in sixteen steps**, with 16 weeks, 6 months and 1 year at one click. The settings say "step", because a step is a week only in the default |
+| 2026-12-31 | **Chosen dates live in the garden file**, not in Anki's settings, which all profiles share. Dates in the settings from 1.0.0 count until dates are chosen for a garden |
+| 2026-12-31 | **Bring back the last garden**: the way back from a reset changes places with the last archive, so nothing is lost either way. Only the last one: a list of gardens is another feature |
+| 2026-12-31 | Answers water an open garden window, one refresh per 1.5 s at most, and keep it from dozing. The strip's return beat is as before |
+| 2026-12-31 | **The windowsill**: the garden is in the review screen too, as a page of its own between the card and the buttons and never inside the card's page. It moves only to water, and it is not a button: a stray click must not open a window in the middle of a review |

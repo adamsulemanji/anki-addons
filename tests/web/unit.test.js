@@ -153,6 +153,15 @@ test('tooltips are the design guide words', () => {
   expect(_.tooltip(state({ rain: true }))).toBe('rain on the glass');
 });
 
+test('the label says in words what the picture shows', () => {
+  expect(_.label(state({ week: 0 }))).toBe('seeds and empty pots, thirsty');
+  expect(_.label(state({ week: 1, watered: 0.4 }))).toBe('the first plants are coming up, watering');
+  expect(_.label(state({ week: 3, overcast: true }))).toBe('the first flowers are open, thirsty, a grey sky');
+  expect(_.label(state({ week: 9, rain: true }))).toBe('filling with flowers, thirsty, rain on the glass');
+  expect(_.label(state({ week: 16, watered: 1, rain: true }))).toBe('in full bloom, watered, in golden light');
+  for (let w = 0; w <= 16; w += 0.5) expect(_.label(state({ week: w, watered: 0.3 }))).not.toMatch(/[0-9!]/); // no numbers in the garden
+});
+
 test('a page starts awake unless it was built asleep', () => {
   const load = (w) => { new Function('window', 'document', 'cancelAnimationFrame', src)(w, { readyState: 'loading', hidden: false, addEventListener() {}, removeEventListener() {}, querySelectorAll: () => [] }, () => {}); return w.Garden; };
   const awake = (o) => load({ addEventListener() {}, removeEventListener() {}, ...o }).debug().awake;

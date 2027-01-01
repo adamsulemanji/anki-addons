@@ -48,8 +48,8 @@ week = clamp(16 × (today - start) / (end - start), 0, 16)      # in days; today
 It is 0 on the start date and before it, and 16 on the end date and after it. Nothing else
 goes in.
 
-**The term** (`term.py`). The settings hold a start and an end date, each `null` for "choose
-for me". A new garden resolves them once and keeps them in its file:
+**The term** (`term.py`). A garden can have a chosen start and end date, each `null` for "choose
+for me" (§7.5). A new garden resolves them once and keeps them in its file:
 
 - Start: the chosen date, past or future; else today.
 - End: the chosen date if it is at least 14 days after the start; else sixteen weeks: start
@@ -75,8 +75,10 @@ are authored per pot. Python never knows about pots.
 
 At week 16 the glasshouse is full and stays full. **Reset progress** (Tools menu, or the
 settings) archives the garden file and begins again: care from today, and a term that starts
-today, with the chosen end date if it is far enough away. If the settings held a start date,
-today replaces it there.
+today, with the chosen end date if it is far enough away. A chosen start date is forgotten.
+**Bring back the last garden** (settings) undoes it: the garden archived last comes back with its
+own dates, and the current one is archived in its place. The days it was away are recounted from
+the revlog like any days that were never observed (§8).
 
 ### Care
 
@@ -168,19 +170,28 @@ screen surface. The engine keeps `K` (for rain) and the streak (journal only).
 
 ## 6. Surfaces and flows
 
-Two views: the **strip** on the deck screen and the **garden window** one click away. Same
-art files, same state.
+Two views: the **strip** on the deck screen and the **garden window** one click away; and the
+**windowsill** under the cards. Same art files, same state.
 
 - **The strip.** A small glasshouse seen from outside, 264×88 art pixels shown at 2×,
   centred above the deck list. Always visible. Clicking it opens the garden window.
 - **The garden window.** The inside of the glasshouse, 320×180 art pixels at the largest
   whole-number scale that fits (4× on a 1280×720 window). Also opens from Tools → Garden.
+- **The windowsill.** A shelf with up to nine small pots, 264×46 art pixels at 1×, half the strip's size, between the card
+  and the answer buttons. It is a web view of its own, so a card's style and scripts cannot reach
+  it, nor it the card. It comes with the first card, stays on the deck's page after the last one,
+  and goes on any other screen. It has no weather, no visitors and no idle motion: only the can,
+  when an answer wets one more pot. It takes no clicks and no focus, and it reports nothing, so
+  the strip's return beat is still owed afterwards. In a window under 480 points high, and with
+  `show_sill` off, there is none.
 - **Never wait.** A surface draws at once from the last known state (the journal's last
   record), then the state is refreshed off the main thread and pushed into the page. The
   deck screen is never held up by a query.
 - **When the state refreshes:** after the first deck screen of a session has drawn,
   returning to the deck screen from study, after a sync, on a day rollover, when the garden
-  window opens, when settings change. One refresh at a time.
+  window opens, when settings change, and while the windowsill or the
+  garden window is there, after an answer (at
+  most once in 1.5 seconds). One refresh at a time.
 - **The return beat (strip).** When a refresh raises `watered` enough to wet at least one
   more pot, or reaches 1, the can walks out and waters the new pots (48 ticks, 4 s), ending
   in the turn to gold if the day's work is done. Smaller rises update the picture quietly.
@@ -202,7 +213,8 @@ art files, same state.
   nothing.)
 - **Dozing.** After 3 minutes (strip) or 10 minutes (garden window) with no pointer, wheel
   or key on the page, the garden rests the same way, waiting first for a moment with no
-  visitor on stage and never cutting a watering short. Any touch wakes it.
+  visitor on stage and never cutting a watering short. Any touch wakes it, and for the garden
+  window so does an answer in the review screen.
 - **Reduced motion.** The add-on has its own "animate the garden" setting, on by default.
   It also obeys the operating system's reduced-motion setting. It ignores Anki's own
   "reduce motion" flag, which a fresh profile reports as on. With motion off every surface
@@ -251,6 +263,7 @@ GH.sceneBusy(f, state)                -> false when the next tick is identical
 GH.strip.draw(g, f, { week, hour, watered, rain, overcast, event, hover, left, life, theme, still })
 GH.strip.wet(week, watered)           -> pots shown wet on the strip
 GH.strip.busy(f, state)
+GH.sill.draw / wet / busy                                        as GH.strip, 264×46: week, hour, watered, event, still
 ```
 
 `g` is a `PX.Surface`, `f` the integer 12-per-second tick. Each picture is a pure function
@@ -260,9 +273,10 @@ An explicit `light` still overrides the clock in dev panels.
 ### 7.3 The page runtime (`web/garden.js`)
 
 ```
-<canvas data-garden="strip|window">        mounted on load, drawn at once from window.GARDEN_STATE
+<canvas data-garden="strip|sill|window">   mounted on load, drawn at once from window.GARDEN_STATE
 Garden.setState(state)                      called by Python after a refresh
 Garden.setAwake(flag)                       Anki in front or not; asleep behaves like a hidden page
+Garden.touch()                              someone is studying next to the window: ends a doze
 window.GARDEN_DOZE_MS                       optional: doze interval in ms, 0 for never (tests, runner)
 pycmd("garden:open")                        the strip was clicked
 pycmd("garden:beat:" + JSON)                {from, to, since}: the strip showed this rise
@@ -288,9 +302,12 @@ GardenService(profile_dir)
   .cached_state(animate, hour) -> dict   GardenState from the journal; instant, no queries
   .refresh(col, animate, hour) -> dict   collect + compute + journal; off the main thread
   .beat_started(from_, to, since) / .window_seen(watered, week)
-  .configure(start, end)                 the dates in the settings; every state follows at once
+  .configure(start, end)                 the dates in Anki's shared settings
+  .choose(start, end) / .chosen()        the dates chosen for this garden; they win over those
   .dates() -> (term, today)              what the settings dialog shows
   .new_garden(animate, hour)             archive and start again; `day` is the new start date
+  .bring_back(animate, hour) -> dict     changes places with the last archive; None if there is none
+  .can_bring_back() -> bool
 ```
 
 The dates are the service's own, not arguments of `refresh`, so that a refresh that was under
@@ -302,6 +319,7 @@ way cannot bring back the start date from before a new garden.
 |---|---|---|
 | `animate` | `true` | motion (§6) |
 | `show_strip` | `true` | the glasshouse above the deck list |
+| `show_sill` | `true` | the windowsill under the cards |
 | `hour` | `null` | 0–24 holds the light at that hour (screenshots) |
 | `start`, `end` | `null` | `"YYYY-MM-DD"`, or `null` for "choose for me" (§2) |
 
@@ -315,8 +333,10 @@ is loaded when Anki starts, because an update replaces the files while the old a
 runs. **Reset progress** is the only thing in it that does not wait for OK: it asks, archives
 the garden and starts a new one today (§2), and the dates in the dialog follow. If the
 dialog cannot open, Anki's plain editor does. What the dates mean is in `shell.TermForm`,
-without Qt. The settings are Anki's, so all profiles share them, and so do their gardens the
-chosen dates.
+without Qt. Anki's settings are shared by all profiles, so the dates somebody chooses in the
+dialog are kept in the garden file (`chose`, `chosen_start`, `chosen_end`) and are that garden's
+alone. `start` and `end` in the config count for a garden until then, as in 1.0.0; changing one
+in Anki's plain editor chooses it for the garden that is open.
 
 ## 8. Data and performance
 

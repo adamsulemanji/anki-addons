@@ -4,7 +4,7 @@
 tools/anki_run/run.sh list              the scenarios
 tools/anki_run/run.sh partial           one of them
 tools/anki_run/run.sh window narrow     some
-tools/anki_run/run.sh all               every scenario, about thirteen minutes
+tools/anki_run/run.sh all               every scenario, about fourteen minutes
 tools/anki_run/run.sh all --web-from-git HEAD
                                         with the page scripts of a commit, while
                                         someone is editing the ones on disk
@@ -93,6 +93,8 @@ printed with each scenario.
 `ankiweb` installs the file into a folder named by a number, as AnkiWeb does.
 `two-copies` has both, and only one may run. `doze` waits until the garden stands
 still because nobody touches it; everywhere else the driver turns that off.
+`sill` answers cards above the windowsill, and `sill-gold` finishes the day there.
+`study-beside` answers cards with the garden window open next to them.
 `read-only` takes away the right to write in the garden's folder, and gives it back.
 `past-start` has a start date 60 days back and no study at all, `year` the same in a
 season of a year, `term-end` changes the
