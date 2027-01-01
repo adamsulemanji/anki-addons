@@ -47,6 +47,7 @@ from .service import GardenService
 
 PUSH_TRIES = 8
 PUSH_RETRY_MS = 300
+FIT_MS = 300  # after the window has another size, until the windowsill follows
 ANSWER_MS = 1500  # answers water the windowsill this often at most
 AWAKE_MS = 100  # a burst of focus changes within this is one change
 
@@ -121,6 +122,7 @@ class GardenUI:
         self._told: dict = {}  # whether each page was last told to be awake
         self._awake_due = False
         self._answers_due = False
+        self._fit_due = False
         self._rest_due = False  # somebody looks whether the study session is over
         self._unlogged: list = []  # errors from before a profile was open
         self._not_saved: set = set()  # the folders this was said about
@@ -151,7 +153,7 @@ class GardenUI:
             self.log("loading the settings", exc)
 
         qconnect(self.mw.app.applicationStateChanged, self.on_awake_change)
-        self._watch = WindowWatch(self.mw, self.on_awake_change)
+        self._watch = WindowWatch(self.mw, self.on_awake_change, self.on_resize)
         self.mw.installEventFilter(self._watch)
         self._add_menu_item("Garden settings\u2026", self._settings_from_menu)
 
@@ -551,6 +553,36 @@ class GardenUI:
         elif self.sill is None and self.mw.height() >= shell.ROOM_FOR_SILL:
             self._add_sill()
 
+    @guarded
+    def on_resize(self) -> None:
+        """Many of these come while somebody drags the window's edge."""
+        if self._fit_due or not self.settings.show_sill or self.mw.state not in ("review", "overview"):
+            return
+        self._fit_due = True
+        try:
+            self.mw.progress.single_shot(FIT_MS, self._fit_sill, False)
+        except Exception:
+            self._fit_due = False
+            raise
+
+    @guarded
+    def _fit_sill(self) -> None:
+        """The card needs a low window for itself, and another screen can have other pixels."""
+        self._fit_due = False
+        if not self.settings.show_sill or self.mw.state not in ("review", "overview"):
+            return
+        if self.mw.height() < shell.ROOM_FOR_SILL:
+            self._remove_sill()
+        elif self.sill is not None:
+            self.sill.setFixedHeight(self._sill_height())
+        elif self.mw.state == "review":
+            self._add_sill()
+
+    def _sill_height(self) -> int:
+        """As garden.js sizes it: whole screen pixels, so at 150% a little more."""
+        ratio = self.mw.devicePixelRatioF() or 1.0
+        return math.ceil(shell.SILL_H * max(1, round(ratio)) / ratio)
+
     def _add_sill(self) -> None:
         """A page of its own between the card and the answer buttons. Not a part
         of the card's page: there the card's style and scripts would reach the
@@ -561,9 +593,7 @@ class GardenUI:
         layout = self.mw.mainLayout
         web = AnkiWebView(self.mw)
         try:
-            # As garden.js sizes it: whole screen pixels, so at 150% a little more.
-            ratio = self.mw.devicePixelRatioF() or 1.0
-            web.setFixedHeight(math.ceil(shell.SILL_H * max(1, round(ratio)) / ratio))
+            web.setFixedHeight(self._sill_height())
             # It is only looked at. Keys and clicks belong to the reviewer.
             web.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             web.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
@@ -776,15 +806,23 @@ class GardenUI:
 
 
 class WindowWatch(QObject):
-    """Says when Anki's main window is minimised or brought back."""
+    """Says when Anki's main window is minimised or brought back, and when it has
+    another size or went to another screen."""
 
-    def __init__(self, window: Any, changed: Callable[[], None]) -> None:
+    def __init__(
+        self, window: Any, changed: Callable[[], None], resized: Callable[[], None]
+    ) -> None:
         super().__init__(window)
-        self._changed = changed
+        self._changed, self._resized = changed, resized
+        # The last one is from Qt 6.6 on; before it, the one for the screen tells enough.
+        names = ("Resize", "ScreenChangeInternal", "DevicePixelRatioChange")
+        self._sizes = [getattr(QEvent.Type, n) for n in names if hasattr(QEvent.Type, n)]
 
     def eventFilter(self, _window: Any, event: Any) -> bool:
         if event.type() == QEvent.Type.WindowStateChange:
             self._changed()
+        elif event.type() in self._sizes:
+            self._resized()
         return False  # Anki handles every event as before
 
 

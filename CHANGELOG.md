@@ -2,6 +2,13 @@
 
 What a user would notice, newest first. Versions match `human_version` in the add-on's manifest.
 
+## 1.2.2 (2027-01-01)
+
+- Over the weeks: days you study only on your phone keep what they earned. Before, they dropped out after about a month.
+- Each session: the glasshouse turns gold when the deck's new cards are done too, not after the reviews alone.
+- A filtered deck starts with seedlings. Cards you answered in other decks no longer count for it.
+- The line of pots makes room, or comes back, when you resize Anki's window or move it to another screen.
+
 ## 1.2.1 (2027-01-01)
 
 - Every version has a page of its own on GitHub, with the file and what is new. "Get version" in the settings opens it.

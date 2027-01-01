@@ -703,10 +703,11 @@ def playing(state: Optional[dict], settings: Settings) -> Optional[dict]:
 def in_session(state: dict) -> dict:
     """The garden of this study session: every plant is a seedling at its start and
     at its best when the deck's cards for today are done. Nothing is ever thirsty and
-    it does not rain, whatever is left to do; only a finished day turns it to gold."""
+    it does not rain, whatever is left to do. Only a finished day turns it to gold, and
+    here the deck's new cards belong to that: seedlings in a golden house look wrong."""
     week = GARDEN_WEEKS * min(1.0, max(0.0, state["session"]["progress"]))
     event = state.get("event")
-    done = state["watered"] >= 1
+    done = state["watered"] >= 1 and not state["session"].get("left")
     return {
         **state, "week": week, "thirst": 0.0, "ahead": [], "rain": False, "overcast": False,
         "watered": 1.0 if done else PERKY,

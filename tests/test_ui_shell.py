@@ -528,6 +528,9 @@ def test_a_garden_of_one_study_session():
     done = shell.dressed({**state, "session": {"done": 20, "cards": 20, "progress": 1.0}, "watered": 1.0, "event": event}, settings)
     assert done["week"] == 16.0 and done["watered"] == 1.0  # gold, and the can comes once
     assert done["event"] == {"from": 0.99, "to": 1.0, "since": None}
+    early = {"done": 1, "cards": 10, "progress": 0.1, "left": 9}  # reviews done, new cards left
+    early = shell.dressed({**state, "session": early, "watered": 1.0, "event": event}, settings)
+    assert early["watered"] == 0.99 and early["event"] is None
     assert "session" not in shell.dressed(state, settings._replace(bloom=True))
     assert "session" not in shell.dressed(state, shell.Settings(grow="weeks"))
 
