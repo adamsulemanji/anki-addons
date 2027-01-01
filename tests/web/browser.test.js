@@ -1415,7 +1415,7 @@ describe('the flower shop', () => {
     await set(S({ animate: false }));
     expect(await page.evaluate(() => print())).toBe(before);
   });
-  test('the shop: plant first or place first, take out, pots, fill, undo, and the usual garden', async () => {
+  test('the shop: plant first or place first, take out, pots, undo, and the usual garden', async () => {
     await visit({ state: S({ animate: false }) });
     await page.evaluate(async () => {
       document.body.innerHTML = '<div id="shop"></div>'; window.sent.length = 0;
@@ -1434,11 +1434,10 @@ describe('the flower shop', () => {
     expect(await spot(3)).toContain('empty');
     await press('.tile', 'Viola'); expect((await last()).spots[3]).toBe('viola');
     await press('.glaze[title=lilac]'); await spot(0); expect((await last()).pots).toEqual({ 0: 'lilac' });
-    await press('.tile', 'Pink climbing glory'); await press('.tool', 'Fill with this'); expect((await last()).spots[15]).toBe('pink-climbing-glory');
+    await press('.tile', 'Pink climbing glory'); await spot(15); expect((await last()).spots[15]).toBe('pink-climbing-glory');
     await press('.tool', 'Undo'); expect((await last()).spots[15]).toBeUndefined();
-    await press('.tool', 'Empty the garden'); expect(Object.values((await last()).spots)).toEqual(Array(16).fill('none'));
     await press('.tool', 'Surprise me'); expect(Object.values((await last()).spots)).not.toContain('none');
-    await press('.tool', 'Usual garden'); expect(await last()).toEqual({ spots: {}, pots: {} });
+    await press('.tool', 'Reset'); expect(await last()).toEqual({ spots: {}, pots: {} });
   });
 });
 
@@ -1449,17 +1448,6 @@ describe('the line under the glasshouse', () => {
   }, state);
   const text = () => page.evaluate(() => document.getElementById('garden-next').textContent);
   const ahead = (from, by) => Array.from({ length: 40 }, (_, n) => Math.min(16, from + by * n));
-  test('a bare garden offers its first plants, and the one that was picked is marked', async () => {
-    await visit({ state: S({ week: -1, watered: 0, animate: false }) });
-    await load(S({ week: -1, watered: 0, animate: false, ahead: ahead(0.8, 0.5) }));
-    expect(await text()).toContain('Your first plant: peony');
-    await page.evaluate(() => document.querySelectorAll('#garden-next button')[1].click());
-    expect(await sent('first')).toEqual(['garden:first:poppy']);
-    await set(S({ week: -1, watered: 0, animate: false, spots: { 0: 'poppy' } }));
-    expect(await page.evaluate(() => [...document.querySelectorAll('#garden-next button')].map((b) => b.getAttribute('aria-pressed')))).toEqual(['false', 'true', 'false', 'false', 'false']);
-    await set(S({ week: 0.8, watered: 1, animate: false, spots: { 0: 'poppy' }, ahead: ahead(0.8, 0.45) })); // studied: it grows
-    expect(await page.evaluate(() => document.querySelectorAll('#garden-next button').length)).toBe(0);
-  });
   test('it is there when the script runs in the head, as Anki has it', async () => {
     await visit({ state: S({ animate: false }) });
     const html = await page.evaluate(async (s) => {
@@ -1467,7 +1455,7 @@ describe('the line under the glasshouse', () => {
       f.srcdoc = '<head><script>window.GARDEN_STATE=' + JSON.stringify(s) + '<' + '/script>' + names.map((n) => '<script src="/web/' + n + '"><' + '/script>').join('') + '</head><body><canvas data-garden="strip"></canvas><div id="garden-next"></div></body>';
       await new Promise((done) => { f.onload = done; document.body.append(f); }); return f.contentDocument.getElementById('garden-next').textContent;
     }, S({ week: -1, watered: 0, animate: false }));
-    expect(html).toContain('Your first plant');
+    expect(html).toContain('your first plant');
   });
   test('it names the next thing and counts the days, today among them until its work is done', async () => {
     await visit({ state: S({ animate: false }) });

@@ -82,13 +82,10 @@
   const row = el('div', 'tools'), acts = el('div', 'tools'), out = button('tool', 'Take out', function () { take({ plant: NONE }); });
   row.appendChild(out); row.appendChild(el('span', 'label', 'Pot colour'));
   const glazes = GH.GLAZES.map(function (pot) { const b = button('tool glaze', '', function () { take({ pot: pot }); }); b.setAttribute('aria-label', 'Pot colour: ' + pot); b.title = pot; b.appendChild(canvas(17, 13, 2, function (g) { GH.potted(g, 8, 12, null, 'rest', { pot: pot, small: 1, noShadow: 1 }); })); row.appendChild(b); return b; });
-  const fill = button('tool', 'Fill with this', function () { const id = tool.plant; change(each(function (c, q, n) { if (GH.fits(id, n)) c.spots[n] = id; }), plant(id).name + ' everywhere it can grow.'); });
-  row.appendChild(fill);
   const undo = button('tool', 'Undo', function () { t = past.pop(); said.textContent = 'Undone.'; tell(); show(); });
   const mix = button('tool', 'Surprise me', function () { change(each(function (c, q, n) { c.spots[n] = any(GH.PLANTS.filter(function (p) { return p.kind === q.kind; })).id; if (q.pot) c.pots[n] = any(GH.GLAZES); }), 'A new mix. Click again for another.'); });
-  const clear = button('tool', 'Empty the garden', function () { change(each(function (c, q, n) { c.spots[n] = NONE; }), 'All empty. Choose a plant and click the places for it.'); });
-  const usual = button('tool usual', 'Usual garden', function () { change({ spots: {}, pots: {} }, 'The usual garden is back.'); });
-  [undo, mix, clear, usual].forEach(function (b) { acts.appendChild(b); });
+  const usual = button('tool usual', 'Reset', function () { change({ spots: {}, pots: {} }, 'The usual flowers are back.'); });
+  [undo, mix, usual].forEach(function (b) { acts.appendChild(b); });
 
   const tiles = {};
   SHELVES.forEach(function (s) {
@@ -110,7 +107,7 @@
       b.setAttribute('aria-label', GH.PLACES[n].where + ': ' + nameIn(n) + (potIn(n) && grows[n] !== NONE ? ', ' + potIn(n) + ' pot' : ''));
     });
     out.setAttribute('aria-pressed', String(!!tool && tool.plant === NONE)); glazes.forEach(function (b, k) { b.setAttribute('aria-pressed', String(!!tool && tool.pot === GH.GLAZES[k])); });
-    fill.disabled = !tool || !tool.plant || tool.plant === NONE; undo.disabled = !past.length; usual.disabled = !Object.keys(t.spots).length && !Object.keys(t.pots).length; clear.disabled = grows.every(function (id) { return id === NONE; });
+    undo.disabled = !past.length; usual.disabled = !Object.keys(t.spots).length && !Object.keys(t.pots).length;
     if (!said.textContent) said.textContent = 'Choose a plant, then click where it should grow. Or click a place first.';
     GH.choose(t.spots, t.pots);
     { const v = house;

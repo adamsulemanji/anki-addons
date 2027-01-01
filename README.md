@@ -14,7 +14,7 @@
 <p align="center">
   <a href="#install"><strong>Install</strong></a> &nbsp;·&nbsp;
   <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
-  <a href="#set-your-dates">Set your dates</a> &nbsp;·&nbsp;
+  <a href="#three-ways-to-grow">Three ways to grow</a> &nbsp;·&nbsp;
   <a href="#questions">Questions</a>
 </p>
 
@@ -34,14 +34,11 @@ garden.
 
 ## How it works
 
-Your garden grows in step with whatever you're working toward: a semester, an exam, a trip, or
-any stretch from two weeks to a year. On day one it's seeds and empty pots. It fills in as the
-weeks go by, and it's in full bloom when you reach your date.
+Open a deck and every pot in the glasshouse has a seedling. Each card you finish makes them grow, and when the deck is done for
+today, the garden is in full bloom. Finish everything for the day and the whole glasshouse turns gold.
 
-You look after it by studying. Your reviews water the plants, and when you finish for the day,
-the whole glasshouse turns gold. If you miss a few days, plants begin to wilt, and after a
-long break most have withered. Stay away longer still and the newest disappear. Come back, do some
-reviews, and carry on.
+Would you rather grow one garden over a whole semester, or toward an exam? It can do that too: see
+[Three ways to grow](#three-ways-to-grow).
 
 <table>
   <tr>
@@ -89,8 +86,7 @@ Windows.
 2. Paste the code `671344573` and press OK. ([See it on AnkiWeb](https://ankiweb.net/shared/info/671344573).)
 3. Restart Anki. The glasshouse is now above your decks.
 
-You'll start with seeds and empty pots. The first sprouts come up within a week and the first
-flowers in about two.
+Every pot starts with a seedling. Study a deck and they grow.
 
 <details>
 <summary>Install from a file instead</summary>
@@ -107,32 +103,29 @@ garden.
 
 ## Choose your flowers
 
-Click the glasshouse, or open Tools → Garden settings… → Flower shop, to arrange it. Choose a plant and click where it
+Click the glasshouse, or open Tools → Garden settings… → Arrange flowers, to arrange it. Choose a plant and click where it
 should grow, as often as you like, or take plants out and leave places empty. Pots come in four colours. The shelf below
 your cards has the same pots. Everything is free; studying is what makes it grow.
 
 <p align="center">
-  <img src="docs/media/shop.png" width="640" alt="The flower shop: the garden in full bloom, and beside it shelves of plants to choose from">
+  <img src="docs/media/shop.png" width="640" alt="Arranging the flowers: the garden in full bloom, and beside it shelves of plants to choose from">
 </p>
 
-## Or grow a garden every session
+## Three ways to grow
 
-In Tools → Garden settings…, choose "Each study session". Every session starts with seedlings. Each card you
-finish makes them grow, and they are in full bloom when the deck's cards for today are done: a small deck blooms fast, a big
-one slowly. You see it on the shelf below your cards and in the
-glasshouse when you come back. After a break of ten minutes it starts again. Your garden over the weeks is kept, and
-you can switch back at any time.
+In Tools → Garden settings…, "How it grows" has three choices:
 
-## Set your dates
+- **Each session.** Every session starts with seedlings. Each card you finish makes them grow, and they are in full bloom
+  when the deck's cards for today are done: a small deck blooms fast, a big one slowly. After a break of ten minutes it starts
+  again. This is how a new garden begins.
+- **Over the weeks.** One garden that fills up over about sixteen weeks of study, six months, a year, or by a date you pick,
+  such as an exam. Plants wilt when you miss days, which you can switch off.
+- **Always in bloom.** Every flower, all the time.
 
-A new garden starts bare. Pick its first plant under the glasshouse: it sprouts on your first day of study and flowers after about four. All the plants take about sixteen weeks. Working toward an exam or a trip? Give it your own dates:
-
-1. In Anki, choose Tools → Garden settings…
-2. Under "Time to fill your garden", choose 16 weeks, 6 months, 1 year, or Pick a date.
-3. Press OK. Study about six days a week and the garden is in full bloom by then.
+Your garden over the weeks is kept and goes on growing whichever you choose, so you can switch at any time.
 
 <p align="center">
-  <img src="docs/media/settings.png" width="600" alt="The Garden settings window: on the left the flower shop, the time to fill your garden and how far it has grown; on the right switches for the glasshouse, the windowsill, the animation and the light">
+  <img src="docs/media/settings.png" width="600" alt="The Garden settings window: on the left how the garden grows; on the right switches for the glasshouse, the windowsill and the animation">
 </p>
 
 "Reset progress…" starts a fresh garden today and archives the old one. Changed your mind?

@@ -237,7 +237,7 @@ def run(name: str, web_from_git: str | None) -> bool:
     out.mkdir()
     addon = build_addon.build(place / "anki-garden.ankiaddon", web_from_git)
     # A fixed hour keeps the light the same whenever this runs.
-    config = {"hour": 14, "season": "spring", "earn": False, **spec.get("config", {}), **term(**spec.get("term", {}))}
+    config = {"hour": 14, "season": "spring", "earn": False, "grow": "weeks", **spec.get("config", {}), **term(**spec.get("term", {}))}
     seed("profile", base=str(base), names=["Garden"] + ["Second"] * ("second" in spec),
          ui_scale=spec.get("ui_scale", 1))
     install(base, addon, config, package)
@@ -309,8 +309,7 @@ def play(weeks: float, hour: float | None, day_one: bool, session: bool,
     addon = build_addon.build(place / "anki-garden.ankiaddon", web_from_git)
     seed("profile", base=str(base), names=["Garden"])
     config = {"hour": hour, **(term(**TODAY) if day_one else {})}
-    if session:
-        config["grow"] = "session"
+    config["grow"] = "session" if session else "weeks"
     seed("install", base=str(base), addon=str(addon), config=config, package=PACKAGE)
     seed("collection", quiet=True, base=str(base), name="Garden", **play_seed(weeks, day_one))
     env = {**os.environ, "GARDEN_RUN_BASE": str(base)}
@@ -346,16 +345,13 @@ def main() -> int:
     by_hand.add_argument("--weeks", type=float, help="how old the garden is, 1 to 16 (9)")
     by_hand.add_argument("--hour", type=float, help="the hour of its light, 0 to 24 (the real one)")
     by_hand.add_argument("--day-one", action="store_true", help="a fresh install instead")
-    by_hand.add_argument("--session", action="store_true",
-                         help="a garden for each study session")
     parser.add_argument("--web-from-git", metavar="REV")
     args = parser.parse_args()
     if args.scenario == ["list"]:
         print("\n".join(SCENARIOS))
         return 0
     names = list(SCENARIOS) if args.scenario == ["all"] else args.scenario
-    if names != ["play"] and (args.weeks is not None or args.hour is not None or args.day_one
-                              or args.session):
+    if names != ["play"] and (args.weeks is not None or args.hour is not None or args.day_one):
         parser.error("--weeks, --hour and --day-one go with play alone")
     if args.day_one and args.weeks is not None:
         parser.error("a garden on its first day has no weeks")
@@ -373,7 +369,7 @@ def main() -> int:
             capture_output=True, encoding="utf-8", check=True,
         ).stdout.strip()
     if names == ["play"]:
-        return play(weeks, args.hour, args.day_one, args.session, args.web_from_git)
+        return play(weeks, args.hour, args.day_one, args.weeks is None and not args.day_one, args.web_from_git)
     results = {name: run(name, args.web_from_git) for name in names}
     print("\n" + "\n".join(f"{'PASS' if ok else 'FAIL'}  {n}" for n, ok in results.items()))
     return 0 if all(results.values()) else 1

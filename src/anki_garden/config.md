@@ -8,13 +8,12 @@ Anki and the window is back. Changes take effect as soon as you press OK.
   computer is set to reduce motion, the garden is still either way.
 - **show_strip**: `true` shows the glasshouse above your deck list. `false` hides it, and
   Tools > Garden still opens the garden.
-- **grow**: `"weeks"` lets the garden grow over weeks of study. `"session"` starts every study session
-  with seedlings that grow with every card and are in full bloom when the deck's cards for today are done,
-  and starts again after a break of ten minutes. The garden
-  over the weeks goes on meanwhile.
+- **grow**: `"session"` starts every study session with seedlings that grow with every card and are in
+  full bloom when the deck's cards for today are done, and starts again after a break of ten minutes.
+  `"weeks"` lets one garden grow over weeks of study. It goes on meanwhile either way.
 - **show_sill**: `true` shows a windowsill with some of your plants below the cards while you
   review. The can waters it as you answer, and nothing else on it moves. `false` hides it.
-- **spots** and **pots**: what grows where, and in which pot. Tools > Garden settings > Flower shop
+- **spots** and **pots**: what grows where, and in which pot. Tools > Garden settings > Arrange flowers
   fills them in, by the number of the place: `{"0": "white-peony", "4": "none"}` and
   `{"0": "lilac"}`. `{}` means the usual garden.
 - **bloom**: `true` shows every flower all the time, and nothing wilts. What you have earned is kept

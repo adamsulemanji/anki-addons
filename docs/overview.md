@@ -74,9 +74,9 @@ are authored per pot. Python never knows about pots.
 **The start is fast** (`state.quickened`). What study earns is counted evenly, in `grown`; what is shown is bent so that
 the first flower (week 2) opens after four full days of study whatever the term, and week 16 comes when it always did.
 `ahead` in the state is the shown week after today's work and after each of the next study days. From it `web/next.js`
-writes the line under the strip. A bare garden has a row of five first plants there, `garden:first:<plant>`, for place 0.
+writes the line under the strip. In a bare garden it says how to begin.
 
-**The flower shop** (the settings' second page; `web/shop.js`) changes what grows in a place, and its glaze, or leaves
+**The flower shop**, which the settings call "Arrange flowers" (the settings' second page; `web/shop.js`) changes what grows in a place, and its glaze, or leaves
 it empty. `web/gh-plants.js` has the catalogue; a place keeps its week and its turn with the can. Nothing chosen is the
 authored garden, pixel for pixel. New colours are dyed from the finished sprites. The places are the
 fifteen pots of the strip and the climber on its corner. Each pot of the sill is one of the strip's, with its glaze and its

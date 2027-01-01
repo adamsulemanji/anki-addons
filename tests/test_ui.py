@@ -611,6 +611,7 @@ def test_the_seedlings_come_back_by_themselves_after_a_break(desk):
     desk.monkeypatch.setattr(desk.module.GardenService, "session_left", lambda _s: left[0])
     desk.draw()
     desk.later = []
+    desk.ui.settings = desk.ui.settings._replace(grow="weeks")
     desk.ui.show_known()
     checks = len(desk.later)  # a garden that grows over the weeks waits for nothing
     desk.ui.settings = desk.ui.settings._replace(grow="session")
@@ -835,7 +836,7 @@ class TestSettingsDialog:
         assert dialog.accepted == 1 and not desk.asked
         assert desk.config == {
             "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {},
-            "grow": "weeks", "hour": None,
+            "grow": "session", "hour": None,
             "start": None, "end": None, "other": 1,
         }
         assert not (desk.folder / "garden" / "state.json").exists()  # no dates were chosen
@@ -844,7 +845,7 @@ class TestSettingsDialog:
 
     @pytest.mark.parametrize("days", [-40, 8])
     def test_other_dates_apply_without_a_question(self, desk, days):
-        desk.config["earn"] = False  # where the dates alone set the week
+        desk.config.update(earn=False, grow="weeks")  # where the dates alone set the week
         desk.ui._read_settings()
         desk.ui.current().service.new_garden()
         before = len(self.archives(desk))
@@ -1153,17 +1154,3 @@ def test_cancel_forgets_what_was_planted(desk):
     dialog.flowers = {"spots": ((3, "none"),), "pots": ()}
     dialog.reject()
     assert not desk.config.get("spots") and desk.ui.settings.spots == ()
-
-
-def test_a_bare_garden_takes_its_first_plant_from_the_deck_screen(desk):
-    desk.ui.current()
-    desk.config["other"] = 1
-    context = desk.mw.deckBrowser
-    desk.ui.on_js_message((False, None), "garden:first:poppy", context)
-    assert desk.config["spots"] == {"0": "poppy"} and desk.config["other"] == 1
-    assert '"spots": {"0": "poppy"}' in desk.mw.web.sent[-1]
-    desk.ui.on_js_message((False, None), "garden:first:peony", context)
-    assert desk.config["spots"] == {}
-    desk.ui._known_state = lambda: {"week": 0.4}  # something grows: the shop is for that
-    desk.ui.on_js_message((False, None), "garden:first:daisy", context)
-    assert desk.config["spots"] == {}

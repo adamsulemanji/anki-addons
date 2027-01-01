@@ -118,15 +118,16 @@ class SettingsDialog(QDialog):
         self.other.setCheckable(True)
         self.other.setCursor(Qt.CursorShape.PointingHandCursor)
         self.other.setAutoDefault(False)
-        self.tabs = [QPushButton("Settings"), QPushButton("Flower shop")]
+        self.tabs = [QPushButton("Settings"), QPushButton("Arrange flowers")]
         for tab in self.tabs:
             tab.setObjectName("tab")
             tab.setCheckable(True)
             tab.setCursor(Qt.CursorShape.PointingHandCursor)
             tab.setAutoDefault(False)
         self._own_date = False  # "Pick a date" was clicked
+        self._style = "weeks"  # until the settings are read
         self.styles = {name: self._span(label) for name, label in (
-            ("weeks", "Over the weeks"), ("session", "Each study session"))}
+            ("session", "Each session"), ("weeks", "Over the weeks"), ("bloom", "Always in bloom"))}
         self.animate = Switch(
             "Animate the garden", "Bees, a breeze, falling water. Off: a still picture.", look
         )
@@ -135,9 +136,6 @@ class SettingsDialog(QDialog):
         )
         self.show_sill = Switch(
             "Windowsill below the cards", "The same flowers and pots as your glasshouse.", look
-        )
-        self.bloom = Switch(
-            "Always in full bloom", "Every flower, all the time. Your progress is kept.", look
         )
         self.wilt = Switch(
             "Plants wilt when you miss days", "Studying revives them. Left too long, they go.",
@@ -152,8 +150,9 @@ class SettingsDialog(QDialog):
         )
         self.hour, self.light = HourSlider(look), QLabel()
         self._drawn = (self.end, self.outside, self.season, self.animate, self.show_strip,
-                       self.show_sill, self.bloom, self.wilt, self.hold, self.hour)
-        reset = self._link(
+                       self.show_sill, self.wilt, self.hold, self.hour)
+        self.more = self._link("More options", "The season and the light")
+        self.reset = reset = self._link(
             "Reset progress\u2026", "Start again from today. The garden you have now is archived."
         )
         self.back = self._link(
@@ -173,7 +172,6 @@ class SettingsDialog(QDialog):
         self.animate.setChecked(settings.animate)
         self.show_strip.setChecked(settings.show_strip)
         self.show_sill.setChecked(settings.show_sill)
-        self.bloom.setChecked(settings.bloom)
         self.wilt.setChecked(settings.wilt)
         self.outside.setCurrentIndex(self.outside.findData(settings.season))
         self.hold.setChecked(settings.hour is not None)
@@ -194,14 +192,16 @@ class SettingsDialog(QDialog):
         qconnect(self.other.clicked, lambda *_: self._other_picked())
         for number, tab in enumerate(self.tabs):
             qconnect(tab.clicked, lambda *_, number=number: self.turn_to(number))
-        qconnect(self.bloom.toggled, lambda *_: self._bloom_changed())
         for name, button in self.styles.items():
             qconnect(button.clicked, lambda *_, name=name: self._style_picked(name))
-        self._style_picked(settings.grow)
+        self._style_picked("bloom" if settings.bloom else settings.grow)
         qconnect(self.outside.currentIndexChanged, lambda *_: self._season_picked())
         qconnect(self.hold.toggled, lambda *_: self._hold_changed())
         qconnect(self.hour.valueChanged, lambda *_: self._hour_picked())
         qconnect(self.hour.sliderMoved, lambda *_: self._hour_picked())
+        qconnect(self.more.clicked, lambda *_: self._more_options(True))
+        # What somebody has chosen there is not hidden.
+        self._more_options(settings.hour is not None or settings.season != "auto")
         qconnect(reset.clicked, lambda *_: new_garden(self))
         qconnect(self.back.clicked, lambda *_: bring_back(self))
         qconnect(self.buttons.accepted, lambda: self._ok(saved))
@@ -277,10 +277,10 @@ class SettingsDialog(QDialog):
         season.addWidget(QLabel("How it grows"))
         season.addLayout(styles)
         season.addWidget(self._rule())
-        # One of two, in the same room, so that the window stays as it is.
+        # One of three, in the same room, so that the window stays as it is.
         self.ways = QStackedWidget()
         season.addWidget(self.ways)
-        weeks, session = self._way(), self._way()
+        session, weeks, bloom = self._way(), self._way(), self._way()
         weeks.addWidget(QLabel("Time to fill your garden"))
         weeks.addLayout(lengths)
         self.end.setAccessibleName("In full bloom on")
@@ -290,24 +290,35 @@ class SettingsDialog(QDialog):
         weeks.addWidget(self.status)
         weeks.addWidget(self._muted(self.pace))
         weeks.addStretch()
+        weeks.addWidget(self._rule())
+        weeks.addWidget(self.wilt)
         session.addWidget(QLabel("Full bloom when your deck is done"))
-        about = self._muted(QLabel(
+        session.addWidget(self._about(
             "You start with seedlings, and every card you finish makes them grow. "
-            "A small deck blooms fast, a big one slowly. "
-            "After a break of ten minutes a new garden begins. "
-            "Your garden over the weeks is kept and goes on growing."
+            "After a break of ten minutes a new garden begins."
         ))
-        about.setWordWrap(True)
-        session.addWidget(about)
         session.addStretch()
-        for switch in (self.bloom, self.wilt):
-            season.addWidget(self._rule())
-            season.addWidget(switch)
+        bloom.addWidget(QLabel("Every flower, all the time"))
+        bloom.addWidget(self._about("Nothing to grow and nothing to lose."))
+        bloom.addStretch()
 
         view = self._card(cards, "The view")
         for switch in (self.show_strip, self.show_sill, self.animate):
             view.addWidget(switch)
             view.addWidget(self._rule())
+        more = QHBoxLayout()
+        more.addWidget(self.more)
+        more.addStretch()
+        view.addLayout(more)
+        self.extras = QWidget()
+        view.addWidget(self.extras)
+        view.addStretch()
+        view = QVBoxLayout(self.extras)
+        view.setContentsMargins(0, 0, 0, 0)
+        view.setSpacing(8)
+        room = self.extras.sizePolicy()  # so that the window stays as it is
+        room.setRetainSizeWhenHidden(True)
+        self.extras.setSizePolicy(room)
         outside = QHBoxLayout()
         outside.addWidget(QLabel("Season outside"))
         outside.addStretch()
@@ -329,6 +340,11 @@ class SettingsDialog(QDialog):
         keeps = self.end.sizePolicy()  # its room is there also while it is not
         keeps.setRetainSizeWhenHidden(True)
         self.end.setSizePolicy(keeps)
+
+    def _about(self, text: str) -> QLabel:
+        label = self._muted(QLabel(text))
+        label.setWordWrap(True)
+        return label
 
     def _way(self) -> QVBoxLayout:
         page = QWidget()
@@ -415,7 +431,7 @@ class SettingsDialog(QDialog):
                 web.hide()
                 web.deleteLater()
             if not self.second.count():
-                self.second.addWidget(QLabel("The flower shop could not be opened."))
+                self.second.addWidget(QLabel("The flowers could not be opened."))
 
     def _planted(self, message: Any) -> None:
         """Something changed in the shop. OK saves it."""
@@ -469,7 +485,7 @@ class SettingsDialog(QDialog):
         """Show the garden's dates, as at the start and after a reset."""
         self.form = TermForm(*self._dates(), settings.start, settings.end)
         self._own_date = False
-        self.back.setVisible(self._can_bring_back())
+        self._show_links()
         self._show()
 
     def _show(self) -> None:
@@ -507,16 +523,22 @@ class SettingsDialog(QDialog):
 
     # -- the light ----------------------------------------------------------
 
-    def _bloom_changed(self) -> None:
-        """A garden that is always full has nothing to lose, nor has one of today's seedlings."""
-        self.wilt.setEnabled(not self.bloom.isChecked() and self._grow == "weeks")
-
     def _style_picked(self, name: str) -> None:
-        self._grow = name
+        self._style = name
         for other, button in self.styles.items():
             button.setChecked(other == name)
-        self.ways.setCurrentIndex(0 if name == "weeks" else 1)
-        self._bloom_changed()
+        self.ways.setCurrentIndex(list(self.styles).index(name))
+        self._show_links()
+
+    def _show_links(self) -> None:
+        """Only a garden that grows over the weeks has progress to put away."""
+        weeks = self._style == "weeks"
+        self.reset.setVisible(weeks)
+        self.back.setVisible(weeks and self._can_bring_back())
+
+    def _more_options(self, shown: bool) -> None:
+        self.extras.setVisible(shown)
+        self.more.setVisible(not shown)
 
     def _season(self) -> str:
         """The season that the choice comes to today."""
@@ -590,9 +612,10 @@ class SettingsDialog(QDialog):
             animate=self.animate.isChecked(),
             show_strip=self.show_strip.isChecked(),
             show_sill=self.show_sill.isChecked(),
-            bloom=self.bloom.isChecked(),
+            bloom=self._style == "bloom",
             earn=self._before.earn,  # in the config only
-            grow=self._grow,
+            # What it goes back to when it is no longer always in bloom.
+            grow=self._before.grow if self._style == "bloom" else self._style,
             **self._flowers,
             wilt=self.wilt.isChecked(),
             season=self.outside.currentData(),

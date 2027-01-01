@@ -5,20 +5,21 @@ What a user would notice, newest first. Versions match `human_version` in the ad
 ## Unreleased
 
 - One garden instead of two: the glasshouse above your decks is the garden. The separate garden window
-  is gone, and so is its item in the Tools menu. A click on the glasshouse opens the flower shop.
-- A second way to play, "Each study session": the glasshouse starts full of seedlings, they grow and flower
+  is gone, and so is its item in the Tools menu. A click on the glasshouse opens the page to arrange its flowers.
+- Three ways to grow, in one choice: each session, over the weeks, or always in bloom. The settings show only what goes with
+  the one you choose, and the season and the light are under "More options".
+- A way to play that new gardens start with, "Each session": the glasshouse starts full of seedlings, they grow and flower
   while you study, and after a ten-minute break it starts again. They are in full bloom when the
   deck's cards for today are done, so a small deck blooms fast and a big one slowly. Your garden over the
   weeks is kept.
 - Small movements: the pots under the cards sway now and then and sparkle when they grow, the plants in the glasshouse
   sway twice as often, and a petal falls now and then. "Animate the garden" switches them off.
-- A flower shop, the second page of Garden settings, to arrange the glasshouse. Choose a plant and click
+- "Arrange flowers", the second page of Garden settings, to arrange the glasshouse. Choose a plant and click
   the places for it, as many as you like, or leave places empty. Pots come in four colours. There are
   21 plants, 11 of them in new colours, and everything is free. "Surprise me" mixes a garden, and the
   usual one is one click away.
 - A new garden starts fast: sprouts on the first day, the first flower after about four days of study,
-  and then slower, so that it is still full by the same date. Pick its first plant right under the
-  glasshouse on the deck screen.
+  and then slower, so that it is still full by the same date.
 - A line under the glasshouse says what comes next, such as "Your poppy opens in about 2 study days".
 - Plants wilt when you miss days that had reviews, and wither if you stay away. Studying brings them
   back, from the first cards on. Once all have withered, each further missed day takes the newest
