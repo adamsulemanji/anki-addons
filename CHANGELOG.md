@@ -2,8 +2,9 @@
 
 What a user would notice, newest first. Versions match `human_version` in the add-on's manifest.
 
-## Unreleased
+## 1.1.0 (2027-01-01)
 
+- A name of its own: Glasshouse Garden. It is a modified version of Anki Flower Garden by Skyfox-io.
 - One garden instead of two: the glasshouse above your decks is the garden. The separate garden window
   is gone, and so is its item in the Tools menu. A click on the glasshouse opens the page to arrange its flowers.
 - Three ways to grow, in one choice: each session, over the weeks, or always in bloom. The settings show only what goes with

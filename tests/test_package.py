@@ -127,7 +127,7 @@ def test_manifest(addon):
     # The package is the folder an installed copy and its settings are in. It keeps
     # its first name, so that installing over an older copy updates that one.
     assert manifest["package"] == "anki_garden"
-    assert manifest["name"] == "Anki Flower Garden"
+    assert manifest["name"] == "Glasshouse Garden"
     # Anki compares with int_version(): YYMMPP, so 23.10 is 231000.
     assert manifest["min_point_version"] == 231000
     # Positive: the version it was tested on. A negative one would be a limit.

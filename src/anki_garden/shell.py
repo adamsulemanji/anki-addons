@@ -449,10 +449,11 @@ def two_copies(running: str, other: str) -> str:
     """
     extra = running if other.isdigit() and not running.isdigit() else other
     return (
-        "Two copies of Anki Flower Garden are installed, so only one of them is running. "
+        "Two copies of this garden are installed, so only one of them is running. Glasshouse Garden is "
+        "based on Anki Flower Garden, and the two cannot run together. "
         "Your garden is safe: both use the same one.\n\n"
         f"Please remove the copy in the folder \u201c{extra}\u201d. In Tools > Add-ons, "
-        "select an Anki Flower Garden and click View Files to see which folder it is in. "
+        "select a garden and click View Files to see which folder it is in. "
         "Delete that one and restart Anki."
     )
 

@@ -65,7 +65,7 @@ SETTINGS_FAILED = "The settings could not be saved."
 NO_SETTINGS = "The settings could not be opened. Try Tools > Add-ons > Config."
 NOT_SAVED = (
     "Your garden cannot save its progress.<br>"
-    "Anki Flower Garden is not able to use this folder:<br>{folder}"
+    "Glasshouse Garden is not able to use this folder:<br>{folder}"
 )
 NOT_SAVED_MS = 10_000  # there is a path to read
 
@@ -784,7 +784,7 @@ def tell_of_two_copies(running: str, other: str) -> None:
         told.append(True)
         try:
             # Does not wait for an answer, so nothing else waits either.
-            show_info(shell.two_copies(running, other), title="Anki Flower Garden")
+            show_info(shell.two_copies(running, other), title="Glasshouse Garden")
         except Exception:
             pass  # Anki would show a traceback instead
 
