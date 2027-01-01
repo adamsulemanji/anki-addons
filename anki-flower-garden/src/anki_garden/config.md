@@ -10,6 +10,8 @@ Anki and the window is back. Changes take effect as soon as you press OK.
   Tools > Garden still opens the garden.
 - **show_sill**: `true` shows a windowsill with some of your plants below the cards while you
   review. The can waters it as you answer, and nothing else on it moves. `false` hides it.
+- **plants**: what grows in your garden, as names from Tools > Flower shop, for example
+  `["peony", "white-peony", "fuchsia", "orange"]`. `[]` means the usual flowers.
 - **bloom**: `true` shows every flower all the time, and nothing wilts. What you have earned is kept
   and goes on counting, so `false` brings your own garden back.
 - **earn**: `true` starts with a bare garden and lets your study earn the plants: the more of a
@@ -35,7 +37,7 @@ reviews decide how it is doing: watered, golden, in the rain, or wilting.
 
 When the garden chooses, it starts on the day you install it and is full after sixteen weeks.
 Once your garden has its dates, `null` keeps them. To start again from today, use **Reset
-progress** in the settings window or the Tools menu. The garden you had is archived, not
+progress** in the settings window. The garden you had is archived, not
 deleted, and **Bring back the last garden** in the settings window undoes it.
 
 Your garden is kept in the `garden` folder of your Anki profile, not here. Updating or

@@ -118,16 +118,25 @@ garden.
 
 </details>
 
+## Choose your flowers
+
+Tools → Flower shop… has fifteen plants for the pots, the hanging baskets and the big tub. Click one to
+plant it or take it out, and the garden changes at once. Everything is free; studying is what makes it grow.
+
+<p align="center">
+  <img src="docs/media/shop.png" width="640" alt="The flower shop: the garden in full bloom, and beside it shelves of plants to choose from">
+</p>
+
 ## Set your dates
 
 A new garden starts bare, and your study earns the plants: about sixteen weeks for all of them. Working toward an exam or a trip? Give it your own dates:
 
 1. In Anki, choose Tools → Garden settings…
-2. Pick 16 weeks, 6 months or 1 year, or set your own start and end dates.
-3. Press OK. The garden will be in full bloom on your end date.
+2. Under "Time to fill your garden", choose 16 weeks, 6 months, 1 year, or Pick a date.
+3. Press OK. Study about six days a week and the garden is in full bloom by then.
 
 <p align="center">
-  <img src="docs/media/settings.png" width="600" alt="The Garden settings window: on the left buttons for 16 weeks, 6 months and 1 year, the day it starts and the day it is in full bloom; on the right switches for the glasshouse, the windowsill, the animation and the light">
+  <img src="docs/media/settings.png" width="600" alt="The Garden settings window: on the left the flower shop, the time to fill your garden and how far it has grown; on the right switches for the glasshouse, the windowsill, the animation and the light">
 </p>
 
 "Reset progress…" starts a fresh garden today and archives the old one. Changed your mind?

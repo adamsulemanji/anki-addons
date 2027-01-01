@@ -776,7 +776,7 @@
     out.rims.push(rim);
     return out;
   }
-  const sceneCache = {};
+  const sceneCache = {}; GH.CACHES.push(sceneCache);
   /** Anchors for GH.scene at a week. Flowers and rims that another plant covers are left out. */
   function sceneAnchors(week) {
     if (sceneCache[week]) return sceneCache[week];
@@ -787,7 +787,7 @@
       const st = GH.stageAt(week, s[3], s[6], s[7]), k = GH.CONT && GH.CONT[s[4]]; if (st < 0) return;
       if (s[2] === 'basket' || k && k.hang) {
         const trail = s[2] === 'basket' || s[2] === 'trail', T = trail ? GH.TRAILS[st < 2 ? 1 : st < 4 ? 2 : 3].rest : GH.SET[s[2]][st].rest;
-        const tx = s[0] - (T.w >> 1), ty = k ? s[1] - (s[4] === 'rope' ? 2 : 13) : 12; stamp(T, tx, ty, i);
+        const tx = s[0] - (T.w >> 1), ty = k ? s[1] - GH.seatOf(s[2]) : 12; stamp(T, tx, ty, i);
         let low = null; for (let n = 0; n < T.data.length; n++) if (T.data[n]) low = [n % T.w, Math.floor(n / T.w)];
         A.drips.push({ id: i + ':drip', plant: i, x: tx + low[0], y: ty + low[1] + 1, y1: 129 });
         if (trail && st >= 2) { const m = st < 4 ? [15, 7, 10, 3] : [35, 18, 30, 14]; A.flowers.push({ id: i + ':f0', plant: i, x: tx + m[0], y: ty + m[1], part: { grid: GH.GF, x: tx + m[2], y: ty + m[3], keep: 0 } }); }

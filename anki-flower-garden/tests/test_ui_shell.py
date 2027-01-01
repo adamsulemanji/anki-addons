@@ -12,6 +12,7 @@ import pytest
 from anki_garden import shell
 from anki_garden.term import Term, follow
 
+PACKAGE = Path(shell.__file__).parent
 STATE = {
     "v": 1,
     "day": "2026-12-24",
@@ -96,7 +97,7 @@ def test_anything_else_is_ignored(text):
     ],
 )
 def test_settings_survive_whatever_was_typed(config, expected):
-    assert tuple(shell.read_settings(config)[0]) == (*expected, None, None, True, True, "auto", True, False)
+    assert tuple(shell.read_settings(config)[0]) == (*expected, None, None, True, True, "auto", True, False, ())
 
 
 JUNK = [
@@ -114,12 +115,14 @@ def test_a_bad_setting_spoils_only_itself_and_is_named(key, junk):
         "animate": isinstance(junk, bool), "show_strip": isinstance(junk, bool),
         "show_sill": isinstance(junk, bool), "wilt": isinstance(junk, bool), "earn": isinstance(junk, bool),
         "bloom": isinstance(junk, bool),
+        "plants": junk == [],
         "season": False, "hour": junk is None or junk is JUNK[3],
     }.get(key, junk is None)
     assert bad == ([] if fine else [key])
     for other in set(typed) - {key}:
         assert getattr(settings, other) == typed[other]
-    assert getattr(settings, key) == (junk if fine else getattr(shell.Settings(), key))
+    wanted = junk if fine and key != "plants" else getattr(shell.Settings(), key)
+    assert getattr(settings, key) == wanted
 
 
 @pytest.mark.parametrize("typed, day", [
@@ -137,7 +140,7 @@ def test_a_config_is_written_as_it_is_read():
     config = shell.new_config({"hour": 3, "other": 1}, settings)
     assert config == {"animate": False, "show_strip": True, "hour": 6.5,
                       "start": "2026-08-17", "end": None, "show_sill": True, "wilt": True,
-                      "season": "auto", "earn": True, "bloom": False, "other": 1}
+                      "season": "auto", "earn": True, "bloom": False, "plants": [], "other": 1}
     assert shell.read_settings(json.loads(json.dumps(config))) == (settings, [])
     assert shell.new_config(None, shell.Settings())["start"] is None
 
@@ -190,11 +193,11 @@ class TestTermForm:
         assert (form.chosen_start, form.chosen_end) == (None, None)
 
     @pytest.mark.parametrize("start, name, end, pace", [
-        ("2026-08-03", "16 weeks", "2026-11-22", "one every 7 days"),
-        ("2026-08-03", "6 months", "2027-02-02", "one every 11 days"),
-        ("2026-08-31", "6 months", "2027-02-27", "one every 11 days"),  # a short month
-        ("2026-08-03", "1 year", "2027-08-02", "one every 23 days"),
-        ("2028-02-29", "1 year", "2029-02-27", "one every 23 days"),
+        ("2026-08-03", "16 weeks", "2026-11-22", "22 Nov 2026"),
+        ("2026-08-03", "6 months", "2027-02-02", "2 Feb 2027"),
+        ("2026-08-31", "6 months", "2027-02-27", "27 Feb 2027"),  # a short month
+        ("2026-08-03", "1 year", "2027-08-02", "2 Aug 2027"),
+        ("2028-02-29", "1 year", "2029-02-27", "27 Feb 2029"),
     ])
     def test_a_length_at_one_click(self, start, name, end, pace):
         start = date.fromisoformat(start)
@@ -203,7 +206,7 @@ class TestTermForm:
         form.pick_span(name)
         assert form.end == form.chosen_end == date.fromisoformat(end)
         assert form.chosen_start is None and form.end <= form.latest_end
-        assert form.span == name and form.pace() == f"16 steps, {pace}"
+        assert form.span == name and form.pace() == f"Full on {pace}, by the calendar"
 
     def test_the_garden_gets_what_the_form_shows(self):
         """OK stores the form's dates; the service must read them the same way."""
@@ -215,12 +218,12 @@ class TestTermForm:
     @pytest.mark.parametrize("today, line", [
         ("2026-07-26", "Starts in 8 days"),
         ("2026-08-02", "Starts tomorrow"),
-        ("2026-08-03", "Day 1 of 114 \u00b7 step 0 of 16"),
-        ("2026-09-01", "Day 30 of 114 \u00b7 step 4.1 of 16"),
-        ("2026-11-23", "Day 113 of 114 \u00b7 step 15.8 of 16"),
-        ("2026-11-24", "Day 114 of 114 \u00b7 step 16 of 16"),
-        ("2026-11-25", "The season ended yesterday \u00b7 step 16 of 16"),
-        ("2026-12-04", "The season ended 10 days ago \u00b7 step 16 of 16"),
+        ("2026-08-03", "0 of 16 steps grown"),
+        ("2026-09-01", "4 of 16 steps grown"),
+        ("2026-11-23", "15 of 16 steps grown"),
+        ("2026-11-24", "Your garden is in full bloom"),
+        ("2026-11-25", "Your garden is in full bloom"),
+        ("2026-12-04", "Your garden is in full bloom"),
     ])
     def test_the_status_line(self, today, line):
         assert self.form(today=date.fromisoformat(today)).status() == line
@@ -302,7 +305,7 @@ def test_scripts_load_in_order_after_the_state():
     head = shell.strip_head("pkg", STATE)
     assert head.index("GARDEN_STATE") < head.index("src=")
     order = re.findall(r"/web/([a-z-]+\.js)", head)
-    assert order == ["px.js", "gh-art.js", "gh-life.js", "gh-strip.js", "garden.js"]
+    assert order == ["px.js", "gh-art.js", "gh-life.js", "gh-strip.js", "gh-plants.js", "garden.js"]
 
 
 @pytest.mark.parametrize(
@@ -534,3 +537,25 @@ def test_always_in_full_bloom_changes_only_what_is_shown():
     assert (shown["week"], shown["thirst"], shown["watered"]) == (16.0, 0.0, 0.4)
     assert shown["seen"] == {"watered": 0.1, "week": 16.0}
     assert json.dumps(state) == before
+
+
+def test_the_plants_are_the_ones_the_pages_know():
+    art = (PACKAGE / "web" / "gh-plants.js").read_text("utf-8")
+    assert tuple(re.findall(r"\{ id: '([a-z-]+)'", art)) == shell.PLANTS
+    everything = json.dumps(list(shell.PLANTS))
+    assert shell.parse_plants("garden:plants:" + everything) == shell.PLANTS
+
+
+def test_a_list_of_plants_is_used_only_if_all_of_it_is_known():
+    read = lambda value: shell.read_settings({"plants": value})
+    assert read(["daisy", "poppy", "daisy"]) == (shell.Settings(plants=("daisy", "poppy")), [])
+    assert read([])[0].plants == ()
+    for junk in ("daisy", ["weed"], [["daisy"]], [1], {"daisy": 1}, None, ["daisy"] * 99):
+        assert read(junk) == (shell.Settings(), ["plants"]), junk
+
+
+def test_a_garden_that_has_earned_nothing_says_how_to_begin():
+    term = Term(date(2026, 8, 3), date(2026, 11, 24))
+    form = shell.TermForm(term, date(2026, 8, 3), grown=-1.0)
+    assert form.status() == "Bare for now. Study to earn your first plants"
+    assert form.pace() == "Full by 24 Nov 2026 if you study six days a week"

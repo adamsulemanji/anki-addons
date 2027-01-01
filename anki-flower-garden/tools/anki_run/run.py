@@ -79,6 +79,7 @@ SCENARIOS = {
     "rain": {"seed": {"full_days": 30, "left": 70, "idle_days": 4, "new": 25}},
     "wilt": {"seed": {"full_days": 60, "left": 30, "idle_days": 9}, "config": {"season": "winter", "hour": 12}},
     "bare": {"seed": {**DAY_ONE, "before": 0}, "term": TODAY, "config": {"earn": True}},
+    "shop": {},
     "bloom": {"seed": {"full_days": 60, "left": 30, "idle_days": 18}, "config": {"earn": True, "bloom": True, "season": "autumn"}},
     "lost": {"seed": {"full_days": 60, "left": 30, "idle_days": 18}, "config": {"earn": True}},
     "window": {"seed": GROWN},

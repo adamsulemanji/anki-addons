@@ -28,7 +28,7 @@
     [74, 'vio', 12, 'lilac', 3],
   ];
   const HOME = 102; // where the can stands, right of the last pot
-  const plans = {};
+  const plans = {}; GH.CACHES.push(plans);
   function plan(week) {
     if (plans[week]) return plans[week];
     const L = SLOTS.map(function (s, i) { return { i: i, x: s[0], sp: s[1], from: s[2], pot: s[3], st: GH.stageAt(week, s[2], s[4], s[5]) }; }).filter(function (q) { return q.from <= week; });

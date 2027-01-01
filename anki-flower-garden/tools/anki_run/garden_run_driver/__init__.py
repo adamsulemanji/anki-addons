@@ -761,6 +761,62 @@ def bloom():
     quiet("GardenWindow")
 
 
+def shop():
+    """The flower shop, from the Tools menu and from the settings: each click is planted at once."""
+    yield from settled()
+    state = yield (mw.web, "JSON.stringify(GARDEN_STATE)")
+    check("the usual flowers to begin with", "plants" not in state
+          and mw.addonManager.getConfig(ADDON)["plants"] == [], state)
+    menu("Flower shop").trigger()
+    yield from until(lambda: addon().shop is not None, 3)
+    yield 1500
+    page = addon().shop.web
+    shot(addon().shop, "usual")
+
+    def click(name: str) -> str:
+        return ("(b => { b.click(); return JSON.stringify(b.getAttribute('aria-pressed')); })"
+                f"([...document.querySelectorAll('.tile')].find(t => t.querySelector('b').textContent === '{name}'))")
+
+    for name in ("White peony", "Black-eyed Susan", "Pink glory", "Orange tree"):
+        on = yield (page, click(name))
+        check(f"{name} is planted", on == "true", on)
+    on = yield (page, click("Poppy"))
+    check("Poppy is taken out", on == "false", on)
+    yield 600
+    plants = mw.addonManager.getConfig(ADDON)["plants"]
+    check("it is saved", "orange" in plants and "white-peony" in plants
+          and "poppy" not in plants and "lemon" not in plants, plants)
+    state = yield (mw.web, "JSON.stringify(GARDEN_STATE)")
+    shown = yield (mw.web, "JSON.stringify(Garden.items[0].state.plants)")
+    check("the strip has them without a restart", sorted(shown) == sorted(plants), shown)
+    shot(addon().shop, "chosen")
+    addon().shop.reject()
+    yield 400
+    check("it closes", addon().shop is None)
+    shot(mw, "deck")
+    menu("Garden").trigger()
+    yield from until(lambda: said("seen"))
+    yield 1500
+    shot(addon().window, "window")
+    addon().window.reject()
+    menu("Garden settings").trigger()
+    yield from until(lambda: addon().settings_dialog is not None, 3)
+    yield 600
+    addon().settings_dialog.shop.click()
+    yield from until(lambda: addon().shop is not None, 3)
+    yield 1000
+    usual = yield (addon().shop.web, "(b => { b.click(); return JSON.stringify(b.disabled); })"
+                   "(document.querySelector('.usual'))")
+    yield 500
+    check("the usual flowers come back at one click", usual is True
+          and mw.addonManager.getConfig(ADDON)["plants"] == [], usual)
+    addon().shop.reject()
+    addon().settings_dialog.reject()
+    yield 400
+    yield from page_checks()
+    quiet("GardenWindow", "ShopWindow", "SettingsDialog")
+
+
 def lost():
     """Eighteen missed days: all withered, and the newest plants are gone."""
     yield from settled()
@@ -1022,14 +1078,14 @@ def settings():
     dialog = yield from opened()
     check("the Tools menu opens the settings", dialog is not None and dialog.isVisible())
     check("they show the garden's own dates",
-          (str(dialog.start.date().toPyDate()), str(dialog.end.date().toPyDate()))
+          (str(dialog.form.start), str(dialog.end.date().toPyDate()))
           == terms(before), dialog.status.text())
     text = dialog.status.text()
-    check("and where it is", text == "Day 43 of 113 \u00b7 step 6 of 16", text)
-    check("the end is at least 14 days after the start, which is free",
-          dialog.start.maximumDate().toPyDate() > day(9999)
-          and dialog.end.minimumDate().toPyDate() == dialog.start.date().toPyDate()
-          + timedelta(days=14))
+    check("and where it is", text == "6 of 16 steps grown", text)
+    check("the end is at least 14 days after the start",
+          dialog.end.minimumDate().toPyDate() == dialog.form.start + timedelta(days=14))
+    check("the date is there only for who picks one", dialog.spans["16 weeks"].isChecked()
+          and not dialog.end.isVisible())
     check("the picture has the garden in it", dialog.web is not None)
     picture = yield (dialog.web, "JSON.stringify(GARDEN_STATE)")
     check("a full house in the early morning, whatever the dates and the hour",
@@ -1042,7 +1098,8 @@ def settings():
     shot(dialog, "dialog-light-theme")
     mw.set_theme(Theme.DARK)
     yield 500
-    dialog.start.setDate(day(-3))
+    dialog.form.pick_start(day(-3))
+    dialog._show()
     dialog.hold.setChecked(False)
     dialog.hour.setValue(46)
     yield 300
@@ -1064,6 +1121,9 @@ def settings():
           and "ConfigEditor" not in WINDOWS)
     seen = len(REFRESHES)
     wanted = day(80)
+    dialog.other.click()
+    check("Pick a date shows it", dialog.end.isVisible())
+    shot(dialog, "dialog-date")
     # Typed, and OK pressed with the cursor still in the field.
     dialog.end.lineEdit().setText(f"{wanted.day} {wanted:%b %Y}")
     dialog.hour.setValue(40)  # half hours
@@ -1080,10 +1140,11 @@ def settings():
     addons.close()
     yield 400
 
-    for days, status in ((-20, "Day 21 of 101 "), (8, "Starts in 8 days")):
+    for days, status in ((-20, "3 of 16 steps grown"), (8, "Starts in 8 days")):
         menu("Garden settings").trigger()
         dialog = yield from opened()
-        dialog.start.setDate(day(days))
+        dialog.form.pick_start(day(days))
+        dialog._show()
         check(f"a start {days} days from today is shown for what it is",
               dialog.status.text().startswith(status), dialog.status.text())
         if days > 0:
@@ -1100,7 +1161,8 @@ def settings():
 
     menu("Garden settings").trigger()
     dialog = yield from opened()
-    dialog.start.setDate(day(-181))
+    dialog.form.pick_start(day(-181))
+    dialog._show()
     button(dialog, "1 year").click()
     first, last = dialog.form.term
     check("a year at one click", 364 <= (last - first).days <= 365
@@ -1127,7 +1189,7 @@ def settings():
     yield from refreshed(seen)
     garden = garden_file()
     check("the settings follow it", str(day(0)) == garden["term_start"] == garden["epoch"]
-          and dialog.start.date().toPyDate() == day(0) and len(archives()) == 1, garden)
+          and dialog.form.start == day(0) and len(archives()) == 1, garden)
     check("the last garden can be brought back now", dialog.back.isVisible())
     shot(dialog, "dialog-after-reset")
     seen = len(REFRESHES)
@@ -1140,7 +1202,7 @@ def settings():
           and dialog.form.term == (first, last) and len(archives()) == 1, garden_file())
     state = yield (mw.web, "JSON.stringify(GARDEN_STATE)")
     check("and on the strip", abs(state["week"] - 8) < 0.1, state["week"])
-    number("the dates after it", f"{dialog.start.text()} to {dialog.end.text()}, "
+    number("the dates after it", f"{dialog.form.start} to {dialog.end.text()}, "
            f"{dialog.status.text()}")
     yield from ok(dialog)
     yield 500
@@ -1156,7 +1218,7 @@ def new_garden():
 
     for answer in ("No", "Yes"):
         seen = len(REFRESHES)
-        menu("Reset progress").trigger()
+        addon().ask_new_garden()
         yield from until(question, 3)
         box = question()
         check(f"it asks first ({answer})", box is not None and box.text()
@@ -1859,7 +1921,7 @@ def two_copies():
     strip_checks(d, (yield (mw.web, LAYOUT)))
     count = yield (mw.web, "document.querySelectorAll('canvas[data-garden]').length")
     check("there is one strip", count == 1, count)
-    ours = ("Garden", "Reset progress")
+    ours = ("Garden", "Flower shop")
     labels = [a.text() for a in mw.form.menuTools.actions() if a.text().startswith(ours)]
     check("the Tools menu has each item once", len(labels) == len(set(labels)) == 3, labels)
     check("the copy that loaded first is running", sys.modules[ADDON].garden is not None
@@ -1970,7 +2032,7 @@ SCENARIOS = {
     "scale-ui": scaled,
     "background": background,
     "day-one": day_one, "partial": partial, "review-return": review_return,
-    "caught-up": caught_up, "wilt": wilt, "bare": bare, "bloom": bloom, "lost": lost, "night": night, "evening": evening,
+    "caught-up": caught_up, "wilt": wilt, "bare": bare, "shop": shop, "bloom": bloom, "lost": lost, "night": night, "evening": evening,
     "overcast": overcast, "rain": rain,
     "window": window, "window-grow": window_grow, "new-garden": new_garden,
     "sill": sill, "sill-gold": sill, "study-beside": study_beside, "reinstall": reinstall,
