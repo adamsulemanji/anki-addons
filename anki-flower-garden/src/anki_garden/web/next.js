@@ -35,8 +35,8 @@
 
   let shown = null;
   function show() {
-    box = D.getElementById('garden-next'); const it = window.Garden.items[0]; if (!it || !box) return; const s = it.state, key = JSON.stringify([s.week, s.watered, s.thirst, s.spots, s.ahead, s.session, s.decor, s.pots]); if (key === shown) return; shown = key;
-    GH.choose(s.spots, s.pots, !!s.session, s.decor);
+    box = D.getElementById('garden-next'); const it = window.Garden.items[0]; if (!it || !box) return; const s = it.state, key = JSON.stringify([s.week, s.watered, s.thirst, s.spots, s.ahead, s.session, s.decor, s.pots, s.paint]); if (key === shown) return; shown = key;
+    GH.choose(s.spots, s.pots, !!s.session, s.decor, s.paint);
     box.textContent = ''; const t = words(s); if (t) box.appendChild(el('p', t));
   }
   const set = window.Garden.setState; window.Garden.setState = function (s) { set(s); show(); };

@@ -37,13 +37,21 @@
    * glass roof, a low brick wall. Iron is painted green; glazing bars are white. */
   const HX = 48, SPR = 39, APEX = 6, FLOOR = 81;             // arch: half width, spring line, top, threshold
   const RIDGE = 28, RX = 91, EAVE = 43, EX = 106, OUT = 103, SILL = 68, FOOT = 83; // wings
-  const I1 = C.leaf2, I2 = C.leaf3, P = C.paper, SH = C.glass1;
+  const P = C.paper, SH = C.glass1;
+  /** The paint on the iron: [lit, in shade]. At night each goes down as the house's own colours do, or stays. */
+  const PAINTS = { green: [C.leaf3, C.leaf2], white: [C.paper, C.glass1], wood: [C.wood2, C.wood1], rose: [C.rose3, C.rose2], lilac: [C.lav2, C.lav1], plum: [C.lav1, C.plum] };
+  let I1 = C.leaf2, I2 = C.leaf3, painted = 'green';
   const inArch = function (dx, y, i) { const a = HX - i, b = SPR - APEX - i, u = dx + 0.5; return y < FLOOR && (y >= SPR ? Math.abs(u) < a : u * u / (a * a) + (y - SPR) * (y - SPR) / (b * b) < 1); };
   const hip = function (y) { return RX + Math.round((y - RIDGE) * (EX - RX) / (EAVE - RIDGE)); };
   const inWing = function (dx, y) { const k = Math.abs(dx + 0.5); return k > HX - 20 && (y >= RIDGE && y < EAVE ? k < hip(y) : y >= EAVE && y < SILL && k < OUT); };
 
   const cache = {};
   function baked(key, fn) { if (!cache[key]) { const s = new PX.Surface(W, H); s.push(M, 0); fn(s); s.pop(); cache[key] = s; } return cache[key]; }
+  /** Paints the house. What was drawn in the old colour is drawn again when it is next needed. */
+  function paintHouse(name) {
+    name = name || 'green'; if (name === painted) return; painted = name; I2 = PAINTS[name][0]; I1 = PAINTS[name][1];
+    Object.keys(cache).forEach(function (k) { if (/^(shell|front|frame|doors|lantern)/.test(k)) delete cache[k]; });
+  }
   function bar(b, x, y0, y1) { b.vline(x, y0, y1 - y0, P); b.vline(x + 1, y0, y1 - y0, SH); }
   /** What is seen through the panes with nothing planted: the mist garden, the far bench, the floor, the white bars. */
   function roomBack(b, map, late, season) {
@@ -233,7 +241,7 @@
       const k = Math.max(0, Math.min(1, up ? (a[1] - top[1] - 3) / (a[1] - b[1]) : (top[0] + 3 - a[0]) / (b[0] - a[0])));
       const x = Math.round(a[0] + (b[0] - a[0]) * k), y = Math.round(a[1] + (b[1] - a[1]) * k); g.line(a[0], a[1], x, y, C.leaf2);
     }
-    const pink = GH.vine === 'pink-climbing-glory', leaf = function (k) { return GH.ail(pink && k[0] === 'G' ? GH.dye(V[k], 'lav3>rose4 lav2>rose3 lav1>rose2 plum>rose1') : V[k], bad); }, t = still || bad ? -9 : shiver(f); // a shiver that climbs one leaf every 2 ticks
+    const leaf = function (k) { return GH.ail(GH.vineDye && k[0] === 'G' ? GH.dye(V[k], GH.vineDye) : V[k], bad); }, t = still || bad ? -9 : shiver(f); // a shiver that climbs one leaf every 2 ticks
     for (let i = 0; i < n; i++) { const v = VINE[i], d = !slack && (t === i || t === i + 1) ? 1 : 0; g.spr(leaf(v[2]), v[0] - 3, v[1] - 3 + d + (slack && i % 2 ? 1 : 0)); }
     for (let i = 0; i < n; i++) { const v = VINE[i], age = n - i; if (v[3] && age > 2 && !(pot && i < 7)) g.spr(leaf(age < 5 || (slack || bad) && v[3] === 'GF' ? 'GS' : v[3]), v[0] + v[4], v[1] + v[5]); }
   }
@@ -488,7 +496,7 @@
   function snow(g, f, x0, c) { // before the house, as the rain is
     const big = c ? c[1] : C.paper; GH.flakes(f, 218, 96, 120, function (x, y, two) { const X = x0 + 24 + x; y -= 4; if (g.get(X, y)) g.px(X, y, big); if (two && g.get(X + 1, y)) g.px(X + 1, y, big); if (two && g.get(X, y + 1)) g.px(X, y + 1, big); });
   }
-  const room = new PX.Surface(W, H), shellS = baked('shell', shell), frontS = baked('front', front);
+  const room = new PX.Surface(W, H);
   /* ---- evening and night ----
    * As in GH.scene: everything is drawn in day colours, the house itself tagged (alpha 254), and one last pass turns the
    * house by its own colours and the things in it down their ramps. There is no sky out here, only Anki's page, so the
@@ -557,7 +565,7 @@
     if (GH.yard) { g.push(cx, 0); GH.yard(g, 'tree', st.week); g.pop(); } // behind the house: only what rises above its roof is left
     // panes first, then brick and iron over them
     for (let y = 0; y < SILL; y++) for (let x = 0; x < W; x++) { const X = x0 + x; if (X >= 0 && X < g.w && inWing(x - M, y)) g.d[y * g.w + X] = room.d[y * W + x]; }
-    over(g, late ? housePart('shell late', shell) : shellS, x0);
+    over(g, late ? housePart('shell late', shell) : baked('shell', shell), x0);
     for (let y = 0; y < FLOOR; y++) for (let x = M - HX; x < M + HX; x++) { const X = x0 + x; if (X >= 0 && X < g.w && inArch(x - M, y, 3)) g.d[y * g.w + X] = room.d[y * W + x]; }
     if (late) {
       over(g, housePart('frame late', doorFrame), x0); over(g, housePart('front late', front), x0);
@@ -565,7 +573,7 @@
       over(g, housePart('step late' + lit, function (b) { step(b, lit); }, lit ? [C.cream, C.gold, C.paper] : []), x0); over(g, housePart('lantern late', function (b) { lantern(b, true); }, [C.butter, C.paper]), x0);
       g.push(cx, 0);
     } else {
-      g.push(cx, 0); doorFrame(g); g.pop(); over(g, frontS, x0); g.push(cx, 0);
+      g.push(cx, 0); doorFrame(g); g.pop(); over(g, baked('front', front), x0); g.push(cx, 0);
       doors(g, [6, 8, 11][now.open], map); step(g, lit); lantern(g, lit || now.open === 2);
     }
     if (st.season === 'winter') snowed(g);
@@ -691,4 +699,5 @@
     ['Rain', 'every tick', '7 px streaks, 6 px a tick, leaning 1 px in 2, one to a column. By day the glass is a step below overcast, with cloud under the roof, so the white shows. Drawn only where the house already has a pixel, so no streak falls on the bare page. Splashes on ridge, eave and step: 3 ticks, 1 px wider each.'],
     ['Robin', '94 ticks, once in 3 minutes', 'By day only. The bird from the life layer, drawn solid because we are outside with it. Lands on the right ridge, flicks its tail twice, looks back, goes.'],
   ].map(function (m) { return { name: m[0], frames: m[1], note: m[2] }; }) });
+  GH.PAINTS = PAINTS; GH.paintHouse = paintHouse;
 })();

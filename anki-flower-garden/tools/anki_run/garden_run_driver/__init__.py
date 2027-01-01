@@ -782,6 +782,15 @@ def session():
     full = yield shown()
     check("a deck that is done is in full bloom", full[0] == 16 and min(full[1]) >= 3, full)
     shot(mw, "grown")
+    mine = {**mw.addonManager.getConfig(ADDON), "surprise": False}
+    mw.addonManager.writeConfig(ADDON, mine)
+    addon()._read_settings()
+    mw.deckBrowser.refresh()
+    yield 800
+    own = yield shown()
+    check("without the random ones it is your own", "[{}" in own[3].replace(" ", ""), own[3])
+    mw.addonManager.writeConfig(ADDON, {**mine, "surprise": True})
+    addon()._read_settings()
     check("the garden over the weeks is kept", journal()[-1]["week"] >= before, [before, journal()[-1]["week"]])
     import_module(f"{ADDON}.service").SESSION_BREAK_SECS = 1  # the break is over sooner
     addon()._rested()
@@ -821,7 +830,9 @@ def shop():
               + "[...document.querySelectorAll('.tool')].find(b => b.textContent === 'Take out').click();"
               + spot % 4 + spot % 5 + spot % 6
               + tile % "Garden gnome" + spot % 16 + tile % "Cherry tree" + spot % 19
-              + "document.querySelector('.glaze[title=teacup]').click();" + spot % 0)
+              + "document.querySelector('.glaze[title=teacup]').click();" + spot % 0
+              + "document.querySelector('.house[title=rose]').click();"
+              + "document.querySelector('.head .tool').click();")
     yard = {"0": "gnome", "3": "cherry"}
     wanted = {"0": "white-peony", "1": "white-peony", "4": "none", "5": "none", "6": "none",
               "8": "yellow-poppy", "15": "pink-climbing-glory"}
@@ -829,7 +840,7 @@ def shop():
     shot(dialog, "usual")
     said_ = yield (dialog.shop, press(change))
     check("each click is planted", said_["spots"] == wanted and said_["decor"] == yard
-          and said_["pots"] == {"0": "teacup"}, said_)
+          and said_["pots"] == {"0": "teacup"} and said_["paint"] == "rose", said_)
     yield 500
     shot(dialog, "chosen")
     dialog.reject()
@@ -846,7 +857,9 @@ def shop():
     dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.StandardButton.Ok).click()
     yield 700
     check("OK saves them", config()["spots"] == wanted and config()["decor"] == yard
-          and config()["pots"] == {"0": "teacup"}, config())
+          and config()["pots"] == {"0": "teacup"} and config()["paint"] == "rose", config())
+    check("and the saved garden", config()["saved"] == [
+        {"spots": wanted, "pots": {"0": "teacup"}, "decor": yard, "paint": "rose"}], config()["saved"])
     shown = yield (mw.web, "JSON.stringify(Garden.items[0].state.spots)")
     check("the glasshouse has them without a restart", shown == wanted, shown)
     shown = yield (mw.web, "JSON.stringify(GH.decor)")
@@ -858,7 +871,12 @@ def shop():
     dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.StandardButton.Ok).click()
     yield 500
     check("the usual garden comes back at one click", usual == {"spots": {}, "pots": {}, "decor": {}}
-          and config()["spots"] == {}, usual)
+          and config()["spots"] == {} and config()["paint"] == "green", usual)
+    dialog = yield from opened()
+    back = yield (dialog.shop, press("document.querySelector('.keep .use').click()"))
+    check("and the saved one at another", back["spots"] == wanted and back["paint"] == "rose", back)
+    dialog.reject()
+    yield 300
     quiet("SettingsDialog")
 
 

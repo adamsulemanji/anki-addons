@@ -117,7 +117,7 @@ class SettingsDialog(QDialog):
     """In place of settings.py, which is only widgets: what ui.py uses of it."""
 
     def __init__(self, parent, settings, dates, saved, new_garden, bring_back,
-                 can_bring_back, package, log, grown=None, revive=None):
+                 can_bring_back, package, log, grown=None, revive=None, playing=None):
         super().__init__()
         self.revive, self.show_garden = lambda: revive(self), lambda: setattr(self, "drawn", True)
         self.dates, self.ok = dates, lambda: saved(self)
@@ -842,7 +842,7 @@ class TestSettingsDialog:
         dialog.ok()
         assert dialog.accepted == 1 and not desk.asked
         assert desk.config == {
-            "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {}, "decor": {}, "surprise": True,
+            "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {}, "decor": {}, "surprise": False, "paint": "green", "saved": [],
             "grow": "session", "hour": None,
             "start": None, "end": None, "other": 1,
         }

@@ -28,7 +28,7 @@ from .term import (
 )
 
 # Load order matters: garden.js runs the page and needs all the others.
-SCRIPTS = ("px.js", "gh-art.js", "gh-life.js", "gh-items.js", "gh-strip.js", "gh-plants.js", "garden.js")
+SCRIPTS = ("px.js", "gh-art.js", "gh-flora.js", "gh-life.js", "gh-items.js", "gh-strip.js", "gh-plants.js", "garden.js")
 SILL_SCRIPTS = SCRIPTS[:-2] + ("gh-sill.js",) + SCRIPTS[-2:]
 STRIP_SCRIPTS = SCRIPTS + ("next.js",)
 SHOP_SCRIPTS = SCRIPTS[:-1] + ("shop.js",)
@@ -62,29 +62,37 @@ SEASON_CHOICES = (
     ("auto", "Follow the calendar"), ("auto-south", "Follow the calendar (southern half)"),
     ("spring", "Spring"), ("summer", "Summer"), ("autumn", "Autumn"), ("winter", "Winter"),
 )
-# What the flower shop has: GH.PLANTS, GH.GLAZES and GH.PLACES in gh-plants.js.
+# What the flower shop has: GH.PLANTS with GH.FLORA (gh-flora.js), GH.GLAZES and GH.PLACES in gh-plants.js.
 PLANTS = (
     "peony", "white-peony", "red-peony", "poppy", "pink-poppy", "yellow-poppy", "daisy",
     "pink-daisy", "black-eyed-susan", "lavender", "pink-lavender", "viola", "pink-viola",
     "fuchsia", "white-fuchsia", "morning-glory", "pink-glory", "climbing-glory",
     "pink-climbing-glory", "viola-box", "pink-viola-box",
+    "tulip", "yellow-tulip", "purple-tulip", "sunflower", "rose", "pink-rose", "white-rose",
+    "hydrangea", "pink-hydrangea", "orchid", "white-orchid", "cactus", "fern", "strawberry",
+    "bonsai", "golden-glory", "golden-climbing-glory", "golden-viola-box",
 )
 # Decorations, trees and special pots, and the places for them: GH.ITEMS and GH.YARD in gh-items.js.
 ITEMS = (
     ("gnome", "yard"), ("striped", "pot"), ("apple", "tree"), ("birdbath", "yard"),
     ("dotted", "pot"), ("cherry", "tree"), ("lantern", "yard"), ("beehive", "yard"),
     ("teacup", "pot"), ("maple", "tree"), ("bench", "yard"), ("pond", "yard"),
-    ("pine", "tree"), ("gilded", "pot"),
+    ("pine", "tree"), ("gilded", "pot"), ("cat", "yard"), ("windmill", "yard"),
+    ("mailbox", "yard"), ("barrow", "yard"), ("scarecrow", "yard"), ("fairyhouse", "yard"),
+    ("lemon", "tree"), ("ginkgo", "tree"), ("willow", "tree"), ("palm", "tree"),
+    ("checked", "pot"), ("starry", "pot"), ("mossy", "pot"),
 )
 YARD = ("yard", "yard", "yard", "tree", "tree")
 GLAZES = ("clay", "teal", "lilac", "cream", *(name for name, kind in ITEMS if kind == "pot"))
 DECOR = tuple(name for name, kind in ITEMS if kind != "pot")
+PAINTS = ("green", "white", "wood", "rose", "lilac", "plum")  # of the house: GH.PAINTS
 GROW_STYLES = ("weeks", "session")
 # What can grow in each place, as GH.PLACES has it.
 KINDS = ("pot",) * 4 + ("hang", "box") + ("pot",) * 3 + ("hang",) + ("pot",) * 5 + ("climb",)
 OF_KIND = {
-    "hang": ("fuchsia", "white-fuchsia", "morning-glory", "pink-glory"),
-    "climb": ("climbing-glory", "pink-climbing-glory"), "box": ("viola-box", "pink-viola-box"),
+    "hang": ("fuchsia", "white-fuchsia", "morning-glory", "pink-glory", "golden-glory"),
+    "climb": ("climbing-glory", "pink-climbing-glory", "golden-climbing-glory"),
+    "box": ("viola-box", "pink-viola-box", "golden-viola-box"),
 }
 OF_KIND["pot"] = tuple(p for p in PLANTS if not any(p in some for some in OF_KIND.values()))
 EMPTY = "none"  # a place where nothing grows
@@ -94,6 +102,7 @@ PREVIEW_HOURS = {"spring": 6, "summer": 5, "autumn": 6, "winter": 8}
 PERKY = 0.99  # every pot but the last is watered
 MAX_MESSAGE = 300  # a real message is under 100 characters
 MAX_FLOWERS = 3000  # every place with the longest name is under 1,600
+MAX_SAVED = 8  # gardens to come back to
 
 
 # ---------------------------------------------------------------------------
@@ -116,8 +125,10 @@ class Settings(NamedTuple):
     spots: Tuple[Tuple[int, str], ...] = ()
     pots: Tuple[Tuple[int, str], ...] = ()
     grow: str = "session"  # seedlings that grow while you study, then start again; or "weeks"
-    surprise: bool = True  # another garden for each study session, and not the one below
+    surprise: bool = False  # a random garden for each study session, and not your own
     decor: Tuple[Tuple[int, str], ...] = ()  # (place in the yard, decoration or tree)
+    paint: str = PAINTS[0]  # of the glasshouse
+    saved: Tuple[dict, ...] = ()  # gardens to come back to, each as ``flowers`` has it
 
 
 def read_settings(config: Any) -> Tuple[Settings, List[str]]:
@@ -138,6 +149,11 @@ def read_settings(config: Any) -> Tuple[Settings, List[str]]:
             usable = value is not None
         elif key == "grow":
             usable = value in GROW_STYLES
+        elif key == "paint":
+            usable = isinstance(value, str) and value in PAINTS
+        elif key == "saved":
+            value = usable_gardens(value)
+            usable = value is not None
         elif key == "season":
             usable = value in [name for name, _label in SEASON_CHOICES]
         elif key in PLACED:
@@ -170,7 +186,29 @@ def usable_places(
 
 def flowers(settings: Settings) -> dict:
     """What grows where, as the config and the pages have it."""
-    return {key: {str(n): v for n, v in getattr(settings, key)} for key in PLACED}
+    placed = {key: {str(n): v for n, v in getattr(settings, key)} for key in PLACED}
+    return placed if settings.paint == PAINTS[0] else {**placed, "paint": settings.paint}
+
+
+def usable_garden(data: Any) -> Optional[dict]:
+    """A garden as ``flowers`` has it, as fields of ``Settings``, or None."""
+    if not isinstance(data, dict):
+        return None
+    placed = {key: usable_places(data.get(key), *rules) for key, rules in PLACED.items()}
+    paint = data.get("paint", PAINTS[0])
+    if None in placed.values() or not isinstance(paint, str) or paint not in PAINTS:
+        return None
+    return {**placed, "paint": paint}
+
+
+def usable_gardens(value: Any) -> Optional[Tuple[dict, ...]]:
+    """The saved gardens, or None if not all of them are known."""
+    if not isinstance(value, (list, tuple)) or len(value) > MAX_SAVED:
+        return None
+    gardens = [usable_garden(one) for one in value]
+    if None in gardens:
+        return None
+    return tuple(flowers(Settings(**one)) for one in gardens)
 
 
 # The lengths that the settings dialog offers at one click.
@@ -291,10 +329,12 @@ def surprise(seed: int) -> dict:
     for kind in ("yard", "tree"):
         places = [n for n, k in enumerate(YARD) if k == kind]
         decor.update(zip(places, pick.sample([name for name, k in ITEMS if k == kind], len(places))))
+    paint = pick.choice(PAINTS)
     return {
         "spots": {str(n): spots[n] for n in sorted(spots)},
         "pots": {str(n): pick.choice(glazes) for n in pots},
         "decor": {str(n): decor[n] for n in sorted(decor)},
+        **({} if paint == PAINTS[0] else {"paint": paint}),
     }
 
 
@@ -303,7 +343,7 @@ def new_config(old: Any, settings: Settings) -> dict:
     there stays."""
     dates = {k: v and v.isoformat() for k, v in (("start", settings.start), ("end", settings.end))}
     return {**(old if isinstance(old, dict) else {}), **settings._asdict(), **dates,
-            **flowers(settings)}
+            **flowers(settings), "saved": list(settings.saved)}
 
 
 # ---------------------------------------------------------------------------
@@ -467,7 +507,13 @@ button{font:inherit;color:inherit;cursor:pointer;background:var(--card);border:2
 button:hover{border-color:var(--muted)}button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
 button:disabled{opacity:.45;cursor:default}button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}.tool{padding:5px 11px;min-height:36px}.label{color:var(--muted)}
-.glaze{padding:3px;background:var(--glass)}
+.glaze,.house{padding:3px;background:var(--glass)}
+.frame .spot.locked::before{content:"";position:absolute;right:1px;top:1px;width:10px;height:10px;border-radius:50%;background:#5b2c62;border:2px solid #fffaf0}
+.saved{display:grid;grid-template-columns:repeat(4,126px);gap:6px;margin:0 0 10px}.keep{position:relative}
+.keep .use{display:block;width:126px;padding:3px 0 0;background:var(--glass)}.keep canvas{image-rendering:auto;margin:0 auto}
+.keep small{display:block;color:var(--ink);background:var(--card);font-size:11px;line-height:18px}
+.keep .drop{position:absolute;right:3px;top:3px;width:20px;height:20px;padding:0;line-height:1;font-size:13px}
+.head{display:flex;align-items:center;gap:10px;margin:4px 0 6px}.head h2{margin:0}.head .tool{min-height:28px;padding:2px 9px}
 .tile{display:flex;flex-direction:column;align-items:center;padding:3px 2px}.tile canvas{background:var(--glass);border-radius:3px}
 .tile b{font-size:12px;line-height:1.2;min-height:2.4em;display:flex;align-items:center;text-align:center}
 .tile .state{font-size:11px;color:var(--leaf);font-weight:600}.tile.dim{opacity:.35}
@@ -481,8 +527,10 @@ button:disabled{opacity:.45;cursor:default}button[aria-pressed=true]{border-colo
 """
 
 
-def shop_head(settings: Settings, season: str) -> str:
-    what = {**flowers(settings), "hour": settings.hour, "season": season}
+def shop_head(settings: Settings, season: str, playing: Optional[dict] = None) -> str:
+    """``playing``: the random garden of this study session, which can be kept."""
+    what = {**flowers(settings), "hour": settings.hour, "season": season,
+            "saved": settings.saved, "playing": playing}
     return f"<style>{SHOP_CSS}</style><script>window.SHOP={to_js(what)};</script>"
 
 
@@ -492,9 +540,15 @@ def parse_flowers(text: Any) -> Optional[dict]:
     start = "garden:flowers:"
     if not isinstance(text, str) or len(text) > MAX_FLOWERS or not text.startswith(start):
         return None
-    data = _json_object(text[len(start):])
-    placed = {key: usable_places(data.get(key), *rules) for key, rules in PLACED.items()}
-    return None if None in placed.values() else placed
+    return usable_garden(_json_object(text[len(start):]))
+
+
+def parse_saved(text: Any) -> Optional[Tuple[dict, ...]]:
+    """The saved gardens as the shop's page has them now, or None."""
+    start = "garden:saved:"
+    if not isinstance(text, str) or len(text) > MAX_FLOWERS * MAX_SAVED or not text.startswith(start):
+        return None
+    return usable_gardens(_json_object(text[len(start):]).get("gardens"))
 
 
 def season_on(day: _date, choice: str = "auto") -> str:
@@ -524,6 +578,13 @@ def dressed(state: dict, settings: Settings) -> dict:
         **state, "season": season_on(day, settings.season),
         "thirst": state.get("thirst", 0.0) if settings.wilt else 0.0,
     }
+
+
+def playing(state: Optional[dict], settings: Settings) -> Optional[dict]:
+    """The random garden that is on the screen, as ``flowers`` has it."""
+    if not settings.surprise or not state or not state.get("session"):
+        return None
+    return surprise(state["session"].get("seed", 0))
 
 
 def in_session(state: dict) -> dict:
