@@ -6,7 +6,7 @@ import types
 
 import pytest
 
-from anki_garden import shell, updates
+from anki_garden import options, updates
 
 
 def listed(version):
@@ -14,8 +14,8 @@ def listed(version):
 
 
 def test_it_is_off_until_switched_on():
-    assert shell.Settings().updates is False
-    assert shell.read_settings({"updates": "yes"}) == (shell.Settings(), ["updates"])
+    assert options.Settings().updates is False
+    assert options.read_settings({"updates": "yes"}) == (options.Settings(), ["updates"])
 
 
 def test_numbers_are_compared_as_numbers():

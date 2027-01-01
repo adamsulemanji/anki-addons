@@ -29,7 +29,7 @@ from aqt.qt import (
     QWidget,
 )
 
-from .shell import lights
+from .seasons import lights
 
 PX = 2  # one art pixel, in points
 
@@ -54,7 +54,7 @@ DAY = Look("#edf2ef", "#ffffff", "#d3ddd7", "#1b2925", "#586a64",
 NIGHT = Look("#141d1a", "#1e2a26", "#30403a", "#e7efea", "#a0b2aa",
              "#b9a9ee", "#1b1526", "#16201c", "#48594f", "#518f5e")
 
-# From GH.C in web/gh-art.js.
+# From GH.C in web/gh-base.js.
 INK = {
     "s": "#96434a", "g": "#518f5e", "G": "#2f6a5b", "l": "#86b46c",
     "p": "#d66299", "P": "#f097b6", "v": "#7768b8", "V": "#a595dc",

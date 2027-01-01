@@ -14,55 +14,11 @@
  *
  * GH.THEMES  what goes together, for "Surprise me".
  *
- * shell.ITEMS, shell.YARD and shell.THEMES say the same, and a test compares them.
+ * What there is, and where it can stand, is written down in catalog.js.
  */
 (function () {
   'use strict';
-  const GH = window.GH, C = GH.C, grid = GH.grid, spr = GH.spr;
-  const ITEMS = [
-    { id: 'gnome', name: 'Garden gnome', kind: 'yard' },
-    { id: 'striped', name: 'Striped pot', kind: 'pot' },
-    { id: 'apple', name: 'Apple tree', kind: 'tree' },
-    { id: 'birdbath', name: 'Bird bath', kind: 'yard' },
-    { id: 'dotted', name: 'Dotted pot', kind: 'pot' },
-    { id: 'cherry', name: 'Cherry tree', kind: 'tree' },
-    { id: 'lantern', name: 'Lantern', kind: 'yard' },
-    { id: 'beehive', name: 'Beehive', kind: 'yard' },
-    { id: 'teacup', name: 'Teacup', kind: 'pot' },
-    { id: 'maple', name: 'Red maple', kind: 'tree' },
-    { id: 'bench', name: 'Bench', kind: 'yard' },
-    { id: 'pond', name: 'Little pond', kind: 'yard' },
-    { id: 'pine', name: 'Pine tree', kind: 'tree' },
-    { id: 'gilded', name: 'Gilded pot', kind: 'pot' },
-    { id: 'cat', name: 'Sleepy cat', kind: 'yard' },
-    { id: 'windmill', name: 'Windmill', kind: 'yard' },
-    { id: 'mailbox', name: 'Mailbox', kind: 'yard' },
-    { id: 'barrow', name: 'Wheelbarrow', kind: 'yard' },
-    { id: 'scarecrow', name: 'Scarecrow', kind: 'yard' },
-    { id: 'fairyhouse', name: 'Fairy house', kind: 'yard' },
-    { id: 'lemon', name: 'Lemon tree', kind: 'tree' },
-    { id: 'ginkgo', name: 'Ginkgo', kind: 'tree' },
-    { id: 'willow', name: 'Willow', kind: 'tree' },
-    { id: 'palm', name: 'Palm tree', kind: 'tree' },
-    { id: 'seasonal', name: 'Season surprise', kind: 'yard' },
-    { id: 'fourseasons', name: 'Four-season tree', kind: 'tree' },
-    { id: 'checked', name: 'Checked pot', kind: 'pot' },
-    { id: 'starry', name: 'Starry pot', kind: 'pot' },
-    { id: 'mossy', name: 'Mossy pot', kind: 'pot' },
-  ];
-  const YARD = [
-    { kind: 'yard', x: -98, base: 87, where: 'on the grass, left' },
-    { kind: 'yard', x: 16, base: 85, where: 'on the step' },
-    { kind: 'yard', x: 95, base: 87, where: 'on the grass, right' },
-    { kind: 'tree', x: -72, base: 46, where: 'behind the house, left' },
-    { kind: 'tree', x: 73, base: 46, where: 'behind the house, right' },
-    { kind: 'yard', x: -57, base: 87, where: 'on the grass by the door, left' },
-    { kind: 'yard', x: 74, base: 87, where: 'on the grass by the door, right' },
-    { kind: 'yard', x: -62, base: 27, roof: 1, where: 'on the roof, left' },
-    { kind: 'yard', x: 62, base: 27, roof: 1, where: 'on the roof, right' },
-    { kind: 'tree', x: -107, base: 86, where: 'beside the house, left' },
-    { kind: 'tree', x: 107, base: 86, where: 'beside the house, right' },
-  ];
+  const GH = window.GH, CATALOG = window.CATALOG, ITEMS = CATALOG.items, YARD = CATALOG.yard, C = GH.C, grid = GH.grid, spr = GH.spr;
 
   /* ================= decorations ================= */
   const ART = {
@@ -616,15 +572,5 @@
     k[0].teacup = soils(k[2], {});
   });
 
-  const THEMES = [
-    {"name": "A pink garden", "pot": ["peony", "pink-poppy", "pink-daisy", "pink-lavender", "pink-viola", "pink-rose", "pink-hydrangea", "tulip", "orchid"], "hang": ["fuchsia", "pink-glory"], "climb": ["pink-climbing-glory"], "box": ["pink-viola-box"], "glazes": ["cream", "lilac", "striped", "teacup"], "yard": ["bench", "birdbath", "mailbox", "cat", "seasonal"], "tree": ["cherry", "apple"], "paints": ["rose", "white"]},
-    {"name": "A cottage garden", "pot": ["daisy", "poppy", "lavender", "rose", "viola", "hydrangea", "peony"], "hang": ["fuchsia", "morning-glory"], "climb": ["climbing-glory"], "box": ["viola-box"], "glazes": ["clay", "cream", "dotted"], "yard": ["bench", "birdbath", "mailbox", "barrow", "gnome", "seasonal"], "tree": ["apple", "fourseasons", "cherry"], "paints": ["green", "white"]},
-    {"name": "A desert garden", "pot": ["cactus", "barrel-cactus", "prickly-pear", "moon-cactus", "golden-moon-cactus", "echeveria", "aloe", "zebra-plant", "snake-plant", "jade"], "hang": ["string-of-pearls", "golden-glory"], "climb": ["golden-climbing-glory"], "box": ["golden-viola-box"], "glazes": ["clay", "cream", "gilded"], "yard": ["windmill", "lantern", "cat", "barrow"], "tree": ["palm", "lemon"], "paints": ["wood", "white"]},
-    {"name": "A Japanese garden", "pot": ["bonsai", "orchid", "white-orchid", "fern", "peony", "white-peony"], "hang": ["morning-glory", "white-fuchsia"], "climb": ["climbing-glory"], "box": ["viola-box"], "glazes": ["teal", "starry", "clay"], "yard": ["pond", "lantern", "bench", "birdbath"], "tree": ["cherry", "maple", "ginkgo"], "paints": ["wood", "plum"]},
-    {"name": "A fairy garden", "pot": ["fern", "viola", "purple-tulip", "hydrangea", "strawberry", "lavender"], "hang": ["morning-glory", "fuchsia"], "climb": ["climbing-glory"], "box": ["viola-box"], "glazes": ["mossy", "starry", "teal"], "yard": ["fairyhouse", "gnome", "lantern", "cat", "pond"], "tree": ["pine", "willow", "maple"], "paints": ["plum", "green", "lilac"]},
-    {"name": "A sunny garden", "pot": ["sunflower", "yellow-tulip", "yellow-poppy", "black-eyed-susan", "daisy"], "hang": ["golden-glory"], "climb": ["golden-climbing-glory"], "box": ["golden-viola-box"], "glazes": ["cream", "gilded", "clay"], "yard": ["beehive", "windmill", "scarecrow", "cat", "seasonal"], "tree": ["lemon", "ginkgo", "fourseasons"], "paints": ["white", "green"]},
-    {"name": "A moonlight garden", "pot": ["white-peony", "white-rose", "white-orchid", "daisy", "lavender", "purple-tulip"], "hang": ["white-fuchsia"], "climb": ["climbing-glory"], "box": ["viola-box"], "glazes": ["lilac", "starry", "teacup", "cream"], "yard": ["lantern", "birdbath", "pond", "cat"], "tree": ["willow", "pine"], "paints": ["lilac", "white", "plum"]},
-    {"name": "A kitchen garden", "pot": ["strawberry", "sunflower", "lavender", "daisy", "poppy"], "hang": ["fuchsia", "golden-glory"], "climb": ["golden-climbing-glory"], "box": ["golden-viola-box"], "glazes": ["clay", "checked", "dotted"], "yard": ["scarecrow", "barrow", "beehive", "windmill", "mailbox"], "tree": ["apple", "lemon"], "paints": ["wood", "green"]}
-  ];
-  Object.assign(GH, { ITEMS: ITEMS, THEMES: THEMES, YARD: YARD, decor: {}, yardPots: {}, yard: yard, upTo: upTo, itemArt: itemArt });
+  Object.assign(GH, { ITEMS: ITEMS, THEMES: CATALOG.themes, YARD: YARD, decor: {}, yardPots: {}, yard: yard, upTo: upTo, itemArt: itemArt });
 })();

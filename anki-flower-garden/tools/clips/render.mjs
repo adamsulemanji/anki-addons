@@ -4,7 +4,7 @@
  * commit gives the same pictures.
  *
  *   node tools/clips/render.mjs                       every output in OUTPUTS, into dist/clips/
- *   node tools/clips/render.mjs semester watering     only these shots
+ *   node tools/clips/render.mjs banner watering       only these shots
  *   node tools/clips/render.mjs --out DIR             somewhere else
  *   node tools/clips/render.mjs --sheet semester      a contact sheet of one shot (every 6th frame), to check it quickly
  *   node tools/clips/render.mjs --list                the shots
@@ -26,54 +26,23 @@ const require = createRequire(import.meta.url);
 /* What is made from each shot: [file, shot, scale, options]. gif: see-through where the shot is (`clear`), unless solid.
  * mp4: 24 frames a second (each tick twice), H.264, on the shot's ground colour. png: frame 0 of a still. */
 const OUTPUTS = [
-  ['clips/semester.gif', 'semester', 4],
-  ['clips/semester.mp4', 'semester', 6],
   ['clips/semester-strip.gif', 'semester-strip', 4],
   ['clips/semester-decks.gif', 'semester-decks', 2],
   ['clips/semester-decks.mp4', 'semester-decks', 4],
-  ['clips/semester-readme.gif', 'semester-readme', 4],
   ['clips/banner.gif', 'banner', 4],
   ['clips/semester-decks-dark.gif', 'semester-decks-dark', 2],
-  ['clips/semester-square.mp4', 'semester-square', 3],
   ['clips/watering.gif', 'watering', 4],
   ['clips/watering.mp4', 'watering-decks', 4],
   ['clips/watering-decks.gif', 'watering-decks', 2],
-  ['clips/watering-inside.gif', 'watering-inside', 4],
-  ['clips/watering-inside.mp4', 'watering-inside', 6],
-  ['clips/watering-square.mp4', 'watering-square', 3],
   ['clips/light.gif', 'light', 4],
-  ['clips/light.mp4', 'light-inside', 6],
-  ['clips/light-inside.gif', 'light-inside', 4],
   ['clips/weather.gif', 'weather', 4],
-  ['clips/weather.mp4', 'weather-inside', 6],
-  ['clips/weather-inside.gif', 'weather-inside', 4],
-  ['clips/inside.gif', 'inside', 2],
-  ['clips/inside.mp4', 'inside', 4],
-  ['clips/step-inside.gif', 'inside-readme', 2],
-  ['clips/step-inside-dark.gif', 'inside-readme-dark', 2],
-  ['clips/semester-tall.mp4', 'semester-tall', 2],
-  ['clips/follow.mp4', 'follow', 6],
-  ['clips/follow-square.mp4', 'follow-square', 6],
-  ['clips/details.mp4', 'details', 6],
-  ['clips/details.gif', 'details', 4],
-  ['clips/details-square.mp4', 'details-square', 6],
-  ['clips/details-tall.mp4', 'details-tall', 6],
   ['clips/grow-home.gif', 'grow-home', 4],
   ['clips/dawn-home.gif', 'dawn-home', 4],
   ['clips/watering-page.gif', 'watering-page', 4],
   ['clips/light-page.gif', 'light-page', 4],
   ['clips/weather-page.gif', 'weather-page', 4],
-  ['clips/bee.gif', 'bee', 6],
-  ['clips/water.gif', 'water', 6],
-  ['clips/butterfly.gif', 'butterfly', 6],
-  ['clips/ladybird.gif', 'ladybird', 6],
-  ['clips/lantern.gif', 'lantern', 6],
   ['stills/deck-light.png', 'deck-light', 4],
   ['stills/deck-dark.png', 'deck-dark', 4],
-  ['stills/inside.png', 'inside-still', 4],
-  ['stills/5-inside.png', 'inside-full', 4],
-  ['stills/5-inside-gold.png', 'inside-gold', 4],
-  ['stills/day-one-inside.png', 'day-one-inside', 4],
   ['stills/day-one-outside.png', 'day-one-outside', 4],
   ['stills/github-preview-a.png', 'preview-still', 4],
 ];

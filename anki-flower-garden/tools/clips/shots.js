@@ -1,5 +1,5 @@
 /* Anki Flower Garden: the shots. Each one is a pure function of the frame number: it gives the add-on's own drawing
- * functions (GH.scene and GH.strip.draw) a tick and the same options the page runtime gives them, so every frame is the
+ * function (GH.strip.draw) a tick and the same options the page runtime gives them, so every frame is the
  * real art and the same frame every time. Nothing here draws a plant.
  *
  * A shot: { w, h    the picture in art pixels (one CSS pixel each)
@@ -13,10 +13,10 @@
 (function () {
   'use strict';
   const GH = window.GH, PX = window.PX, FPS = 12;
-  const SW = GH.strip.w, SH = GH.strip.h, GW = GH.W, GHH = GH.H;
+  const SW = GH.strip.w, SH = GH.strip.h;
   const sec = function (s) { return Math.round(s * FPS); };
 
-  /* ---------- the two pictures ---------- */
+  /* ---------- the picture ---------- */
   function picture(root, w, h, x, y, scale, paint) {
     const c = document.createElement('canvas'), g = new PX.Surface(w, h), ctx = c.getContext('2d');
     c.width = w; c.height = h;
@@ -28,8 +28,6 @@
       ctx.putImageData(g.img, 0, 0);
     } };
   }
-  /** The garden window's picture, 320 x 180. Options as garden.js builds them for GH.scene. */
-  const garden = function (root, x, y, scale) { return picture(root, GW, GHH, x || 0, y || 0, scale || 1, function (g, f, o) { GH.scene(g, f, Object.assign({ life: true }, o)); }); };
   /** The deck screen's picture, 264 x 88. Options as garden.js builds them for GH.strip.draw. */
   const strip = function (root, x, y, scale) { return picture(root, SW, SH, x || 0, y || 0, scale || 1, function (g, f, o) { GH.strip.draw(g, f, Object.assign({ life: true, theme: 'light', hover: null, left: null }, o)); }); };
 
@@ -96,17 +94,14 @@
           const o = { week: week, hour: HOUR };
           if (i >= gold) o.light = GH.turnToGold(GH.lightFor(HOUR, false), i - gold);
           if (p.counts) p.counts(i >= gold); // gold means the day's reviews are done, so the counts say so too
-          if (p.garden) p.garden.show(f, o);
           if (p.strip) p.strip.show(f, Object.assign({ watered: i >= gold + 3 ? 1 : 0.999, theme: p.night ? 'dark' : 'light' }, o, { light: undefined }));
         };
       };
     }
-    shots.semester = { title: 'The semester: day one to full bloom, inside the garden', w: GW, h: GHH, frames: sec(LENGTH), build: semester(function (root) { return { garden: garden(root) }; }) };
     shots['semester-strip'] = { title: 'The semester from outside: the glasshouse on the deck screen fills up', w: SW, h: SH, frames: sec(LENGTH), clear: true, ground: '#f5f5f5',
       build: semester(function (root) { return { strip: strip(root) }; }) };
     // the deck screen over the semester: what a student sees each time Anki opens
     const OPEN = sec(1.5);
-    shots['semester-readme'] = { title: 'The semester for a README: opens on the finished gold house, then day one to full bloom', w: GW, h: GHH, frames: OPEN + sec(LENGTH), build: semester(function (root) { return { garden: garden(root) }; }, OPEN) };
     /* The banner: the name over the glasshouse from outside, on a lawn, over the semester. The letters are Pixelify Sans Bold
      * (SIL Open Font License) on the art's own pixel grid. */
     const NAME = [
@@ -149,14 +144,6 @@
     shots['semester-decks'] = { title: 'The semester on the deck screen: the glasshouse above the deck list fills up week by week', w: 480, h: 270, frames: sec(LENGTH),
       build: semester(function (root) { const d = deckScreen(root, 480, 270); return { strip: d.strip, counts: function (done) { d.counts(done ? NONE : [[0, 2, 14], [0, 0, 9], [0, 1, 11], [0, 0, 6]]); } }; }) };
     shots['semester-decks'].on = semester; // the same growth, for another framing
-    // tall, for phones: the house from outside on Anki's page, the middle of the garden below it, twice as large
-    shots['semester-tall'] = { title: 'The semester, tall: outside above, the middle of the garden below', w: 540, h: 960, frames: sec(LENGTH), ground: GH.C.leaf1,
-      build: semester(function (root) { root.style.background = GH.C.leaf1; const top = document.createElement('div'); top.style.cssText = 'position:absolute;left:0;right:0;top:0;height:380px;background:#f5f5f5'; root.appendChild(top);
-        return { strip: strip(root, 6, 102, 2), garden: garden(root, -210, 400, 3) }; }) };
-    // square, for social: the house from outside above the garden inside, on the garden's own dark green
-    shots['semester-square'] = { title: 'The semester, square: outside above, inside below', w: 360, h: 360, frames: sec(LENGTH), ground: GH.C.leaf1,
-      build: semester(function (root) { root.style.background = '#f5f5f5'; const band = document.createElement('div'); band.style.cssText = 'position:absolute;left:0;right:0;top:160px;bottom:0;background:' + GH.C.leaf1; root.appendChild(band);
-        return { strip: strip(root, 48, 36), garden: garden(root, 20, 170) }; }) };
   })();
 
   /* ================= 2. Watering: the last reviews of the day ================= */
@@ -183,22 +170,7 @@
         };
       } };
 
-    // inside the garden: the settle
-    const IN_FROM = 0.72, IN_START = 60, IN_LEAD = sec(1.0) + 4, IN_HOLD = sec(3.0) - 4; // the lead puts the gold on the music's chord at 10.0 s
-    const settle = GH.sceneEventLength(WEEK, IN_FROM, 1);
-    shots['watering-inside'] = { title: 'Watering inside: the can goes round the last pots, the plants stand up, gold', w: GW, h: GHH, frames: IN_LEAD + settle + IN_HOLD,
-      build: function (root) { const g = garden(root); return function (i) { g.show(IN_START + i, { week: WEEK, hour: HOUR, event: { from: IN_FROM, to: 1, since: IN_START + IN_LEAD } }); }; } };
 
-    shots['watering-square'] = { title: 'Watering, square: the deck screen above, the garden below', w: 360, h: 360, frames: IN_LEAD + settle + IN_HOLD, ground: GH.C.leaf1,
-      build: function (root) {
-        root.style.background = '#f5f5f5'; const band = document.createElement('div'); band.style.cssText = 'position:absolute;left:0;right:0;top:160px;bottom:0;background:' + GH.C.leaf1; root.appendChild(band);
-        const s = strip(root, 48, 36), g = garden(root, 20, 170);
-        return function (i) {
-          const f = IN_START + i, ev = { from: IN_FROM, to: 1, since: IN_START + IN_LEAD };
-          g.show(f, { week: WEEK, hour: HOUR, event: ev });
-          s.show(f, { week: WEEK, hour: HOUR, watered: i < IN_LEAD ? IN_FROM : 1, event: i < IN_LEAD ? null : ev });
-        };
-      } };
   })();
 
   /* ================= 3. Light: one day ================= */
@@ -212,7 +184,6 @@
       };
     }
     shots.light = { title: 'Light: one day on the glasshouse, early morning to night', w: SW, h: SH, frames: HOURS.length * sec(1.5), clear: true, ground: '#f5f5f5', build: day(sec(1.5), strip) };
-    shots['light-inside'] = { title: 'Light inside: one day in the garden, early morning to night', w: GW, h: GHH, frames: HOURS.length * sec(2.5), build: day(sec(2.5), garden) };
   })();
 
   /* ================= 4. Weather: grey, rain, then it clears ================= */
@@ -230,122 +201,6 @@
     }
     const S = [['grey', sec(1.25)], ['rain', sec(2.25)], ['beat', GH.strip.EVENT], ['clear', sec(0.5)]];
     shots.weather = { title: 'Weather: a grey sky, rain, then half the day is done and it clears', w: SW, h: SH, frames: total(S), clear: true, ground: '#f5f5f5', build: weather(S, strip) };
-    const ROUND = GH.sceneEventLength(WEEK, BEHIND, 0.5), DONE = sec(12.5); // the can is home and every plant is up on the music's chord
-    const G = [['grey', sec(1.5)], ['rain', DONE - ROUND - sec(1.5)], ['beat', ROUND], ['clear', sec(16.33) - DONE]];
-    shots['weather-inside'] = { title: 'Weather inside: grey glass, rain on the glass, then the can goes round and it clears', w: GW, h: GHH, frames: total(G), build: weather(G, garden) };
-  })();
-
-  /* ================= 5. Stepping inside ================= */
-  (function () {
-    const WEEK = 12, HOUR = 10, WATERED = 0.6, START = 20, W = 480, H = 270;
-    const PARTS = [['rest', sec(0.75)], ['come', sec(1.0)], ['over', sec(0.75)], ['inside', sec(4.67)]]; // we are inside on the music's second bar, at 2.5 s
-    const inside = function (night, more) { return { w: W, h: H, frames: total(PARTS) + more, ground: GH.C.leaf1,
-      build: function (root) {
-        const d = deckScreen(root, W, H, { night: night, rows: [[0, 1, 8], [0, 0, 5], [0, 0, 0], [0, 2, 6]] });
-        // the garden window: the same picture the add-on opens, on its own dark green
-        const win = document.createElement('div'); win.style.cssText = 'position:absolute;inset:0;background:' + GH.C.leaf1; root.appendChild(win);
-        const g = garden(win, 0, 0, 1.5); // 480 x 270: three screen pixels to two of the deck screen's, so film this shot at an even scale
-        const ptr = picture(root, 5, 7, 0, 0, 1, function (s) { s.spr(GH.life.SPR.POINTER, 0, 0); }); ptr.show(0);
-        const door = [d.left + SW / 2 + 2, d.top + 62], from = [W - 46, H - 40];
-        return function (i) {
-          const q = part(PARTS, i), f = START + i, over = START + PARTS[0][1] + PARTS[1][1];
-          const k = q.name === 'rest' ? 0 : q.name === 'come' ? (q.t + 1) / PARTS[1][1] : 1, e = 1 - (1 - k) * (1 - k);
-          ptr.el.style.left = Math.round(from[0] + (door[0] - from[0]) * e) + 'px'; ptr.el.style.top = Math.round(from[1] + (door[1] - from[1]) * e) + 'px';
-          const inside = q.name === 'inside';
-          win.style.display = inside ? 'block' : 'none'; ptr.el.style.display = inside ? 'none' : 'block';
-          d.strip.show(f, { week: WEEK, hour: HOUR, watered: WATERED, theme: night ? 'dark' : 'light', hover: q.name === 'over' ? over : null });
-          if (inside) g.show(f, { week: WEEK, hour: HOUR, watered: WATERED });
-        };
-      } }; };
-    shots.inside = Object.assign(inside(false, 0), { title: 'Stepping inside: the pointer comes to the glasshouse, the doors open, and we are in the garden' });
-    shots['inside-readme'] = Object.assign(inside(false, sec(1)), { title: 'Stepping inside for a README: the same, a second longer in the garden' });
-    shots['inside-readme-dark'] = Object.assign(inside(true, sec(1)), { title: 'Stepping inside for a README, Anki\'s night theme' });
-  })();
-
-  /* ================= 6. Close up: the small things ================= */
-  (function () {
-    const WEEK = 16, HOUR = 11;
-    /** A window onto the garden: w x h stage pixels showing the art around (cx, cy) at `scale` stage pixels to one art pixel. */
-    function closeUp(root, w, h) {
-      const box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;top:0;overflow:hidden;width:' + w + 'px;height:' + h + 'px;background:' + GH.C.leaf1; root.appendChild(box);
-      const one = garden(box, 0, 0, 1), two = garden(box, 0, 0, 2);
-      return function (f, o, cx, cy, scale) {
-        const g = scale === 2 ? two : one, vw = w / scale, vh = h / scale;
-        const x = Math.max(0, Math.min(GW - vw, Math.round(cx - vw / 2))), y = Math.max(0, Math.min(GHH - vh, Math.round(cy - vh / 2)));
-        one.el.style.display = scale === 2 ? 'none' : 'block'; two.el.style.display = scale === 2 ? 'block' : 'none';
-        g.el.style.left = -x * scale + 'px'; g.el.style.top = -y * scale + 'px';
-        g.show(f, o);
-      };
-    }
-    const CAN = 4000, ROUND = { from: 0.85, to: 1, since: CAN }; // the can's round at week 16; it reaches the peony about 56 ticks in
-    const DUSK = GH.lightFor(20, false);
-    /* The reel, a bar of the music (2.5 s) each: [name, first tick, centre x, centre y, options(t)]. The ticks are where the garden's own
-     * director brings each visitor at week 16 (GH.life.audit lists them); change the week and they move. */
-    const BAR = sec(2.5);
-    const REEL = [
-      ['bee', 938, 74, 74, function () { return { week: WEEK, hour: HOUR }; }],
-      ['butterfly', 178, 75, 34, function () { return { week: WEEK, hour: HOUR }; }],
-      ['ladybird', 2396, 76, 108, function () { return { week: WEEK, hour: HOUR }; }],
-      ['water', CAN + 54, 118, 92, function () { return { week: WEEK, hour: HOUR, event: ROUND }; }],
-      ['dusk', 500, 151, 52, function (t) { return { week: WEEK, hour: t < BAR / 2 ? 18 : 20 }; }],
-      ['gold', 500 + BAR, 151, 52, function (t) { return { week: WEEK, hour: 20, light: GH.turnToGold(DUSK, t) }; }],
-    ];
-    function reel(w, h, wide) {
-      return { w: w, h: h, frames: REEL.length * BAR, ground: GH.C.leaf1, build: function (root) {
-        const show = closeUp(root, w, h);
-        return function (i) {
-          const n = Math.min(REEL.length - 1, Math.floor(i / BAR)), r = REEL[n], t = i - n * BAR;
-          show(r[1] + t, r[4](t), r[0] === 'gold' && wide ? GW / 2 : r[2], r[0] === 'gold' && wide ? GHH / 2 : r[3], r[0] === 'gold' && wide ? 1 : 2);
-        };
-      } };
-    }
-    shots.details = Object.assign(reel(320, 180, true), { title: 'Close up: a bee, a butterfly, a ladybird, the can, dusk with the lantern coming on, then gold' });
-    shots['details-square'] = Object.assign(reel(180, 180, true), { title: 'Close up, square' });
-    shots['details-tall'] = Object.assign(reel(180, 320, false), { title: 'Close up, tall' });
-
-    // four small loops for a README: 80 x 60 art pixels each
-    const small = function (frames, cx, cy, at) { return { w: 80, h: 60, frames: frames, ground: GH.C.leaf1, build: function (root) { const show = closeUp(root, 80, 60); return function (i) { const q = at(i); show(q[0], q[1], cx, cy, 1); }; } }; };
-    shots.bee = Object.assign(small(sec(6), 78, 80, function (i) { return [938 + i, { week: WEEK, hour: HOUR }]; }), { title: 'Close up: the bumblebee comes to a daisy and settles on it' });
-    shots.water = Object.assign(small(sec(4.5), 120, 92, function (i) { return [CAN + 48 + i, { week: WEEK, hour: HOUR, event: ROUND }]; }), { title: 'Close up: the can waters the peony and it stands up' });
-    shots.ladybird = Object.assign(small(sec(6), 76, 108, function (i) { return [2380 + i, { week: WEEK, hour: HOUR }]; }), { title: 'Close up: a ladybird climbs a daisy stem' });
-    shots.butterfly = Object.assign(small(sec(6), 80, 36, function (i) { return [170 + i, { week: WEEK, hour: HOUR }]; }), { title: 'Close up: a butterfly comes to the hanging fuchsia' });
-    shots.lantern = Object.assign(small(sec(3), 151, 48, function (i) { return [500 + i, { week: WEEK, hour: i < sec(1.25) ? 18 : 20 }]; }), { title: 'Close up: the lantern comes on at dusk' });
-  })();
-
-  /* ================= 7. Following the can ================= */
-  // The camera starts on the thirsty peony, finds the can at rest, flies with it from pot to pot and pulls back as the garden turns gold.
-  // The art keeps its 12 ticks a second; the camera moves on every one of 24 frames, so the pan is smooth.
-  (function () {
-    const WEEK = 16, HOUR = 11, EV = { from: 0.82, to: 1 }, RATE = 2; // RATE: frames to one tick
-    const LEN = GH.sceneEventLength(WEEK, EV.from, EV.to), TICKS = sec(15), GOLD_AT = sec(12.5); // gold on the music's last chord
-    const OUT = GOLD_AT - LEN + 5, START = 932; // OUT: the tick the can sets off; START: the garden's own first tick
-    const at = function (t) { const o = { week: WEEK, hour: HOUR, watered: EV.from }; if (t >= OUT) { delete o.watered; o.event = { from: EV.from, to: EV.to, since: START + OUT }; } return o; };
-    /** Where the middle of the can is, tick by tick: draw every tick once and see where the can is put. */
-    function track() {
-      const g = new PX.Surface(GW, GHH), real = g.spr, can = GH.S.can[0], P = []; let hit = null;
-      g.spr = function (sp, x, y) { if (sp && sp.w === can.w && sp.h === can.h) hit = [x + can.w / 2, y + can.h / 2]; return real.apply(this, arguments); };
-      for (let t = 0; t < TICKS; t++) { g.ox = g.oy = 0; g._stack.length = 0; g.d.fill(0); GH.scene(g, START + t, Object.assign({ life: true }, at(t))); P.push(hit || P[t - 1]); }
-      return P;
-    }
-    const ease = function (u) { u = Math.max(0, Math.min(1, u)); return u * u * u * (u * (6 * u - 15) + 10); };
-    function follow(w, h, near, close) {
-      return { w: w, h: h, frames: TICKS * RATE, rate: RATE, ground: GH.C.leaf1, build: function (root) {
-        const s = garden(root), P = track(), SOFT = 4; // ticks the camera is behind and ahead of the can, evened out
-        s.el.style.transformOrigin = '0 0';
-        const can = function (t) { let x = 0, y = 0, n = 0; for (let k = -15; k <= 15; k++) { const q = P[Math.max(0, Math.min(TICKS - 1, Math.floor(t) + k))], z = Math.exp(-Math.pow((k - (t % 1)) / SOFT, 2) / 2); x += q[0] * z; y += q[1] * z; n += z; } return [x / n, y / n]; };
-        return function (i) {
-          const t = i / RATE, a = ease((t - sec(0.9)) / sec(2.1)), b = ease((t - (GOLD_AT - sec(2.2))) / sec(2.4)), c = can(t);
-          const mix = function (p, q, u) { return p + (q - p) * u; };
-          const full = Math.max(w / GW, h / GHH), z = mix(mix(close, near, a), full, b);
-          let x = mix(mix(124, c[0] - 8, a), GW / 2, b), y = mix(mix(96, c[1] + 10, a), GHH / 2, b);
-          x = Math.max(w / z / 2, Math.min(GW - w / z / 2, x)); y = Math.max(h / z / 2, Math.min(GHH - h / z / 2, y));
-          s.el.style.transform = 'translate(' + (w / 2 - x * z) + 'px,' + (h / 2 - y * z) + 'px) scale(' + z + ')';
-          s.show(START + Math.floor(t), at(Math.floor(t)));
-        };
-      } };
-    }
-    shots.follow = Object.assign(follow(320, 180, 2.3, 3), { title: 'Following the can: from a thirsty peony to the can, round the pots with it, then out to the gold garden' });
-    shots['follow-square'] = Object.assign(follow(180, 180, 1.8, 2.4), { title: 'Following the can, square' });
   })();
 
   /* ================= the README's four main points ================= */
@@ -389,12 +244,7 @@
     } }; };
     shots['deck-light'] = Object.assign(deck(false), { title: 'Still: the glasshouse above the deck list, gold, Anki\'s light theme' });
     shots['deck-dark'] = Object.assign(deck(true), { title: 'Still: the glasshouse above the deck list at night, Anki\'s night theme' });
-    const inside = function (week, watered) { return { still: true, w: GW, h: GHH, frames: 1, build: function (root) { const g = garden(root); return function () { g.show(300, watered ? { week: week, hour: 11, watered: 1 } : { week: week, hour: 11 }); }; } }; };
-    shots['inside-full'] = Object.assign(inside(16, false), { title: 'Still: inside the glasshouse at the end, by day' });
-    shots['inside-gold'] = Object.assign(inside(16, true), { title: 'Still: inside the glasshouse at the end, on a finished day' });
-    shots['day-one-inside'] = Object.assign(inside(0, false), { title: 'Still: inside on day one' });
     shots['day-one-outside'] = { still: true, title: 'Still: the glasshouse on day one', w: 264, h: 88, frames: 1, ground: '#f5f5f5', build: function (root) { root.style.background = '#f5f5f5'; const st = strip(root, 0, 0); return function () { st.show(200, { week: 0, hour: 11, watered: 0.999 }); }; } };
-    shots['inside-still'] = { still: true, title: 'Still: inside the glasshouse in week 12', w: GW, h: GHH, frames: 1, build: function (root) { const g = garden(root); return function () { g.show(200, { week: 12, hour: 11, watered: 0.999 }); }; } };
   })();
 
   /* ---------- what render.mjs talks to ---------- */

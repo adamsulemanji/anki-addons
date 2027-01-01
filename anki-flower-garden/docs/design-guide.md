@@ -6,9 +6,7 @@ gates. Code matches this doc, not the other way around. Companions:
 (file map, roadmap, decisions log); concept in [brief.md](brief.md).
 
 **Direction: the Glasshouse**. True pixel
-art: a small Victorian glasshouse full of potted flowers. The reference is the mockup at
-`design/mockups/glasshouse/index.html`, which draws with the same files the add-on ships
-(`src/anki_garden/web/`).
+art: a small Victorian glasshouse full of potted flowers.
 
 ## 0. Pixel rules
 
@@ -18,11 +16,11 @@ art: a small Victorian glasshouse full of potted flowers. The reference is the m
 - Shown only at whole device pixels per art pixel, with `image-rendering: pixelated`.
 - Sprites are hand-drawn character grids placed by hand; plants are built from shared
   parts (heads at two or three angles, leaves, stems).
-- Camera: straight-on shelf elevation, close. Garden 320×180; strip 264×88 shown at 2×.
+- Camera: straight-on shelf elevation, close. The strip is 264×88, shown at 2×; the windowsill 336×50 at 1×.
 
 ## 1. Palette
 
-31 colours in eight short ramps, defined once in `web/gh-art.js` (`GH.C`). Nothing on
+31 colours in eight short ramps, defined once in `web/gh-base.js` (`GH.C`). Nothing on
 screen may use a colour outside it; tests count off-palette pixels and the count is zero.
 
 | Ramp | Colours |
@@ -61,7 +59,7 @@ Light is chosen by `GH.lightFor(hour, caughtUp)` (overview §4). Seven lights:
 | 5 | evening | lavender dusk; ramps kept, everything one or two steps down; no shafts |
 | 6 | night | deep blue-plum glass, the garden beyond gone dark; plants still separate into flower, leaf and pot; the lantern is lit; no shafts. On the strip there is no garden beyond, so its glass is one family lit from the doorway: amber in the door, warm brown under the dome, plum in the wings |
 | 2 | gold | caught up: gold glass, warm wood, the house lit. At any hour. |
-| 3 | rain day | legacy id for dev panels; in the add-on rain is a flag over the hour's light |
+| 3 | rain day | only for `light: 'rain'`; otherwise rain is a flag over the hour's light |
 
 - A light is a palette map applied to the baked background, plus (evening, night) a
   whole-frame map applied after the plants are drawn. Evening and night are **held**
@@ -76,7 +74,7 @@ Light is chosen by `GH.lightFor(hour, caughtUp)` (overview §4). Seven lights:
   amber (peach and tan): that is the hour's light and says nothing about the day's work.
   The one warm daytime light is late afternoon, whose low sun turns the lower panes peach, never cream or gold.
 - **Rain**: long white streaks outside the glass, spread one to a column, no dust and no
-  sun shafts; in the garden window drops stand on the glass. By day the glass is one step below
+  sun shafts. By day the glass is one step below
   overcast, a low bank of cloud hangs in the sky and the nearest trees go to lavender, so
   the streaks show. After dark it keeps the hour's own glass. Never storms.
 - **Rain and overcast must differ in a still picture**, on both surfaces, by tone as well
@@ -92,21 +90,16 @@ Light is chosen by `GH.lightFor(hour, caughtUp)` (overview §4). Seven lights:
 - **12 ticks a second**, an integer tick from the wall clock. Motion is stepped: poses are
   held 2 to 4 ticks; nothing eases, tweens or fades.
 - **One thing at a time.** None to three plants move at once. A scheduler (`GH.life`)
-  plays one small event at a time with stillness between: in the garden at least a third
-  of ticks have nothing playing (measured: about two thirds by day), on the strip more
-  than half.
-- Each species has its own idle (a nod, a sway, a swing on its chain); see the frame
-  tables in the art files (`motion` in `gh-art.js`, `gh-life.js`, `gh-strip.js`), which are
-  the per-animation spec.
+  plays one small event at a time with stillness between: more than half of the ticks have
+  nothing playing.
+- Each species has its own idle (a nod, a sway, a swing on its chain); see the frames
+  next to each plant (`idle` in `gh-flowers.js`, `gh-climbers.js` and `gh-flora.js`).
 - **Visitors come and go past the edge.** A flyer moves at most 6 px a tick, lifts off and lands
   without a hop, and is out of the picture before it ends. A test holds this at every half week.
 - **Nothing gets worse on screen.** Drying and slack poses are swapped in while the
   picture is not being watched (a new day, a reopen). Recovery is animated: that is the
   point.
-- **Watering order.** Every planted pot waits for water. In the garden the can starts at
-  its end of the bench: the right bench, riser and right shelves first, then the floor
-  right to left, the left side, and the first peony last. A half-watered garden stands
-  on the right and droops on the left. The strip has its own order: the pots outside on
+- **Watering order.** Every planted pot waits for water, in a fixed order: the pots outside on
   the left, the left wing, the doorway, the right wing, the window box last.
 - The loop draws only when the picture changes and stops while the page is hidden.
 - **Motion off** (add-on setting or the operating system's reduced-motion setting): every
@@ -119,9 +112,6 @@ Light is chosen by `GH.lightFor(hour, caughtUp)` (overview §4). Seven lights:
 | Return beat | strip | 48 ticks | the can walks out, waters the newly earned pots (at most two pours, only where it can be seen), passes behind flower heads, and is home by tick 43; turn to gold by tick 43 if caught up |
 | Watering | windowsill | 48 ticks | the can visits the newly earned pots, two pours at most, from its own end; the shelf turns gold when the day is done. Otherwise the sill is a still picture: it stands next to something that is being read |
 | Pointer | strip | 3 ticks, held | doors open wider, the can hops 1 px, the lantern lights by day; at night the doorway comes up to amber in two swaps. No gold or cream, at any hour |
-| Window settle | garden | about 21 ticks a pot, 147 at most | the can travels to each newly earned pot (up to six; beyond that four are visited and the rest take one falling drop each); slack plants come up through their own frames; baskets swing from the push; ends in the turn to gold if caught up |
-| Growth moment | garden | 16 ticks a pot, 131 at most | each plant that reached a new stage since the window last showed arrives through held steps with a sparkle, in planting order, before the settle; a seed comes up as an unfurling leaf, a new pot is set down |
-| Pointer | garden | 6 ticks (a basket 12) | the plant under the pointer nods once |
 | Turn to gold | both | 3 swaps | pale warm step, then gold; from evening or night, lamp steps |
 
 ## 5. Copy voice
@@ -170,7 +160,7 @@ Every state reads through pose or shape as well as colour (the greyscale test):
 The week comes from the calendar (overview §2), so the picture at a given week is the
 same for everyone. It has to earn the look every week:
 
-- **Every week adds something that shows.** In both views, each whole week from day one
+- **Every week adds something that shows.** Each whole week from day one
   to week 16 brings at least one of: a new pot, a first flower, a plant flourishing. No
   week may pass with only a few pixels changed, and no week may bring a third of the
   garden at once. A test holds both ends.
@@ -182,7 +172,7 @@ same for everyone. It has to earn the look every week:
   from week 5 to the last days.
 - **Planting is spread over the whole term**, about two pots a week, a little faster at
   the start. The last pots go in during week 14.
-- **A pot stays where it is planted.** In both views a pot appears in its own place and
+- **A pot stays where it is planted.** A pot appears in its own place and
   never moves, shrinks or goes away, so no plant ever seems to start again. What waits on
   day one (packets, stacked pots, the crate, the sack) gives way once, to the pot planted
   there. A test holds this at every tenth of a week.
@@ -210,11 +200,18 @@ All art is code in `src/anki_garden/web/`:
 | File | Holds |
 |---|---|
 | `px.js` | the surface: pixels, sprites, palette remap |
-| `gh-art.js` | palette, parts, species (peony, daisy, poppy, lavender, morning glory, fuchsia, viola, sweet pea, lemon, trough violas), nine container kinds, the glasshouse interior, lights, watering, growth moment |
+| `gh-base.js` | palette, and the tools for grids, poses and idles |
+| `gh-growth.js` | stages, wilting and sway |
+| `gh-light.js` | the lights, the turn to gold, the seasons beyond the glass |
+| `gh-pots.js` | pots, baskets and the window box, the can and other things |
+| `gh-flowers.js`, `gh-climbers.js` | peony, daisy, poppy, lavender, viola; morning glory, fuchsia |
 | `gh-flora.js` | more plants, drawn by strokes: tulips, sunflowers, roses, hydrangeas, orchids and others |
 | `gh-items.js` | decorations for the yard, trees behind the house, special pots, and their stages |
-| `gh-life.js` | bee, butterfly, ladybird, snail, bird, dust, glint, drops, condensation, petal, unfurl, and the scheduler |
-| `gh-strip.js` | the glasshouse from outside: building, doors, lantern, can, the semester order of pots, return beat, pointer response |
+| `gh-life.js` | bee, butterfly, ladybird, bird, dust, glint, and the scheduler |
+| `gh-house.js` | the building: glass, iron, bricks, doors, lantern, and the ground |
+| `gh-planted.js` | the places with their weeks, the climber, the props of day one, petals and sparks |
+| `gh-can.js` | the return beat: the can's way and its water |
+| `gh-strip.js` | one picture out of all of them, for a tick and a state |
 | `gh-moments.js` | night life, rare moments, the garland of each season, the petals and butterflies of a finished day |
 | `gh-sill.js` | the windowsill: shelf, its order of pots, the can's way |
 | `garden.js` | the page runtime (no art) |

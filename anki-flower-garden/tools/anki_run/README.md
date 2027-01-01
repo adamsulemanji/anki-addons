@@ -5,9 +5,6 @@ tools/anki_run/run.sh list              the scenarios
 tools/anki_run/run.sh partial           one of them
 tools/anki_run/run.sh shop narrow       some
 tools/anki_run/run.sh all               every scenario, about fourteen minutes
-tools/anki_run/run.sh all --web-from-git HEAD
-                                        with the page scripts of a commit, while
-                                        someone is editing the ones on disk
 ```
 
 ## Trying it by hand

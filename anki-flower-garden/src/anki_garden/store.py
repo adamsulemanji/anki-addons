@@ -28,7 +28,7 @@ from datetime import date as _date
 from pathlib import Path
 from typing import Any, List, Optional, Sequence, TextIO, Tuple, Union
 
-from .term import GARDEN_WEEKS, Term, standard, usable_end
+from .term import Term, standard, usable_end
 
 SCHEMA_VERSION = 2  # 1 was the Meadow
 
@@ -83,8 +83,6 @@ class GardenFile:
     day_ends: float = 0.0  # when that day ends, epoch seconds
     shown: float = 0.0  # the level the strip last showed on ``day``
     event: Optional[dict] = None  # the return beat of ``day``
-    seen_watered: float = 0.0  # what the window last showed on ``day``
-    seen_week: float = 0.0  # what the window last showed, ever
 
     @classmethod
     def from_json(cls, data: dict) -> "GardenFile":
@@ -113,8 +111,6 @@ class GardenFile:
             day_ends=max(0.0, number(data.get("day_ends"))),
             shown=_within(data.get("shown"), 1.0),
             event=_event(data.get("event")),
-            seen_watered=_within(data.get("seen_watered"), 1.0),
-            seen_week=min(float(GARDEN_WEEKS), max(-1.0, number(data.get("seen_week")))),
         )
 
     @property
@@ -137,14 +133,9 @@ class GardenFile:
     def chosen(self) -> Tuple[Optional[_date], Optional[_date]]:
         return iso_date(self.chosen_start), iso_date(self.chosen_end)
 
-    def take(self, term: Term, today: _date) -> None:
-        """Have these dates from now on. What the window has shown counts up to
-        the new week only, or later growth would go unseen until it had passed
-        the old one."""
-        dates = (term.start.isoformat(), term.end.isoformat())
-        if dates != (self.term_start, self.term_end):
-            self.term_start, self.term_end = dates
-            self.seen_week = min(self.seen_week, term.week(today))
+    def take(self, term: Term) -> None:
+        """Have these dates from now on."""
+        self.term_start, self.term_end = term.start.isoformat(), term.end.isoformat()
 
 
 def _event(raw: Any) -> Optional[dict]:
