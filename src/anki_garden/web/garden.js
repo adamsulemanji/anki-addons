@@ -1,6 +1,6 @@
 /* Anki Flower Garden — the page runtime. No art in here.
  *
- * Load last, after px.js, gh-art.js, gh-life.js and gh-strip.js. It finds
+ * Load last, after px.js and all the art (gh-*.js). It finds
  *
  *   <canvas data-garden="strip">    the glasshouse from outside, 2 CSS px per art px, centred in its parent
  *   <canvas data-garden="sill">     the windowsill under the cards, drawn like the strip at half its size. Needs gh-sill.js. It is only looked at:

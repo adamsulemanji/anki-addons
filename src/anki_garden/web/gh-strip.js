@@ -1,6 +1,6 @@
 /* Anki Flower Garden — the deck-screen strip: a little glasshouse standing on Anki's page.
  *
- * Load after gh-art.js, and after gh-life.js if you want the creatures. It works without gh-life.js.
+ * Load after gh-items.js. It works without gh-life.js, and then has no creatures.
  *
  * GH.strip = { w, h, height, draw(g, f, state), state(overrides), anchors(state), busy(f, state), wet(week, watered), EVENT, HOVER }
  *   g      PX.Surface, any width, GH.strip.h tall. Art pixels: show at 2x. The house is 264 wide and centred;
@@ -29,7 +29,7 @@
   const W = 264, H = 88, M = 132, EVENT = 48, HOVER = 6;
   const DEF = { watered: 0, light: 'auto', hour: 12, rain: false, still: false, week: 9, theme: 'light', event: null, hover: null, left: null, life: true, season: null, thirst: 0 };
   const state = function (o) { return Object.assign({}, DEF, o); };
-  const POTSM = GH.POTSM || GH.potSet(GH.POTS), CONT = GH.CONT || {};
+  const POTSM = GH.POTSM, CONT = GH.CONT;
   const MAPS = [null, GH.MIDLIGHT, GH.GOLDEN, GH.RAIN, GH.ROSY], IDLE = 480, SWAY = 240; // ticks between two turns of the baskets and the climber, and of every other plant
 
   /* ================= the building =================
@@ -180,8 +180,7 @@
   const ZONE = { o: 0, w: 1, a: 2, d: 2, h: 2, b: 4 };
   /** The porch is 28 px between the open door and the wall: a fuchsia cut to fit it, from the big one's own flowers and leaves. */
   const FUCH = (function () {
-    if (!GH.FUA || !GH.limp || !GH.idle || !SET.fuchsia) return null;
-    const A = GH.FUA, B = GH.FUB, U = GH.FUS, D = GH.FUD, a = GH.FLA, b = GH.FLB, c = GH.FLC, LS = [[a, GH.FLIMP, 1], [b, GH.FLIMP, 1], [c, GH.FLIMP, 1]];
+    const A = GH.FUA, B = GH.FUB, D = GH.FUD, a = GH.FLA, b = GH.FLB, c = GH.FLC, LS = [[a, GH.FLIMP, 1], [b, GH.FLIMP, 1], [c, GH.FLIMP, 1]];
     const top = [[b, 7, 13], [b, 19, 14, 'fk'], [c, 1, 9], [c, 26, 10, 'fk'], [a, 3, 5], [a, 21, 5, 'fk'], [a, 7, 9], [a, 16, 10, 'k'], [a, 7, 2], [a, 17, 2, 'f'], [b, 13, 0]];
     const arms = [['stem', [[14, 14], [9, 6], [4, 10], [3, 18]], 1, 'r'], ['stem', [[16, 14], [22, 6], [27, 10], [28, 18]], 1, 'q'], ['stem', [[15, 14], [14, 22]], 1, 'c']];
     const BUD = GH.compose(31, 40, arms.concat([[D, 2, 17], [D, 27, 18], [D, 13, 21], [D, 8, 18], [D, 21, 17]], top)), BLOOM = GH.compose(31, 40, arms.concat([[A, 0, 17], [B, 23, 18], [A, 11, 22], [D, 9, 17], [D, 20, 18]], top));
@@ -189,7 +188,7 @@
     BLOOM.src.items.forEach(function (it, k) { if (it[0] === A || it[0] === B) [-1, 1].forEach(function (d) { const o = {}; o[k] = [-1, 0, GH.low(it[0], 5, d)]; steps.push([o, 2]); }); }); // skirts swing one after another
     GH.idle(out[1], BLOOM, steps); return [SET.fuchsia[0], SET.fuchsia[1], out[0], out[1], out[1]];
   })();
-  const setOf = function (sp, st) { if (sp === 'fuchsia' && FUCH) return FUCH[st]; if (sp === 'fuchsiaw' && FUCH && GH.dye) return GH.dye(FUCH[st], PALE); const s = SET[sp] || SET[{ vio: 'sdaisy', trough: 'sdaisy' }[sp]]; return s ? s[st] : GH.TRAILS[st < 2 ? 1 : st < 4 ? 2 : 3]; };
+  const setOf = function (sp, st) { if (sp === 'fuchsia') return FUCH[st]; if (sp === 'fuchsiaw' && FUCH && GH.dye) return GH.dye(FUCH[st], PALE); const s = SET[sp] || SET[{ vio: 'sdaisy', trough: 'sdaisy' }[sp]]; return s ? s[st] : GH.TRAILS[st < 2 ? 1 : st < 4 ? 2 : 3]; };
   const PALE = 'rose4>paper rose3>paper rose2>rose4 rose1>rose3 lav1>rose3 lav2>rose4 lav3>paper plum>rose1'; // the white fuchsia, for the porch
   const plans = {}; GH.CACHES.push(plans);
   /** The planting at a week: what stands where, how grown, and its place in the watering order. */

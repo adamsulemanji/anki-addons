@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  /* Anki Flower Garden, the life layer: the small visitors of the glasshouse. Load after gh-art.js. Adds GH.life.
+  /* Anki Flower Garden, the life layer: the small visitors of the glasshouse. Load after gh-climbers.js. Adds GH.life.
    *
    * A "cue" is what the life layer wants on one tick: plain data, nothing drawn yet.
    *

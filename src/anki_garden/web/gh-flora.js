@@ -1,8 +1,8 @@
 /* Anki Flower Garden — more plants: tulips, sunflowers, roses, hydrangeas, orchids, cacti and succulents, a fern, strawberries and a bonsai.
  *
- * Load after gh-art.js and before gh-strip.js. It adds to GH.SET, for each plant in a large and in a small size (the name with
- * an s before it), the five stages that every plant has: seed, sprout, in bud, in flower, at its best. GH.FLORA is their part
- * of GH.PLANTS, in gh-plants.js. The poses, and how they wilt, are made from these drawings as for the others (GH.frames).
+ * Load after gh-climbers.js and before gh-strip.js. It adds to GH.SET, for each plant in a large and in a small size (the name with
+ * an s before it), the five stages that every plant has: seed, sprout, in bud, in flower, at its best. The names
+ * of the plants are in catalog.js. The poses, and how they wilt, are made from these drawings as for the others (GH.frames).
  *
  * A plant is drawn by a few strokes on a grid of letters, from the middle of its foot: x to the right, y up.
  */

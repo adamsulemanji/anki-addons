@@ -15,7 +15,12 @@ from .state import THIRST_QUENCH
 from .term import GARDEN_WEEKS
 
 # Load order matters: garden.js runs the page and needs all the others.
-SCRIPTS = ("catalog.js", "px.js", "gh-art.js", "gh-flora.js", "gh-life.js", "gh-items.js", "gh-strip.js", "gh-moments.js", "gh-plants.js", "garden.js")
+SCRIPTS = (
+    "catalog.js", "px.js",
+    "gh-base.js", "gh-growth.js", "gh-light.js", "gh-pots.js", "gh-flowers.js", "gh-climbers.js",
+    "gh-flora.js", "gh-life.js", "gh-items.js", "gh-strip.js", "gh-moments.js", "gh-plants.js",
+    "garden.js",
+)
 SILL_SCRIPTS = SCRIPTS[:-2] + ("gh-sill.js",) + SCRIPTS[-2:]
 STRIP_SCRIPTS = SCRIPTS + ("next.js",)
 SHOP_SCRIPTS = SCRIPTS[:-1] + ("shop.js",)

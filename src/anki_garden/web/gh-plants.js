@@ -1,6 +1,6 @@
 /* Anki Flower Garden — which plants there are to choose from, and what grows in each place.
  *
- * Load after catalog.js, gh-art.js, gh-flora.js, gh-life.js, gh-strip.js and, where there is one, gh-sill.js.
+ * Load after all the other art, and after gh-sill.js where there is one.
  *
  * There is one garden: the glasshouse of the deck screen (gh-strip.js). The windowsill under the cards shows some of its pots.
  *

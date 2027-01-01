@@ -308,7 +308,8 @@ def test_scripts_load_in_order_after_the_state():
     head = web_pages.strip_head("pkg", STATE)
     assert head.index("GARDEN_STATE") < head.index("src=")
     order = re.findall(r"/web/([a-z-]+\.js)", head)
-    assert order == ["catalog.js", "px.js", "gh-art.js", "gh-flora.js", "gh-life.js", "gh-items.js", "gh-strip.js", "gh-moments.js", "gh-plants.js", "garden.js", "next.js"]
+    assert order == ["catalog.js", "px.js", "gh-base.js", "gh-growth.js", "gh-light.js", "gh-pots.js", "gh-flowers.js", "gh-climbers.js",
+                     "gh-flora.js", "gh-life.js", "gh-items.js", "gh-strip.js", "gh-moments.js", "gh-plants.js", "garden.js", "next.js"]
 
 
 # -- refreshing -------------------------------------------------------------
@@ -480,7 +481,7 @@ def test_a_state_is_dressed_as_the_settings_say():
 def test_python_and_the_art_agree_on_thirst():
     from anki_garden import state
 
-    art = (PACKAGE / "web" / "gh-art.js").read_text(encoding="utf-8")
+    art = (PACKAGE / "web" / "gh-growth.js").read_text(encoding="utf-8")
     assert float(re.search(r"const QUENCH = (\d+)", art).group(1)) == state.THIRST_QUENCH
     assert float(re.search(r"AILING = .*most: (\d+)", art).group(1)) == state.THIRST_MOST
 

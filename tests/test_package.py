@@ -75,7 +75,12 @@ def test_holds_exactly_what_ships(addon):
         "widgets.py",
         "web/catalog.js",
         "web/garden.js",
-        "web/gh-art.js",
+        "web/gh-base.js",
+        "web/gh-growth.js",
+        "web/gh-light.js",
+        "web/gh-pots.js",
+        "web/gh-flowers.js",
+        "web/gh-climbers.js",
         "web/gh-flora.js",
         "web/gh-items.js",
         "web/gh-life.js",
@@ -112,6 +117,11 @@ def test_every_script_the_pages_load_is_there_and_may_be_served(addon):
             assert re.fullmatch(web_pages.WEB_EXPORTS, name)
     for private in ("manifest.json", "service.py", "web/../state.py", "meta.json"):
         assert not re.fullmatch(web_pages.WEB_EXPORTS, private)
+
+
+def test_the_filming_page_loads_the_same_art():
+    page = (ROOT / "tools" / "clips" / "stage.html").read_text(encoding="utf-8")
+    assert tuple(re.findall(r'/web/([a-z-]+\.js)"', page)) == web_pages.SCRIPTS[:-1]
 
 
 def test_no_test_or_driver_code_and_no_absolute_self_imports(addon):

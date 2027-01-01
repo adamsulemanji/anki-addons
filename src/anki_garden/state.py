@@ -49,7 +49,7 @@ LOST_A_DAY = 1.0  # garden weeks that a missed day costs once everything has wit
 FULL_SHARE = 0.85
 
 FIRST_FLOWER_DAYS = 4  # full days of study until the first flower of a new garden
-FIRST_FLOWER_WEEK = 2.0 + 1e-6  # the garden week in which it opens (web/gh-art.js, STAGE_AGES)
+FIRST_FLOWER_WEEK = 2.0 + 1e-6  # the garden week in which it opens (web/gh-growth.js, STAGE_AGES)
 
 RETURNING_CREDIT = 0.5  # an answered card that Anki is still asking for
 

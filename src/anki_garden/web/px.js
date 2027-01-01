@@ -3,7 +3,7 @@
  * A Surface is a w×h buffer written one opaque pixel at a time and shown at a whole-number
  * scale with smoothing off. No anti-aliasing, no alpha blending, no sub-pixel position and
  * no rotation, by design. This file is the only drawing dependency of the art files
- * (gh-art.js, gh-life.js, gh-strip.js); it runs unchanged in Anki and in the mockup pages.
+ * (gh-*.js); it runs unchanged in Anki and in the mockup pages.
  */
 (function () {
   'use strict';
