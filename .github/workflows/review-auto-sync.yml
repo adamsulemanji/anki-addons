@@ -1,0 +1,49 @@
+# The tests of review-auto-sync, and a release when its version is new.
+name: Review Auto Sync
+
+on:
+  push:
+    branches: [main]
+    paths: [review-auto-sync/**, .github/workflows/review-auto-sync.yml]
+  pull_request:
+    paths: [review-auto-sync/**, .github/workflows/review-auto-sync.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: review-auto-sync-${{ github.ref }}
+  cancel-in-progress: false # a release is not to stop half-way
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: "3.9", anki: "anki==23.10" }
+          - { os: ubuntu-latest, python: "3.12", anki: anki }
+          - { os: windows-latest, python: "3.12", anki: anki }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run --no-project --python ${{ matrix.python }} --with pytest --with "${{ matrix.anki }}" pytest review-auto-sync/tests
+
+  mac:
+    runs-on: macos-15-intel # GitHub is often out of the newer ones
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run --no-project --python 3.12 --with pytest --with anki pytest review-auto-sync/tests
+
+  release:
+    needs: [tests, mac]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && needs.tests.result == 'success' && needs.mac.result != 'failure' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      addon: review-auto-sync

@@ -51,9 +51,10 @@ jobs:
           name: anki-flower-garden
           path: anki-flower-garden/dist/anki-flower-garden.ankiaddon
 
-  # A job of its own: GitHub is often out of Macs and then cancels it, which says nothing about the add-on.
+  # An Intel Mac: GitHub is often out of the newer ones and then cancels the job. Should that happen here too, it does not
+  # hold back a release, but a test that fails does.
   mac:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5

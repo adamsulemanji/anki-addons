@@ -16,7 +16,7 @@ Download the newest file, then in Anki: Tools → Add-ons → Install from file�
 | | | |
 | --- | --- | --- |
 | Glasshouse Garden | [Download](anki-flower-garden/anki-flower-garden.ankiaddon?raw=true) | [Releases](../../releases?q=anki-flower-garden&expanded=true) |
-| Review Auto Sync | [Download](review-auto-sync/review-auto-sync.ankiaddon?raw=true) | |
+| Review Auto Sync | [Download](review-auto-sync/review-auto-sync.ankiaddon?raw=true) | [Releases](../../releases?q=review-auto-sync&expanded=true) |
 
 ## Adding an add-on
 

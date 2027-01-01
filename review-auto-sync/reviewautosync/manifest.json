@@ -1,4 +1,6 @@
 {
   "package": "reviewautosync",
-  "name": "Review Auto Sync"
+  "name": "Review Auto Sync",
+  "human_version": "1.0.0",
+  "homepage": "https://github.com/adamsulemanji/anki-addons/tree/main/review-auto-sync"
 }

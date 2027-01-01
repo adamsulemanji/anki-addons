@@ -25,10 +25,17 @@ connection.
 **Tools → Review Auto Sync Log** lists the last 200 syncs. The log stays on your computer and holds deck names, times and counts,
 not the text of your cards.
 
-## Install from this folder
+## Install
+
+1. Download the newest `review-auto-sync.ankiaddon` from the [releases](https://github.com/adamsulemanji/anki-addons/releases?q=review-auto-sync&expanded=true).
+2. In Anki: **Tools → Add-ons → Install from file…**, pick it and restart Anki. Back up your collection first.
+
+To update, do the same with the newer file. Your settings and log stay. [What is new](CHANGELOG.md)
+
+## Tests
+
+They use Anki's real collection with its own sync server on your computer, never AnkiWeb:
 
 ```sh
-cd reviewautosync && zip -r ../ReviewAutoSync.ankiaddon . -x '*__pycache__*'
+uv run --no-project --with pytest --with anki pytest tests
 ```
-
-Then **Tools → Add-ons → Install from file** in Anki. Back up your collection first.
