@@ -18,7 +18,6 @@ from typing import Any, Callable, Tuple
 from aqt import gui_hooks
 from aqt.qt import (
     QColor,
-    QComboBox,
     QDate,
     QDialog,
     QDialogButtonBox,
@@ -39,7 +38,7 @@ from aqt.webview import AnkiWebView
 from . import shell
 from .shell import Settings, TermForm
 from .term import Term
-from .widgets import DAY, NIGHT, DateField, HourSlider, SeasonBar, Switch, sheet, smaller
+from .widgets import DAY, NIGHT, Choice, DateField, HourSlider, SeasonBar, Switch, sheet, smaller
 
 # The garden file knows the years 2000 to 2199, and an end comes after its start.
 FIRST, LAST = _date(2000, 1, 1), _date(2198, 12, 31)
@@ -125,7 +124,7 @@ class SettingsDialog(QDialog):
             "Plants wilt when you miss days", "Studying revives them. Left too long, they go.",
             look,
         )
-        self.outside = QComboBox()
+        self.outside = Choice(look)
         self.outside.setAccessibleName("Season outside")
         for name, label in shell.SEASON_CHOICES:
             self.outside.addItem(label, name)
@@ -133,7 +132,7 @@ class SettingsDialog(QDialog):
             "Hold the light at one hour", "Off lets it follow your clock.", look
         )
         self.hour, self.light = HourSlider(look), QLabel()
-        self._drawn = (self.start, self.end, self.season, self.animate, self.show_strip,
+        self._drawn = (self.start, self.end, self.outside, self.season, self.animate, self.show_strip,
                        self.show_sill, self.bloom, self.earn, self.wilt, self.hold, self.hour)
         reset = self._link(
             "Reset progress\u2026", "Start again from today. The garden you have now is archived."

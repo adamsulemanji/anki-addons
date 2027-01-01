@@ -12,6 +12,7 @@ from typing import Any, Dict, NamedTuple, Sequence
 from aqt.qt import (
     QCheckBox,
     QColor,
+    QComboBox,
     QDateEdit,
     QFont,
     QFontMetrics,
@@ -190,6 +191,24 @@ class DateField(QDateEdit):
         super().paintEvent(event)
         painter = QPainter(self)
         pixels(painter, self.width() - 31, (self.height() - 18) // 2, CALENDAR, {"1": self.look.accent})
+
+
+class Choice(QComboBox):
+    """Qt's drop-down list with a drawn arrow. Qt's own goes once the box is styled."""
+
+    def __init__(self, look: Look) -> None:
+        super().__init__()
+        self.look = look
+
+    def wear(self, look: Look) -> None:
+        self.look = look
+        self.update()
+
+    def paintEvent(self, event: Any) -> None:
+        super().paintEvent(event)
+        painter = QPainter(self)
+        pixels(painter, self.width() - 26, (self.height() - 3 * PX) // 2,
+               ("11.11", ".111.", "..1.."), {"1": self.look.accent})
 
 
 class SeasonBar(QWidget):

@@ -1,3 +1,7 @@
+
+> **A modified version**, December 2026, of [Anki Flower Garden](https://github.com/Skyfox-io/anki-flower-garden) by Skyfox-io.
+> It adds the windowsill, seasons, wilting, earned plants and a new settings screen; [CHANGELOG.md](CHANGELOG.md)
+> lists the changes. The AnkiWeb download, the support thread and the donation links below belong to the original.
 <h1 align="center">
   <img src="docs/media/banner.gif" width="640" alt="Anki Flower Garden. Under the name, a glasshouse goes from empty pots to full bloom">
 </h1>
