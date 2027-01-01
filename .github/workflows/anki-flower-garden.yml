@@ -1,4 +1,4 @@
-name: Tests
+name: Anki Flower Garden
 
 on:
   push:
@@ -7,6 +7,10 @@ on:
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: anki-flower-garden
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -46,4 +50,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: anki-flower-garden
-          path: dist/anki-flower-garden.ankiaddon
+          path: anki-flower-garden/dist/anki-flower-garden.ankiaddon
