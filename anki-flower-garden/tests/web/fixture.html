@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<!-- One page of the add-on, without Anki. Query:
+       state=JSON     window.GARDEN_STATE            kinds=strip,window  canvases to mount
+       host=CSS       style of the strip's parent    pycmd=late|none     when window.pycmd appears
+       head=1         load garden.js before the canvases exist
+       asleep=1       the page is built while Anki is not in front
+       doze=MS        window.GARDEN_DOZE_MS -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>body { margin: 0; background: #f5f5f5 }</style>
+<script>
+  const Q = new URLSearchParams(location.search);
+  window.sent = [];
+  window.bridge = function (m) { window.sent.push(m); };
+  if (!Q.has('pycmd')) window.pycmd = window.bridge;
+  if (Q.has('asleep')) window.GARDEN_AWAKE = false;
+  if (Q.has('doze')) window.GARDEN_DOZE_MS = +Q.get('doze');
+  if (Q.has('state')) window.GARDEN_STATE = JSON.parse(Q.get('state'));
+</script>
+<script src="/web/px.js"></script>
+<script src="/web/gh-art.js"></script>
+<script src="/web/gh-life.js"></script>
+<script src="/web/gh-strip.js"></script>
+<script src="/web/gh-sill.js"></script>
+<script>if (Q.has('head')) document.write('<script src="/web/garden.js"><\/script>');</script>
+</head>
+<body>
+<script>
+  (Q.get('kinds') || 'strip').split(',').forEach(function (k) {
+    document.write(k !== 'window' ? '<div id="host" style="' + (Q.get('host') || '') + '"><canvas data-garden="' + k + '"></canvas></div>' : '<canvas data-garden="window"></canvas>');
+  });
+  if (!Q.has('head')) document.write('<script src="/web/garden.js"><\/script>');
+</script>
+<script>window.atParse = window.Garden ? window.Garden.debug() : null;</script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+# The same bytes on every system, so that a build from Windows is the same file.
+* text=auto eol=lf

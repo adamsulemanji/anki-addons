@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="32" viewBox="0 0 100 32" role="img" aria-label="Sponsor">
+  <rect x="0.5" y="0.5" width="99" height="31" rx="6" fill="#f6f8fa" stroke="#d1d9e0"/>
+  <path transform="translate(12 8)" d="M8 13.6C5 11.6 1.6 8.8 1.6 5.6 1.6 3.6 3 2.2 4.7 2.2 6.1 2.2 7.3 3 8 4.3 8.7 3 9.9 2.2 11.3 2.2 13 2.2 14.4 3.6 14.4 5.6 14.4 8.8 11 11.6 8 13.6Z" fill="none" stroke="#bf3989" stroke-width="1.5" stroke-linejoin="round"/>
+  <text x="35" y="20.5" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" fill="#25292e">Sponsor</text>
+</svg>

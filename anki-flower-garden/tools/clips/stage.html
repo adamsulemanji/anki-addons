@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!-- The stage the clips are filmed on. render.mjs opens it as stage.html?shot=NAME and asks for one frame at a time.
+     One CSS pixel is one art pixel; the browser's device scale is the whole-number size of the picture.
+     Open it by hand with ?shot=NAME&play=1 to watch a shot at 12 ticks a second, or &frame=40 to look at one frame. -->
+<html>
+<head>
+<meta charset="utf-8">
+<title>Clip stage</title>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden }
+  #stage { position: relative; overflow: hidden }
+  canvas { display: block; image-rendering: pixelated; position: absolute }
+
+  /* Anki's deck screen, from the values measured in the real app (design/mockups/glasshouse). It is laid out in Anki's own
+     pixels and shown at half size, because the strip is two of Anki's pixels to one art pixel. */
+  .anki { position: absolute; left: 0; top: 0; zoom: .5; font: 15px/1.4 Helvetica, Arial, sans-serif; overflow: hidden;
+    --page: #f5f5f5; --card: #f9f9f9; --ink: #020202; --zero: #afafaf; --line: #e4e4e4; --new: #3b82f6; --learn: #dc2626; --due: #16a34a; --btn: #fff; --shadow: #0002;
+    background: var(--page); color: var(--ink) }
+  .anki.night { --page: #2c2c2c; --card: #303030; --ink: #fcfcfc; --zero: #545454; --line: #252525; --new: #93c5fd; --learn: #f87171; --due: #22c55e; --btn: #3a3a3a; --shadow: #0006 }
+  .anki .bar { margin: 0 auto; width: 358px; height: 29px; display: flex; justify-content: space-around; align-items: center; font-weight: 700; font-size: 15px;
+    background: var(--btn); border-radius: 0 0 12px 12px; box-shadow: 0 1px 3px var(--shadow) }
+  .anki .slot { height: 176px; margin-top: 6px }
+  .anki .table { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 15px 14px; width: 486px; margin: 20px auto 0; box-shadow: 0 1px 3px var(--shadow) }
+  .anki .row { display: grid; grid-template-columns: 1fr 62px 62px 62px 30px; padding: 4px 4px 4px 14px; border-radius: 9px; line-height: 21.5px }
+  .anki .row.head { font-weight: 700; border-bottom: 1px solid var(--line); margin-bottom: 22px; padding: 0 4px 9px 4px; border-radius: 0 }
+  .anki .row span:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums }
+  .anki .row.sub span:first-child { padding-left: 38px }
+  .anki .row.cur { background: var(--line) }
+  .anki .new { color: var(--new) } .anki .learn { color: var(--learn) } .anki .due { color: var(--due) } .anki .zero { color: var(--zero) }
+  .anki .foot { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 13px }
+  .anki .foot span { background: var(--btn); border: 1px solid var(--line); border-radius: 14px; padding: 2px 12px; font-size: 13.5px; box-shadow: 0 1px 2px var(--shadow) }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="../../src/anki_garden/web/px.js"></script>
+<script src="../../src/anki_garden/web/gh-art.js"></script>
+<script src="../../src/anki_garden/web/gh-life.js"></script>
+<script src="../../src/anki_garden/web/gh-strip.js"></script>
+<script src="shots.js"></script>
+</body>
+</html>

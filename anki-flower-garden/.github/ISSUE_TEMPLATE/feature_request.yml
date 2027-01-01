@@ -1,0 +1,15 @@
+name: Idea
+description: Suggest something for the garden
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        The garden never writes to your collection, never uses the network, and never punishes a
+        missed day. Ideas that keep to that are the easiest to say yes to.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like, and when would you notice it?
+    validations:
+      required: true

@@ -1,0 +1,12 @@
+{
+    "animate": true,
+    "show_strip": true,
+    "show_sill": true,
+    "bloom": false,
+    "earn": true,
+    "wilt": true,
+    "season": "auto",
+    "hour": null,
+    "start": null,
+    "end": null
+}

@@ -1,0 +1,45 @@
+# Changelog
+
+What a user would notice, newest first. Versions match `human_version` in the add-on's manifest.
+
+## Unreleased
+
+- Plants wilt when you miss days that had reviews, and wither if you stay away. Studying brings them
+  back, from the first cards on. Once all have withered, each further missed day takes the newest
+  away, and you can earn them again. A switch in the settings turns it off.
+- "Always in full bloom" in the settings shows every flower all the time. Your own progress goes on
+  underneath, and comes back when you switch it off.
+- The garden starts bare, and studying earns the plants. The end date sets the pace: full by then if
+  you do the day's work about six days a week. With "Earn plants by studying" off, they come with the
+  calendar as before.
+- Seasons: blossom, green trees, autumn leaves, or snow on the roof, by the calendar or as you
+  choose. Rain falls as snow in winter, days are short in winter and long in summer.
+- A windowsill below the cards while you review: a low shelf with some of your plants. The can
+  comes out when your answers have earned a pot its water, and the shelf turns gold with the last
+  card. Nothing else on it moves, and it takes no clicks or keys. A switch in the settings hides it.
+- The garden window waters while you study. Leave it open next to your cards and the can comes
+  out as you answer, without going back to the deck list.
+- The settings window is wider and lower, so that it fits a small laptop: the season on the left,
+  the view on the right, and Reset progress… at the bottom.
+- Bring back the last garden…, in the settings, undoes a reset. The garden you have then is
+  archived in its place, so you can change your mind again.
+- Each Anki profile has its own dates. Choosing or resetting them in one profile used to move
+  the garden of the others too.
+- Screen readers hear how grown the garden is, how watered, and when the sky is grey, on the
+  deck screen and in the garden window.
+
+## 1.0.0 (2026-12-29)
+
+The first version.
+
+- A pixel-art glasshouse above the deck list, and a garden window to step into.
+- Today's reviews water the garden. Finishing them turns it gold.
+- The garden starts the day you install it and is full sixteen weeks later, or fills up
+  between two dates you choose, up to a year apart. It always grows in sixteen even steps.
+- Reset progress…, in the Tools menu and the settings, starts a new garden from today. The
+  old one is archived, not deleted.
+- The light follows your computer's clock: morning, day, late afternoon, evening and night.
+- An overcast sky after a day less than half done, and rain when you fall well behind. Nothing dies.
+- A settings window under Tools → Garden settings: dates, animation, the glasshouse
+  on the deck list and its light. Moving the light's slider shows that hour before you press OK.
+- Works in desktop Anki from 23.10. Tested on macOS and, with automatic tests, on Windows.

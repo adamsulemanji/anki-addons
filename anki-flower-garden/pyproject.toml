@@ -1,0 +1,11 @@
+[project]
+name = "anki-flower-garden"
+version = "1.0.0"
+description = "A pixel-art glasshouse for desktop Anki that grows while you study."
+requires-python = ">=3.9"
+license = { text = "AGPL-3.0-or-later" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tools"]
+addopts = "-q"
