@@ -25,6 +25,9 @@ class Desk:
         self.service = GardenService(folder)
         self._cards = 0
         self.open()
+        # The day turns half a day from now. At 4 AM, a learning step of ten minutes would end
+        # tomorrow for whoever runs the tests shortly before.
+        self.col.set_config("rollover", (time.localtime().tm_hour + 12) % 24)
         self.travel(100)  # an established collection: day numbers are not 0
 
     def open(self) -> None:
