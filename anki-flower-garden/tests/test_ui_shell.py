@@ -492,7 +492,7 @@ def clock_of(monkeypatch):
 @pytest.mark.parametrize("zone, day, rise, down", [  # sunrise and sunset from almanacs
     ("America/Chicago", date(2026, 1, 1), 7.30, 16.52), ("America/Chicago", date(2026, 6, 21), 5.27, 20.48),
     ("Europe/London", date(2026, 3, 20), 6.07, 18.23), ("Europe/London", date(2026, 12, 21), 8.07, 15.88),
-    ("Australia/Sydney", date(2026, 1, 1), 5.80, 20.15), ("Asia/Calcutta", date(2026, 6, 21), 4.87, 18.38),
+    ("Australia/Sydney", date(2026, 1, 1), 5.80, 20.15), ("Asia/Kolkata", date(2026, 6, 21), 4.87, 18.38),
 ])
 def test_the_light_follows_the_sun_outside(clock_of, zone, day, rise, down):
     sun = seasons.sun_on(day, "auto", clock_of(zone))
@@ -518,7 +518,7 @@ def test_a_season_that_is_chosen_has_its_own_sun_and_the_south_has_the_other(clo
     south = seasons.place_of("Australia/Sydney")
     assert seasons.season_on(date(2026, 1, 1), "auto", south) == "summer"
     assert seasons.season_on(date(2026, 7, 1), "auto", south) == "winter"
-    assert seasons.place_of("Etc/UTC") is None
+    assert seasons.place_of("Etc/UTC") is None and seasons.place_of("Asia/Calcutta") == seasons.place_of("Asia/Kolkata")
     assert seasons.sun_on(date(2026, 1, 1), "auto", None) == catalog.SUN["winter"]
 
 
