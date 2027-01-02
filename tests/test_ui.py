@@ -117,7 +117,7 @@ class SettingsDialog(QDialog):
     """In place of settings.py, which is only widgets: what ui.py uses of it."""
 
     def __init__(self, parent, settings, dates, saved, new_garden, bring_back,
-                 can_bring_back, package, log, grown=None, revive=None, place=None):
+                 can_bring_back, package, log, grown=None, revive=None, zone=""):
         super().__init__()
         self.revive, self.show_garden = lambda: revive(self), lambda: setattr(self, "drawn", True)
         self.dates, self.ok = dates, lambda: saved(self)

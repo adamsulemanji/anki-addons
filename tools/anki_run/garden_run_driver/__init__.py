@@ -1121,6 +1121,12 @@ def settings():
     dialog.times[False].click()
     yield 200
     shot(dialog, "dialog-more")
+    chosen = dialog.outside.currentIndex()
+    dialog.outside.setCurrentIndex(dialog.outside.findData("auto"))
+    yield 200
+    check("it says which city the light goes by", dialog._place is None or "Sunset in " in dialog.light.text(), dialog.light.text())
+    shot(dialog, "dialog-sunset")
+    dialog.outside.setCurrentIndex(chosen)
     dialog.times[True].click()
     dialog.hour.setValue(46)
     yield 300

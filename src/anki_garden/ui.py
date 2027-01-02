@@ -166,12 +166,16 @@ class GardenUI:
         return display.dressed(state, self.settings, self.place())
 
     def place(self) -> seasons.Place:
-        """About where this computer is. Asked each time, for a laptop travels."""
+        """About where this computer is."""
+        return seasons.place_of(self.zone())
+
+    def zone(self) -> str:
+        """The computer's time zone. Asked each time, for a laptop travels."""
         try:
-            return seasons.place_of(bytes(QTimeZone.systemTimeZoneId()).decode("ascii", "ignore"))
+            return bytes(QTimeZone.systemTimeZoneId()).decode("ascii", "ignore")
         except Exception as exc:
             self.log("asking for the time zone", exc)
-            return None
+            return ""
 
     def strip_state(self, state: dict) -> dict:
         """What the strip may show. Answers that no refresh has counted yet would

@@ -117,7 +117,7 @@ class SettingsDialog(QDialog):
         log: Callable[[str, BaseException], None],
         grown: Callable[[], float],
         revive: Callable[["SettingsDialog"], None],
-        place: seasons.Place = None,
+        zone: str = "",
     ) -> None:
         super().__init__(parent)
         self._before = settings
@@ -171,7 +171,7 @@ class SettingsDialog(QDialog):
             "Glasshouse always in bloom", "Off: it grows with the pots", look
         )
         self.in_bloom.setChecked(settings.house_in_bloom)
-        self._more, self._place = False, place
+        self._more, self._zone, self._place = False, zone, seasons.place_of(zone)
         self.wilt = Switch(
             "Plants wilt when you miss days", "",
             look,
@@ -648,6 +648,15 @@ class SettingsDialog(QDialog):
         self._show_light()
         self._draw()
 
+    def _sunset(self) -> str:
+        """Where the light goes by, for it is only the best known city of the time zone."""
+        if self._place is None or self.outside.currentData() != "auto":
+            return ""
+        down = round(self.hour.sun[3] * 60) % 1440
+        clock = QLocale().toString(QTime(down // 60, down % 60), QLocale.FormatType.ShortFormat)
+        city = self._zone.split("/")[-1].replace("_", " ")
+        return f". Sunset in {city}: {clock}"
+
     def _show_light(self) -> None:
         held, half = self._held, self.hour.value()
         for other, button in self.times.items():
@@ -658,7 +667,7 @@ class SettingsDialog(QDialog):
         self.hour.sun = self._sun()
         light = seasons.light_name(half / 2, self.hour.sun)
         self.light.setText(
-            f"Always {clock}, {light}" if held else f"Now {light}"
+            f"Always {clock}, {light}" if held else f"Now {light}{self._sunset()}"
         )
         self.hour.steady = held
         self.hour.update()

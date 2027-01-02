@@ -145,7 +145,7 @@ class SettingsControl:
                 self.log,
                 session.service.grown,
                 self._revive,
-                self.ui.place(),
+                self.ui.zone(),
             )
             self.mw.garbage_collect_on_dialog_finish(dialog)
             qconnect(dialog.finished, self._settings_closed)
