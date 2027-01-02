@@ -16,7 +16,7 @@ export function scriptOrder(addon = ADDON) {
 /** All the art and the windowsill's, which goes before the last one, without garden.js. */
 export function artScripts(addon = ADDON) {
   const names = scriptOrder(addon).filter((f) => f !== 'garden.js');
-  return [...names.slice(0, -1), 'gh-sill.js', names[names.length - 1]];
+  return [...names.slice(0, -1), 'gh-company.js', 'gh-sill.js', names[names.length - 1]];
 }
 
 /** Runs the art in this process and returns { GH, PX }. Only one add-on folder per process. */

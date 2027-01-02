@@ -194,9 +194,11 @@ One garden: the **strip** on the deck screen, and some of its pots on the **wind
 - **The windowsill.** A shelf with the twelve pots that stand in the glasshouse, 336×50 art pixels at 1×, between the card
   and the answer buttons. It is a web view of its own, so a card's style and scripts cannot reach
   it, nor it the card. It comes with the first card, stays on the deck's page after the last one,
-  and goes on any other screen. It has no weather, no visitors (but butterflies when the day is done) and very little idle motion: a pot sways for a second about twice a minute, a plant that grew
+  and goes on any other screen. It has no weather and very little idle motion. A snail shows how much
+  of the deck is done, and each quarter has a small moment (`web/gh-company.js`): a pot sways for a second about twice a minute, a plant that grew
   gives off a few sparks (`state.grew`), and the can comes,
-  when an answer wets one more pot. It takes no clicks and no focus, and it reports nothing, so
+  when an answer wets one more pot. It never takes the focus: a pane of glass over it (`windowsill.Glass`)
+  gets the mouse and tells the page where it is (`Garden.point`). It reports nothing, so
   the strip's return beat is still owed afterwards. In a window under 480 points high, and with
   `show_sill` off, there is none.
 - **Never wait.** A surface draws at once from the last known state (the journal's last
@@ -280,6 +282,7 @@ An explicit `light` overrides the clock.
 <canvas data-garden="strip|sill">   mounted on load, drawn at once from window.GARDEN_STATE
 Garden.setState(state)                      called by Python after a refresh
 Garden.setAwake(flag)                       Anki in front or not; asleep behaves like a hidden page
+Garden.point(x, y, down)                    the mouse over the windowsill, or null: gone
 Garden.touch()                              a card was answered: ends a doze
 window.GARDEN_DOZE_MS                       optional: doze interval in ms, 0 for never (tests, runner)
 pycmd("garden:open")                        the strip was clicked

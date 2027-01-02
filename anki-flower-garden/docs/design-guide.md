@@ -110,7 +110,10 @@ Light is chosen by `GH.lightFor(hour, caughtUp)` (overview §4). Seven lights:
 | Moment | Where | Length | What happens |
 |---|---|---|---|
 | Return beat | strip | 48 ticks | the can walks out, waters the newly earned pots (at most two pours, only where it can be seen), passes behind flower heads, and is home by tick 43; turn to gold by tick 43 if caught up |
-| Watering | windowsill | 48 ticks | the can visits the newly earned pots, two pours at most, from its own end; the shelf turns gold when the day is done. Otherwise the sill is a still picture: it stands next to something that is being read |
+| Watering | windowsill | 48 ticks | the can visits the newly earned pots, two pours at most, from its own end; the shelf turns gold when the day is done. Otherwise the sill is nearly a still picture: it stands next to something that is being read |
+| Snail | windowsill | 3 ticks a pixel, 72 at most | goes along the front of the shelf as the deck gets done; clicked, it hides for 30 ticks |
+| A quarter, half, three quarters | windowsill | 54 ticks | by day a bee, a robin on the can, a breeze; at night fireflies, a moth, a breeze; in winter a robin for the bee. Never gold or cream |
+| Mouse | windowsill | 36 and 30 ticks | plants lean 1 or 2 px towards it until it lies still; a click makes one sway and drop three petals, every fourth sends up a butterfly |
 | Pointer | strip | 3 ticks, held | doors open wider, the can hops 1 px, the lantern lights by day; at night the doorway comes up to amber in two swaps. No gold or cream, at any hour |
 | Turn to gold | both | 3 swaps | pale warm step, then gold; from evening or night, lamp steps |
 
@@ -213,6 +216,7 @@ All art is code in `src/anki_garden/web/`:
 | `gh-can.js` | the return beat: the can's way and its water |
 | `gh-strip.js` | one picture out of all of them, for a tick and a state |
 | `gh-moments.js` | night life, rare moments, the garland of each season, the petals and butterflies of a finished day |
+| `gh-company.js` | on the windowsill: the snail, the small moments, plants that answer to the mouse |
 | `gh-sill.js` | the windowsill: shelf, its order of pots, the can's way |
 | `garden.js` | the page runtime (no art) |
 
