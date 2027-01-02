@@ -162,6 +162,18 @@
               ? LIGHT.EVENING
               : LIGHT.NIGHT;
   }
+  /** An hour by the sun outside, as the hour of the same light in the season's own table. sun: when each light begins there. */
+  function bySun(hour, sun, season) {
+    if (!sun || sun.length !== 5) return hour;
+    const table = SUN[season] || SUN.spring,
+      h = hour < sun[0] ? hour + 24 : hour;
+    let k = 4;
+    while (k > 0 && h < sun[k]) k--;
+    const end = function (a) {
+      return k < 4 ? a[k + 1] : a[0] + 24;
+    };
+    return (table[k] + (Math.max(0, h - sun[k]) / (end(sun) - sun[k])) * (end(table) - table[k])) % 24;
+  }
   /* The turn to gold passes through in-between lights, never a daytime one after dark: [light, ticks].
    * 7 (the lamps coming up) and 8 (nearly gold) exist only for this; lightFor never returns them. */
   const TURN = {
@@ -243,6 +255,7 @@
     RAINING,
     cloud,
     lightFor,
+    bySun,
     turnToGold,
     THINGS,
     asMap,

@@ -22,11 +22,12 @@
 
 ## How it works
 
-Open a deck and every pot in the glasshouse has a seedling. Each card you finish makes them grow, and when the deck is done for
-today, the garden is in full bloom. Finish everything for the day and the whole glasshouse turns gold.
+Open a deck and the pots under your cards are seedlings. Each card you finish makes them grow, a snail walks along to show how far
+you are, and when the deck is done for today, they are in full bloom. The glasshouse above your decks is always in bloom. Finish
+everything for the day and it turns gold.
 
 Would you rather grow one garden over a whole semester, or toward an exam? It can do that too: see
-[Three ways to grow](#three-ways-to-grow).
+[Two ways to grow](#two-ways-to-grow).
 
 <table>
   <tr>
@@ -37,8 +38,8 @@ Would you rather grow one garden over a whole semester, or toward an exam? It ca
     </td>
     <td width="33%" valign="top">
       <img src="docs/media/light.gif" alt="The glasshouse from early morning to night, with a marker moving along a coloured bar of the day">
-      <br><strong>The light follows your clock</strong><br>
-      It's morning in the garden when it's morning for you. At night the lantern is on.
+      <br><strong>The light follows the sun where you are</strong><br>
+      It's morning in the garden when it's morning for you, and dusk when your sun goes down.
     </td>
     <td width="33%" valign="top">
       <img src="docs/media/weather.gif" alt="Rain falls on the glasshouse under a grey sky">
@@ -67,7 +68,7 @@ Windows.
 2. In Anki, choose Tools → Add-ons → Install from file… and pick the file.
 3. Restart Anki. The glasshouse is now above your decks.
 
-Every pot starts with a seedling. Study a deck and they grow.
+Open a deck: the pots under your cards are seedlings, and they grow as you study.
 
 Only keep one garden add-on: this one and Anki Flower Garden cannot run together. To switch, delete the other in
 Tools → Add-ons first. You'll keep your garden.
@@ -97,17 +98,17 @@ like one: a book keeps up to eight, and a click on its picture brings a garden b
   <img src="docs/media/shop.png" width="640" alt="Arranging the flowers: the garden in full bloom, and beside it shelves of plants to choose from">
 </p>
 
-## Three ways to grow
+## Two ways to grow
 
-In Tools → Garden settings…, "How it grows" has three choices:
+In Tools → Garden settings…, there are two choices:
 
-- **Each session.** Every session starts with seedlings. Each card you finish makes them grow, and they are in full bloom
+- **Each session.** The pots under your cards start as seedlings. Each card you finish makes them grow, and they are in full bloom
   when the deck's cards for today are done: a small deck blooms fast, a big one slowly. After a break of ten minutes it starts
-  again. Choose in the settings what each session grows: your own garden, or a random one. This is how a new garden begins.
+  again. The glasshouse stays in bloom meanwhile, unless you turn off "Glasshouse always in bloom": then it grows along.
+  This is how a new garden begins.
 - **Over the weeks.** One garden that fills up over about sixteen weeks of study, six months, a year, or by a date you pick,
   such as an exam. Plants wilt when you miss days, which you can switch off. "Revive all plants" in
   the settings brings them all back at one click.
-- **Always in bloom.** Every flower, all the time.
 
 Your garden over the weeks is kept and goes on growing whichever you choose, so you can switch at any time.
 
@@ -123,11 +124,11 @@ own dates.
 
 **Does it change my cards?**
 No. It only reads your review history and how many cards are due. There's no account and
-no tracking, and it does not go online unless you ask it to, see below.
+no tracking, and it never goes online.
 
 **How do I get new versions?**
-In Garden settings → More options, switch on "Tell me about new versions". Each time you open the settings it then asks
-GitHub for the newest version and shows a link if there is one. It sends nothing about you. It is off to begin with.
+Download the newest file from the [releases](https://github.com/adamsulemanji/anki-addons/releases?q=anki-flower-garden&expanded=true)
+and install it over the old one. Your garden and your settings stay.
 
 **Does it work on my phone?**
 Anki's phone apps can't run add-ons. Reviews you do there still water the garden once they sync.

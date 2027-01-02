@@ -145,16 +145,21 @@ watered = c_today, never decreasing within a day
 
 Light answers two questions only: what time is it, and is the day's work done.
 
-| Local hour | Light |
+| When | Light |
 |---|---|
-| 05:00–08:00 | early morning |
-| 08:00–17:00 | day |
-| 17:00–19:00 | late afternoon |
-| 19:00–21:00 | evening |
-| 21:00–05:00 | night |
+| from 45 minutes before sunrise | early morning |
+| from 1½ hours after sunrise | day |
+| from 2 hours before sunset | late afternoon |
+| from sunset | evening |
+| from 1¼ hours after sunset | night |
 
-- The hour comes from the computer's local clock, read in the page. No location, no
-  network, no seasons (fixed bands all year).
+- The hour comes from the computer's local clock, read in the page. Sunrise and sunset are worked out
+  (`seasons.sun_on`) for the best known city of the computer's time zone (`places.py`, made by
+  `tools/places.py`), so nobody is asked for a location and nothing goes online. The state has the five
+  hours as `sun`, and `GH.bySun` turns an hour into that of the season's table, which is all the art knows.
+  Near the poles there are always two hours of day and of night. A time zone without a place has the table.
+- In a season that somebody chose, the sun is that of the middle of it. South of the equator the calendar's
+  seasons are the other way round.
 - **Caught up means gold at any hour.** Gold holds for the rest of the day.
 - **The sky has three steps: clear, overcast, rain.** All of them end at half watered, and
   none comes on the first day of a garden.
@@ -220,7 +225,7 @@ One garden: the **strip** on the deck screen, and some of its pots on the **wind
   learning and review, within the daily limits). A card that comes back today counts half. A session is the last run of
   answers without a ten-minute break, read from the review log (`collect.study_session`); nothing is stored. The art
   plants a seedling in every place (`GH.youngAt`). `GardenUI._rested` draws the seedlings again once the break is over. Thirst and rain are off; gold still means a
-  finished day, and here the deck's new cards belong to it. A finished deck gets the petals (`display.deck_done`, `finish` in the state) but not the gold. The journal goes on, so the garden over the weeks is there when somebody switches back.
+  finished day, and here the deck's new cards belong to it. A finished deck gets the petals (`display.deck_done`, `finish` in the state) but not the gold. With `house_in_bloom` (on by default) all this is for the windowsill alone: the strip gets week 16 and no session (`display.house_in_bloom`), and still the petals. The journal goes on, so the garden over the weeks is there when somebody switches back.
 - **Day one.** Week 0: the empty glasshouse, stacked pots, seed packets, and the first two
   pots filled with soil and a marker. No script.
 - **Resting in the background.** The garden moves only while Anki is the application in
@@ -321,13 +326,12 @@ way cannot bring back the start date from before a new garden.
 | `show_strip` | `true` | the glasshouse above the deck list |
 | `show_sill` | `true` | the windowsill under the cards |
 | `spots`, `pots` | `{}` | from the flower shop: place to plant or `"none"`, place to glaze; what is not named is as usual |
-| `surprise` | `true` | each study session has other flowers, pots, trees and decorations (`catalog.surprise`, by the last answer before it) |
+| `house_in_bloom` | `true` | with `grow: "session"` only the pots under the cards grow, and the glasshouse is in full bloom |
 | `garland` | `false` | a garland under the glass, by the season (`GH.moments.swag`); sent to the pages only when it is `true` |
 | `decor` | `{}` | from the same page: place in the yard (0 to 2) or behind the house (3, 4) to decoration or tree |
-| `bloom` | `false` | every page is given week 16 and no thirst; the garden file goes on as it is |
 | `earn` | `true` | study earns the garden week (`state.so_far`); off: the calendar sets it. A garden that has earned nothing has week -1, and no plants |
 | `wilt` | `true` | plants wilt after missed days; off sends the page a thirst of 0 |
-| `season` | `"auto"` | the calendar's, `"auto-south"`, or one of the four |
+| `season` | `"auto"` | the calendar's or one of the four |
 | `hour` | `null` | 0–24 holds the light at that hour (screenshots) |
 | `start`, `end` | `null` | `"YYYY-MM-DD"`, or `null` for "choose for me" (§2) |
 

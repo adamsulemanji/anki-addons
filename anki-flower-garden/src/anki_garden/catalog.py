@@ -8,7 +8,6 @@ number and the plant's id: neither may change.
 from __future__ import annotations
 
 import json
-import random
 from pathlib import Path
 
 
@@ -36,33 +35,4 @@ OF_KIND = {
     )
     for kind in ("hang", "climb", "box", "pot")
 }
-THEMES = tuple(_ALL["themes"])  # what goes together
 EMPTY = "none"  # a place where nothing grows
-
-
-def surprise(seed: int) -> dict:
-    """A garden for one study session, as ``flowers`` has it: the same for the same
-    seed. It has a theme, or now and then a bit of everything. A few kinds of plants
-    and pots that come back look planted, and one of each looks like a jumble."""
-    pick = random.Random(seed)
-    theme = pick.choice((*THEMES, None, None)) or {
-        **OF_KIND, "glazes": GLAZES, "paints": PAINTS,
-        **{kind: tuple(name for name, k in ITEMS if k == kind) for kind in ("yard", "tree")}}
-    some = pick.sample(theme["pot"], min(6, len(theme["pot"])))
-    glazes = pick.sample(theme["glazes"], 3)
-    pots = [n for n, kind in enumerate(KINDS) if kind == "pot"]
-    order = [some[i % len(some)] for i in range(len(pots))]
-    pick.shuffle(order)
-    spots = {n: pick.choice(theme[kind]) for n, kind in enumerate(KINDS) if kind != "pot"}
-    spots.update(zip(pots, order))
-    decor = {}
-    for kind in ("yard", "tree"):
-        places = [n for n, k in enumerate(YARD) if k == kind and (n < 5 or pick.random() < 0.35)]
-        decor.update(zip(places, pick.sample(theme[kind], len(theme[kind]))))
-    paint = pick.choice(theme["paints"])
-    return {
-        "spots": {str(n): spots[n] for n in sorted(spots)},
-        "pots": {str(n): pick.choice(glazes) for n in pots},
-        "decor": {str(n): decor[n] for n in sorted(decor)},
-        **({} if paint == PAINTS[0] else {"paint": paint}),
-    }

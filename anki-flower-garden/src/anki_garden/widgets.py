@@ -29,6 +29,7 @@ from aqt.qt import (
     QWidget,
 )
 
+from .catalog import SUN
 from .seasons import lights
 
 PX = 2  # one art pixel, in points
@@ -255,7 +256,7 @@ class HourSlider(QSlider):
 
     def __init__(self, look: Look) -> None:
         super().__init__(Qt.Orientation.Horizontal)
-        self.look, self.steady, self.season = look, False, "spring"
+        self.look, self.steady, self.sun = look, False, SUN["spring"]
         self.setRange(0, self.STEPS)
         self.setPageStep(4)
         self.setFixedHeight(30)
@@ -293,10 +294,11 @@ class HourSlider(QSlider):
         painter, look = QPainter(self), self.look
         band = QRect(0, 10, self.width(), 10)
         slab(painter, band, LIGHT_INK["night"])
-        for first, last, name in lights(self.season):
+        for first, last, name in lights(self.sun):
             if name != "night":
-                left, right = self._x(first * 2), self._x(last * 2)
-                painter.fillRect(left, band.y(), right - left, band.height(), QColor(LIGHT_INK[name]))
+                for ago in (0, 24):  # what goes on after midnight is at the left end
+                    left, right = (self._x(min(24, max(0, at - ago)) * 2) for at in (first, last))
+                    painter.fillRect(left, band.y(), right - left, band.height(), QColor(LIGHT_INK[name]))
         knob = QRect(self._x(self.value()) - self.KNOB // 2, 2, self.KNOB, 26)
         if self.hasFocus():
             slab(painter, knob.adjusted(-2, -2, 2, 2), look.accent)

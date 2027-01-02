@@ -1,7 +1,7 @@
 /* Anki Flower Garden — the flower shop, the second page of the settings: your glasshouse in full bloom, and what can grow in it.
  *
- * Load after gh-plants.js. window.SHOP = { spots, pots, decor, paint, garland, hour, season, saved, playing }, as GH.choose takes them.
- * saved: gardens to come back to. playing: the random garden of this study session, or null. Choose a plant and click the
+ * Load after gh-plants.js. window.SHOP = { spots, pots, decor, paint, garland, hour, season, sun, saved }, as GH.choose takes them.
+ * saved: gardens to come back to. Choose a plant and click the
  * places for it, or click a place and choose its plant. Everything is free: what is chosen here is what will grow, and studying
  * still earns it. Python hears of each change, garden:flowers:{spots, pots, decor}, and saves it when OK is pressed.
  * The saved gardens are sent as garden:saved:{gardens: [...]}. A locked place is left alone by "Surprise me".
@@ -382,7 +382,7 @@
   let theme = null,
     made = ''; // the last one that was mixed, and the garden that came of it
   function mixed(wanted) {
-    // as catalog.surprise: a few kinds that come back, and no decoration or tree twice
+    // a few kinds that come back, and no decoration or tree twice
     // one time in a few everything, and else a theme, but not the same one twice
     theme =
       wanted !== undefined
@@ -571,9 +571,8 @@
   function tellSaved() {
     if (typeof window.pycmd === 'function') window.pycmd('garden:saved:' + JSON.stringify({ gardens: saved }));
   }
-  const playing = start.playing ? neat(start.playing) : null;
   const openings = function () {
-    return Math.max(1, Math.ceil(((playing ? 1 : 0) + saved.length) / PER));
+    return Math.max(1, Math.ceil(saved.length / PER));
   };
   function turn(way) {
     turned += way;
@@ -641,10 +640,6 @@
           }
           return box;
         };
-      if (playing)
-        cards.push(function () {
-          return card(playing, 'This session', -1);
-        });
       saved.forEach(function (s, k) {
         cards.push(function () {
           return card(s, 'Garden ' + (k + 1), k);
@@ -883,7 +878,7 @@
     v.art.draw(v.g, 700, {
       week: 16,
       watered: 0.99,
-      hour: start.hour === undefined || start.hour === null ? 11 : start.hour,
+      hour: start.hour === undefined || start.hour === null ? 11 : GH.bySun(start.hour, start.sun, start.season),
       season: start.season,
       rain: false,
       event: null,

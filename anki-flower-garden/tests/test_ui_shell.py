@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 from random import Random
 import signal
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 
@@ -99,7 +99,7 @@ def test_anything_else_is_ignored(text):
     ],
 )
 def test_settings_survive_whatever_was_typed(config, expected):
-    assert tuple(options.read_settings(config)[0]) == (*expected, None, None, True, True, "auto", True, False, (), (), "session", False, (), "green", False, (), False)
+    assert tuple(options.read_settings(config)[0]) == (*expected, None, None, True, True, "auto", True, (), (), "session", (), "green", False, (), True)
 
 
 JUNK = [
@@ -115,8 +115,8 @@ def test_a_bad_setting_spoils_only_itself_and_is_named(key, junk):
     settings, bad = options.read_settings({**typed, key: junk})
     fine = {
         "animate": isinstance(junk, bool), "show_strip": isinstance(junk, bool),
-        "show_sill": isinstance(junk, bool), "surprise": isinstance(junk, bool), "wilt": isinstance(junk, bool), "earn": isinstance(junk, bool),
-        "bloom": isinstance(junk, bool), "updates": isinstance(junk, bool), "garland": isinstance(junk, bool),
+        "show_sill": isinstance(junk, bool), "house_in_bloom": isinstance(junk, bool), "wilt": isinstance(junk, bool), "earn": isinstance(junk, bool),
+        "garland": isinstance(junk, bool),
         "spots": junk == {}, "pots": junk == {}, "decor": junk == {},
         "paint": False, "saved": junk == [], "season": False, "hour": junk is None or junk is JUNK[3], "grow": False,
     }.get(key, junk is None)
@@ -142,7 +142,7 @@ def test_a_config_is_written_as_it_is_read():
     config = options.new_config({"hour": 3, "other": 1}, settings)
     assert config == {"animate": False, "show_strip": True, "hour": 6.5,
                       "start": "2026-08-17", "end": None, "show_sill": True, "wilt": True,
-                      "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {}, "decor": {}, "surprise": False, "paint": "green", "garland": False, "saved": [], "updates": False,
+                      "season": "auto", "earn": True, "spots": {}, "pots": {}, "decor": {}, "house_in_bloom": True, "paint": "green", "garland": False, "saved": [], 
                       "grow": "session", "other": 1}
     assert options.read_settings(json.loads(json.dumps(config))) == (settings, [])
     assert options.new_config(None, options.Settings())["start"] is None
@@ -465,11 +465,61 @@ def test_the_picture_in_the_settings_is_a_full_house_in_the_early_morning():
     (1, "winter"), (2, "winter"), (3, "spring"), (5, "spring"), (6, "summer"),
     (8, "summer"), (9, "autumn"), (11, "autumn"), (12, "winter"),
 ])
-def test_the_calendar_has_a_season_and_the_south_the_other(month, north):
-    day, names = date(2026, month, 15), seasons.SEASONS
+def test_the_calendar_has_a_season(month, north):
+    day = date(2026, month, 15)
     assert seasons.season_on(day) == north
-    assert seasons.season_on(day, "auto-south") == names[(names.index(north) + 2) % 4]
     assert seasons.season_on(day, "summer") == "summer"
+
+
+@pytest.fixture
+def clock_of(monkeypatch):
+    """The computer's clock is set to this time zone."""
+    import time
+
+    if not hasattr(time, "tzset"):
+        pytest.skip("Windows cannot change it for one program")
+
+    def to(zone):
+        monkeypatch.setenv("TZ", zone)
+        time.tzset()
+        return seasons.place_of(zone)
+
+    yield to
+    monkeypatch.undo()
+    time.tzset()
+
+
+@pytest.mark.parametrize("zone, day, rise, down", [  # sunrise and sunset from almanacs
+    ("America/Chicago", date(2026, 1, 1), 7.30, 16.52), ("America/Chicago", date(2026, 6, 21), 5.27, 20.48),
+    ("Europe/London", date(2026, 3, 20), 6.07, 18.23), ("Europe/London", date(2026, 12, 21), 8.07, 15.88),
+    ("Australia/Sydney", date(2026, 1, 1), 5.80, 20.15), ("Asia/Calcutta", date(2026, 6, 21), 4.87, 18.38),
+])
+def test_the_light_follows_the_sun_outside(clock_of, zone, day, rise, down):
+    sun = seasons.sun_on(day, "auto", clock_of(zone))
+    assert sun[3] == pytest.approx(down, abs=0.15)  # evening begins when the sun is down
+    assert sun[0] < rise < sun[1] and sun[0] == pytest.approx(rise - 0.75, abs=0.15)
+
+
+def test_the_lights_keep_their_order_everywhere_and_all_year():
+    for name, place in seasons.PLACES.items():
+        zone = datetime.now().astimezone().utcoffset().total_seconds() / 3600
+        near = (place[0], round(zone * 15))  # where this computer's clock is about right
+        for month in range(1, 13):
+            sun = seasons.sun_on(date(2026, month, 21), "auto", near)
+            assert 0 <= sun[0] and all(a < b for a, b in zip(sun, sun[1:])) and sun[4] < sun[0] + 24, (name, month, sun)
+            for half in range(49):
+                seasons.light_name(half / 2, sun)
+
+
+def test_a_season_that_is_chosen_has_its_own_sun_and_the_south_has_the_other(clock_of):
+    here = clock_of("America/Chicago")
+    summer, winter = (seasons.sun_on(date(2026, 1, 1), name, here) for name in ("summer", "winter"))
+    assert summer[3] > 20 and winter[3] < 17
+    south = seasons.place_of("Australia/Sydney")
+    assert seasons.season_on(date(2026, 1, 1), "auto", south) == "summer"
+    assert seasons.season_on(date(2026, 7, 1), "auto", south) == "winter"
+    assert seasons.place_of("Etc/UTC") is None
+    assert seasons.sun_on(date(2026, 1, 1), "auto", None) == catalog.SUN["winter"]
 
 
 def test_a_state_is_dressed_as_the_settings_say():
@@ -490,16 +540,17 @@ def test_python_and_the_art_agree_on_thirst():
 @pytest.mark.parametrize("season", seasons.SEASONS)
 def test_every_hour_has_one_light_and_the_picture_is_early(season):
     for half in range(49):
-        seasons.light_name(half / 2, season)
-    assert seasons.light_name(display.preview_state(True, None, season)["hour"], season) == "early morning"
+        seasons.light_name(half / 2, catalog.SUN[season])
+    assert seasons.light_name(display.preview_state(True, None, season)["hour"], catalog.SUN[season]) == "early morning"
 
 
-def test_always_in_full_bloom_changes_only_what_is_shown():
-    state = {"day": "2026-12-31", "week": -1.0, "watered": 0.4, "thirst": 9.0}
-    before = json.dumps(state)
-    shown = display.dressed(state, options.Settings(bloom=True))
-    assert (shown["week"], shown["thirst"], shown["watered"]) == (16.0, 0.0, 0.4)
-    assert json.dumps(state) == before
+def test_settings_that_are_no_more():
+    old = {"bloom": True, "surprise": True, "updates": True, "grow": "weeks", "house_in_bloom": False, "season": "auto-south", "other": 1}
+    settings, bad = options.read_settings(old)
+    assert settings == options.Settings() and not bad  # who had "Always in bloom" keeps a glasshouse in bloom
+    assert options.read_settings({**old, "bloom": False})[0].grow == "weeks"
+    config = options.new_config(old, settings)
+    assert config["other"] == 1 and not set(options.RETIRED) & set(config)
 
 
 def test_a_garden_of_one_study_session():
@@ -518,26 +569,20 @@ def test_a_garden_of_one_study_session():
     early = {"done": 1, "cards": 10, "progress": 0.1, "left": 9}  # reviews done, new cards left
     early = display.dressed({**state, "session": early, "watered": 1.0, "event": event}, settings)
     assert early["watered"] == 0.99 and early["event"] is None
-    assert "session" not in display.dressed(state, settings._replace(bloom=True))
     assert "session" not in display.dressed(state, options.Settings(grow="weeks"))
 
 
-def test_each_session_has_a_garden_of_its_own():
-    gardens = [catalog.surprise(1_800_000_000_000 + n * 977) for n in range(60)]
-    assert len({json.dumps(g) for g in gardens}) == 60 and gardens[3] == catalog.surprise(1_800_000_000_000 + 3 * 977)
-    for g in gardens:
-        read, bad = options.read_settings(g)
-        assert not bad and options.flowers(read) == g and len(g["spots"]) == catalog.PLACES
-        assert {"0", "1", "2", "3", "4"} <= set(g["decor"]) and "empty" not in json.dumps(g)  # the later places now and then
-        assert len(set(g["decor"].values())) == len(g["decor"]) and len(set(g["pots"].values())) <= 3
-    state = {"week": 3.0, "watered": 0.2, "session": {"done": 0, "cards": 0, "progress": 0.0, "seed": 7}}
-    mine = options.Settings(spots=((3, "none"),))
-    assert display.dressed(state, mine)["spots"] == {"3": "none"} and display.playing(state, mine) is None
-    mine = mine._replace(surprise=True)
-    assert display.dressed(state, mine)["spots"] == catalog.surprise(7)["spots"]
-    assert display.playing(state, mine) == catalog.surprise(7) and display.playing(None, mine) is None
-    for other in (mine._replace(grow="weeks"), mine._replace(bloom=True)):
-        assert display.dressed(state, other)["spots"] == {"3": "none"}
+def test_the_house_is_in_bloom_while_the_pots_grow():
+    state = {"week": 3.0, "watered": 0.2, "day": "2026-07-01", "event": None, "thirst": 5.0,
+             "session": {"done": 9, "cards": 20, "progress": 0.5, "seed": 7}}
+    mine = options.Settings()
+    pots = display.dressed(state, mine)
+    house = display.house_in_bloom(pots, mine)
+    assert pots["week"] == 8 and house["week"] == 16 and "session" not in house and house["thirst"] == 0
+    assert web_pages.room_for_next(house) == 0  # no line about seedlings under it
+    assert display.house_in_bloom(pots, mine._replace(house_in_bloom=False)) is pots
+    weeks = mine._replace(grow="weeks")
+    assert display.house_in_bloom(display.dressed(state, weeks), weeks)["week"] == 3.0
 
 
 def test_pots_can_be_empty_and_plants_can_stand_on_the_grass():
@@ -554,7 +599,7 @@ def test_the_catalogue_makes_sense():
     assert catalog.PLACES == 16 and len(catalog.YARD) == 11  # saved gardens have them by number
     assert seasons.SEASONS == ("spring", "summer", "autumn", "winter")
     assert catalog.PAINTS[0] == "green" and options.Settings().paint == "green"
-    for theme in catalog.THEMES:  # a pick from each list always fits, and is enough for the places that are always filled
+    for theme in catalog._ALL["themes"]:  # a pick from each list always fits, and is enough for the places that are always filled
         assert all(set(theme[kind]) <= set(catalog.OF_KIND[kind]) for kind in catalog.OF_KIND), theme["name"]
         assert set(theme["yard"]) | set(theme["tree"]) <= set(catalog.DECOR) and set(theme["glazes"]) <= set(catalog.GLAZES)
         assert set(theme["paints"]) <= set(catalog.PAINTS) and len(theme["glazes"]) >= 3
@@ -572,7 +617,7 @@ def test_what_the_shop_says_with_every_place_filled():
 
 
 def test_gardens_are_saved_and_come_back():
-    gardens = [catalog.surprise(n) for n in range(options.MAX_SAVED)]
+    gardens = [{"spots": {str(n): "poppy"}, "pots": {"3": "teal"}, "decor": {"0": "gnome"}, "paint": "rose"} for n in range(options.MAX_SAVED)]
     got = messages.parse_saved("garden:saved:" + json.dumps({"gardens": gardens}))
     assert list(got) == gardens
     config = json.loads(json.dumps(options.new_config({}, options.Settings(saved=got, paint="rose"))))
@@ -580,13 +625,10 @@ def test_gardens_are_saved_and_come_back():
     assert not bad and read.saved == got and read.paint == "rose"
     assert display.dressed({"week": 3.0}, read)["paint"] == "rose"
     assert "paint" not in display.dressed({"week": 3.0}, options.Settings())
-    # the garland: only if it was hung, also in a random garden and in a saved one
-    hung = options.Settings(garland=True, surprise=True)
+    # the garland: only if it was hung, also in a saved garden
+    hung = options.Settings(garland=True)
     assert "garland" not in display.dressed({"week": 3.0}, options.Settings())
     assert display.dressed({"week": 3.0}, hung)["garland"] is True
-    session = {"week": 3.0, "watered": 0.5, "session": {"progress": 0.5, "seed": 3}}
-    assert display.dressed(session, hung)["garland"] is True and display.playing(session, hung)["garland"] is True
-    assert "garland" not in display.playing(session, hung._replace(garland=False))
     one = {**gardens[0], "garland": True}
     assert options.usable_gardens([one]) == (one,) and options.usable_gardens([{**one, "garland": "yes"}]) is None
     assert options.read_settings({"garland": True})[0].garland is True and options.read_settings({"garland": 3})[1] == ["garland"]

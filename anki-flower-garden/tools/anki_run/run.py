@@ -88,8 +88,8 @@ SCENARIOS = {
     "wilt": {"seed": {"full_days": 60, "left": 30, "idle_days": 9}, "config": {"season": "winter", "hour": 12}},
     "bare": {"seed": {**DAY_ONE, "before": 0}, "term": TODAY, "config": {"earn": True}},
     "shop": {"seed": GROWN},
-    "session": {"seed": GROWN, "config": {"grow": "session", "surprise": True}},
-    "bloom": {"seed": {"full_days": 60, "left": 30, "idle_days": 18}, "config": {"earn": True, "bloom": True, "season": "autumn"}},
+    "session": {"seed": GROWN, "config": {"grow": "session", "house_in_bloom": False}},
+    "bloom": {"seed": {"full_days": 60, "left": 30, "idle_days": 18}, "config": {"earn": True, "bloom": True, "grow": "weeks", "season": "autumn"}},
     "lost": {"seed": {"full_days": 60, "left": 30, "idle_days": 18}, "config": {"earn": True}},
     "new-garden": {"seed": GROWN},
     "sill": {"seed": {"full_days": 60, "left": 24, "done": 12, "settled": True}},
@@ -113,7 +113,7 @@ SCENARIOS = {
     "doze": {"seed": GROWN},
     "read-only": {"seed": GROWN},
     "scale-ui": {"seed": GROWN, "config": {"animate": False}, "ui_scale": 1.4},
-    "medical": {"seed": medical_seed(9), "config": {"grow": "session"}},
+    "medical": {"seed": medical_seed(9), "config": {"grow": "session", "house_in_bloom": False}},
     "profile-switch": {"seed": GROWN, "second": {"full_days": 60, "left": 20}},
 }
 
@@ -334,7 +334,7 @@ Things to try:
   - Finish that deck for full bloom, petals and butterflies. Every deck: gold light. A new card you have started counts too,
     until it is learned.
   - Click another app: the garden stands still. Click Anki: it moves again.
-  - Tools > Garden settings: hold the light at 23 for night, or change the dates
+  - Tools > Garden settings: choose 23 for the time of day for night, or change the dates
     and see the garden move to another week.
 
 Do not use Sync or log in to AnkiWeb here: these cards are not yours.

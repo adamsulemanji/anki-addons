@@ -1,6 +1,7 @@
 /* The runtime's decisions, with no page and no art. */
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
+import { loadArt } from './art.js';
 
 const src = readFileSync(new URL('../../src/anki_garden/web/garden.js', import.meta.url), 'utf8');
 const window = { addEventListener() {} };
@@ -28,7 +29,7 @@ describe('clocks', () => {
 
 describe('normalize', () => {
   test('nothing at all is day one', () => {
-    expect(_.normalize(null)).toEqual({ day: null, week: 0, watered: 0, rain: false, overcast: false, thirst: 0, season: null, event: null, finish: null, spots: {}, pots: {}, decor: {}, paint: '', garland: false, ahead: [], session: null, animate: true, hour: null });
+    expect(_.normalize(null)).toEqual({ day: null, week: 0, watered: 0, rain: false, overcast: false, thirst: 0, season: null, event: null, finish: null, spots: {}, pots: {}, decor: {}, paint: '', garland: false, ahead: [], session: null, animate: true, hour: null, sun: null });
   });
   test('overcast is a plain yes or no, and an older engine that does not send it means no', () => {
     expect(_.normalize({ week: 3 }).overcast).toBe(false);
@@ -38,6 +39,13 @@ describe('normalize', () => {
   test('out of range and broken values are made safe', () => {
     const s = _.normalize({ week: 40, watered: NaN, hour: '7', event: { from: 0.1 } });
     expect([s.week, s.watered, s.hour, s.event]).toEqual([16, 0, null, null]);
+  });
+  test('the hour goes by the sun outside, and keeps the five lights', () => {
+    const { GH } = loadArt(), sun = [6.5, 8.8, 14.5, 16.5, 17.75], light = (h) => GH.lightFor(GH.bySun(h, sun, 'winter'), false, 'winter');
+    expect([0, 6.4, 6.6, 8.9, 14.4, 14.6, 16.4, 16.6, 17.7, 17.8, 23.9].map(light)).toEqual([6, 6, 4, 0, 0, 1, 1, 5, 5, 6, 6]);
+    expect(GH.bySun(12, null, 'winter')).toBe(12);
+    const late = [3, 5, 20, 23, 24.3]; expect([0.1, 0.5, 2.9, 3.1].map((h) => GH.lightFor(GH.bySun(h, late, 'summer'), false, 'summer'))).toEqual([5, 6, 6, 4]); // past midnight
+    expect(_.normalize({ sun }).sun).toEqual(sun); for (const bad of [null, 'x', [1, 2], [5, 4, 3, 2, 1], [1, 2, 3, 4, NaN], [1, 2, 3, 4, 26]]) expect(_.normalize({ sun: bad }).sun).toBe(null);
   });
   test('hour 0 is midnight, not the real clock', () => expect(_.normalize({ hour: 0 }).hour).toBe(0));
 });

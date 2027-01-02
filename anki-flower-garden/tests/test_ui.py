@@ -117,14 +117,14 @@ class SettingsDialog(QDialog):
     """In place of settings.py, which is only widgets: what ui.py uses of it."""
 
     def __init__(self, parent, settings, dates, saved, new_garden, bring_back,
-                 can_bring_back, package, log, grown=None, revive=None, playing=None, ask_version=None):
+                 can_bring_back, package, log, grown=None, revive=None, zone=""):
         super().__init__()
         self.revive, self.show_garden = lambda: revive(self), lambda: setattr(self, "drawn", True)
         self.dates, self.ok = dates, lambda: saved(self)
         self.new_garden = lambda: new_garden(self)
         self.bring_back, self.can_bring_back = lambda: bring_back(self), can_bring_back
         self.flowers = {key: getattr(settings, key) for key in options.PLACED}
-        self.page, self.ask_version = 0, ask_version
+        self.page = 0
         self.animate, self.finished, self.accepted = settings.animate, Hook(), 0
         self.load_dates(settings)
 
@@ -216,6 +216,8 @@ class Desk:
             Type=types.SimpleNamespace(WindowStateChange=105, Resize=14)
         )
         qt.QColor = lambda *_: None
+        self.zone = b"Etc/UTC"
+        qt.QTimeZone = types.SimpleNamespace(systemTimeZoneId=lambda: self.zone)
         qt.QWidget = type("QWidget", (QDialog,), {})
         qt.Qt = types.SimpleNamespace(
             WindowType=types.SimpleNamespace(Window=1),
@@ -679,6 +681,22 @@ def test_the_strip_waits_until_every_answer_is_counted(desk):
     assert desk.ui.strip_state(state) is state and session.counted == 2
 
 
+def test_the_light_goes_by_the_time_zone(desk):
+    desk.draw()
+    assert "sun" not in desk.ui.known_state()  # a zone without a place: by the season alone
+    desk.zone = b"America/Chicago"
+    assert desk.ui.place() == (42, -88) and len(desk.ui.known_state()["sun"]) == 5
+    desk.zone = None
+    assert desk.ui.place() is None and "time zone" in desk.log
+
+
+def test_the_strip_blooms_and_the_sill_grows(desk):
+    state = {"event": None, "week": 4.0, "session": {"done": 1, "cards": 4, "progress": 0.25, "seed": 7, "left": 3, "deck": 1}}
+    assert desk.ui.strip_state(state)["week"] == 16 and state["week"] == 4.0
+    desk.ui.settings = desk.ui.settings._replace(house_in_bloom=False)
+    assert desk.ui.strip_state(state) is state
+
+
 # -- the windowsill ---------------------------------------------------------
 
 
@@ -896,39 +914,13 @@ class TestSettingsDialog:
         dialog.ok()
         assert dialog.accepted == 1 and not desk.asked
         assert desk.config == {
-            "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {}, "decor": {}, "surprise": False, "paint": "green", "garland": False, "saved": [],
-            "grow": "session", "hour": None, "updates": False,
+            "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "earn": True, "spots": {}, "pots": {}, "decor": {}, "house_in_bloom": True, "paint": "green", "garland": False, "saved": [],
+            "grow": "session", "hour": None,
             "start": None, "end": None, "other": 1,
         }
         assert not (desk.folder / "garden" / "state.json").exists()  # no dates were chosen
         assert '"animate":false' in desk.mw.web.sent[-1].replace(" ", "")
         assert desk.ops and not self.archives(desk)
-
-    def test_a_copy_from_ankiweb_never_looks_for_a_version_and_being_offline_is_no_error(self, desk, monkeypatch):
-        from concurrent.futures import Future
-
-        def now(task, on_done, uses_collection):
-            assert uses_collection is False
-            future = Future()
-            try:
-                future.set_result(task())
-            except Exception as exc:
-                future.set_exception(exc)
-            on_done(future)
-
-        def offline():
-            raise OSError("offline")
-
-        desk.ui.mw.taskman = types.SimpleNamespace(run_in_background=now)
-        updates, heard = sys.modules["anki_garden.updates"], []
-        ask = self.open(desk).ask_version
-        for answer in (lambda: "9.0.0", lambda: "", offline):
-            monkeypatch.setattr(updates, "newer", answer)
-            ask(heard.append)
-        assert heard == ["9.0.0", "", None] and desk.log == ""
-        desk.ui.control.dialog = None
-        desk.ui.package = "1234567890"
-        assert self.open(desk).ask_version is None
 
     @pytest.mark.parametrize("days", [-40, 8])
     def test_other_dates_apply_without_a_question(self, desk, days):
@@ -1224,7 +1216,6 @@ def test_a_broken_op_start_does_not_raise_or_block(desk):
 
 def test_ok_saves_what_was_planted_and_shows_it_at_once(desk):
     desk.config["other"] = 1
-    desk.config["surprise"] = False
     desk.ui.read_settings()
     assert desk.config_button() is None
     dialog = desk.ui.control.dialog

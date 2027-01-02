@@ -1,7 +1,7 @@
 """Anki Flower Garden: from the garden's state to what is shown.
 
 ``service.py`` says how the garden is. The settings can ask for another look: a
-garden of this study session, a random one, always in full bloom.
+garden of this study session, or a glasshouse that is always in full bloom.
 """
 
 from __future__ import annotations
@@ -10,46 +10,27 @@ import time
 from datetime import date as _date
 from typing import Optional
 
-from .catalog import surprise
 from .options import Settings, flowers
-from .seasons import season_on
+from .seasons import Place, Sun, season_on, sun_on
 from .store import iso_date
 from .term import GARDEN_WEEKS
 
 PERKY = 0.99  # every pot but the last is watered
 
 
-def dressed(state: dict, settings: Settings) -> dict:
-    """A state as the settings want it shown."""
+def dressed(state: dict, settings: Settings, place: Place = None) -> dict:
+    """A state as the settings want it shown, where somebody is."""
     day = iso_date(state.get("day")) or _date.today()
-    if settings.bloom:  # only what is shown: the garden's own progress goes on
-        full = float(GARDEN_WEEKS)
-        state = {**state, "week": full, "thirst": 0.0, "ahead": []}
-    elif settings.grow == "session" and state.get("session"):
+    if settings.grow == "session" and state.get("session"):  # the garden's own progress goes on
         state = in_session(state)
-    if settings.bloom or settings.grow != "session":
+    if settings.grow != "session":
         state = {k: v for k, v in state.items() if k != "session"}
-    placed = flowers(settings)
-    if settings.surprise and state.get("session"):
-        placed = random_garden(state, settings)
-    state = {**state, **{k: v for k, v in placed.items() if v}}
+    state = {**state, **{k: v for k, v in flowers(settings).items() if v}}
     return {
-        **state, "season": season_on(day, settings.season),
+        **state, "season": season_on(day, settings.season, place),
+        **({"sun": list(sun_on(day, settings.season, place))} if place else {}),
         "thirst": state.get("thirst", 0.0) if settings.wilt else 0.0,
     }
-
-
-def playing(state: Optional[dict], settings: Settings) -> Optional[dict]:
-    """The random garden that is on the screen, as ``flowers`` has it."""
-    if not settings.surprise or not state or not state.get("session"):
-        return None
-    return random_garden(state, settings)
-
-
-def random_garden(state: dict, settings: Settings) -> dict:
-    """The one of this study session. The garland hangs if somebody has hung it."""
-    garden = surprise(state["session"].get("seed", 0))
-    return {**garden, "garland": True} if settings.garland else garden
 
 
 def in_session(state: dict) -> dict:
@@ -66,6 +47,14 @@ def in_session(state: dict) -> dict:
         # Only finishing the day is worth the watering can.
         "event": {**event, "from": PERKY} if event and done else None,
     }
+
+
+def house_in_bloom(state: dict, settings: Settings) -> dict:
+    """What the glasshouse shows of a dressed state. Which deck was opened last is seen in
+    the pots under the cards; the house need not start again with each of them."""
+    if not settings.house_in_bloom or not state.get("session"):
+        return state
+    return {**{k: v for k, v in state.items() if k != "session"}, "week": float(GARDEN_WEEKS)}
 
 
 PETALS_AFTER = 12  # ticks; first the flowers open
@@ -90,11 +79,12 @@ PREVIEW_HOURS = {"spring": 6, "summer": 5, "autumn": 6, "winter": 8}
 
 
 def preview_state(
-    animate: bool, hour: Optional[float] = None, season: str = "spring"
+    animate: bool, hour: Optional[float] = None, season: str = "spring", sun: Optional[Sun] = None
 ) -> dict:
     """The full glasshouse in the early morning, or at an hour somebody tries.
     Just short of all watered: that would turn it gold at any hour."""
     return {
         "week": GARDEN_WEEKS, "watered": 0.99, "animate": animate,
         "hour": PREVIEW_HOURS[season] if hour is None else hour, "season": season,
+        **({"sun": list(sun)} if sun and hour is not None else {}),
     }

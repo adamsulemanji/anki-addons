@@ -12,7 +12,7 @@ RULES
   nothing.
 - Pages are drawn from the last known state. The collection is read only on
   Anki's background thread, by ``refresh``.
-- The collection is never written to. Only updates.py goes online, and only if asked to.
+- The collection is never written to. Nothing goes online.
 
 Anki hooks and calls were checked against aqt 23.10 and 26.08.1.
 """
@@ -27,10 +27,10 @@ import aqt
 from aqt import gui_hooks
 from aqt.deckbrowser import DeckBrowser
 from aqt.operations import QueryOp
-from aqt.qt import QAction, qconnect
+from aqt.qt import QAction, QTimeZone, qconnect
 from aqt.utils import show_info, tooltip
 
-from . import display, messages, options, upkeep, web_pages
+from . import display, messages, options, seasons, upkeep, web_pages
 from .page_link import PageLink, WindowWatch
 from .service import GardenService
 from .settings_control import SettingsControl
@@ -163,7 +163,19 @@ class GardenUI:
         if session is None:
             return None
         state = session.service.cached_state(self.settings.animate, self.settings.hour)
-        return display.dressed(state, self.settings)
+        return display.dressed(state, self.settings, self.place())
+
+    def place(self) -> seasons.Place:
+        """About where this computer is."""
+        return seasons.place_of(self.zone())
+
+    def zone(self) -> str:
+        """The computer's time zone. Asked each time, for a laptop travels."""
+        try:
+            return bytes(QTimeZone.systemTimeZoneId()).decode("ascii", "ignore")
+        except Exception as exc:
+            self.log("asking for the time zone", exc)
+            return ""
 
     def strip_state(self, state: dict) -> dict:
         """What the strip may show. Answers that no refresh has counted yet would
@@ -175,6 +187,7 @@ class GardenUI:
             if key != self._deck_done[0]:
                 self._deck_done = (key, display.tick_now() + display.PETALS_AFTER)
             state = {**state, "finish": {"since": self._deck_done[1]}}
+        state = display.house_in_bloom(state, self.settings)
         if session is None or session.counted == session.answers:
             return state
         if not owed or owed["since"] is not None:
@@ -188,7 +201,8 @@ class GardenUI:
         state = self.known_state()
         if state is not None:
             awake = self.link.awake("strip")
-            head = web_pages.strip_head(self.package, self.strip_state(state), awake)
+            state = self.strip_state(state)
+            head = web_pages.strip_head(self.package, state, awake)
             body = web_pages.with_strip(content.body, web_pages.room_for_next(state))
             content.head, content.body = content.head + head, body
 

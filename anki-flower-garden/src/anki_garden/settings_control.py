@@ -11,7 +11,7 @@ from typing import Any, Callable, Optional
 from aqt.qt import qconnect
 from aqt.utils import ask_user_dialog, tooltip
 
-from . import display, options, updates
+from . import display, options
 from .upkeep import guarded
 
 NEW_GARDEN = (
@@ -113,7 +113,7 @@ class SettingsControl:
         if state is None:  # the archive has gone since the button was drawn
             tooltip(sorry, parent=self.mw)
         else:
-            self.ui.link.push(display.dressed(state, self.ui.settings))
+            self.ui.link.push(display.dressed(state, self.ui.settings, self.ui.place()))
             self.ui.request()
         if dialog is not None and dialog is self.dialog:
             dialog.load_dates(self._garden_settings(session))
@@ -145,9 +145,7 @@ class SettingsControl:
                 self.log,
                 session.service.grown,
                 self._revive,
-                display.playing(self.ui.known_state(), self.ui.settings),
-                # Anki updates a copy from AnkiWeb, whose folder is a number.
-                None if self.ui.package.isdigit() else self._ask_version,
+                self.ui.zone(),
             )
             self.mw.garbage_collect_on_dialog_finish(dialog)
             qconnect(dialog.finished, self._settings_closed)
@@ -158,19 +156,6 @@ class SettingsControl:
             self.log("opening the settings", exc)
             return False
         return None
-
-    def _ask_version(self, done: Callable[[Optional[str]], None]) -> None:
-        """Look for a newer version on a thread of its own. Being offline is
-        nothing to report. A dialog that was closed meanwhile does not listen."""
-
-        def answered(future: Any) -> None:
-            try:
-                version = future.result()
-            except Exception:
-                version = None
-            done(version)
-
-        self.mw.taskman.run_in_background(updates.newer, answered, uses_collection=False)
 
     @guarded
     def open_shop(self) -> None:

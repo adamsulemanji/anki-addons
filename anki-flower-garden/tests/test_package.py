@@ -62,6 +62,7 @@ def test_holds_exactly_what_ships(addon):
         "messages.py",
         "options.py",
         "page_link.py",
+        "places.py",
         "seasons.py",
         "service.py",
         "settings.py",
@@ -71,7 +72,6 @@ def test_holds_exactly_what_ships(addon):
         "term.py",
         "term_form.py",
         "ui.py",
-        "updates.py",
         "upkeep.py",
         "web_pages.py",
         "widgets.py",
@@ -140,13 +140,13 @@ def test_no_test_or_driver_code_and_no_absolute_self_imports(addon):
             assert not re.search(r"^\s*(from|import) anki_garden", text, re.M), name
 
 
-def test_only_the_update_check_touches_the_network_and_nothing_writes_to_stderr(addon):
+def test_nothing_touches_the_network_and_nothing_writes_to_stderr(addon):
     for name, data in addon.items():
         text = data.decode("utf-8")
         if name.endswith(".py"):
             network = r"^\s*(import|from) (requests|urllib|socket|http|ssl)\b"
             assert not re.search(network, text, re.M), name
-            assert ("httpclient" in text) == (name == "updates.py"), name
+            assert "httpclient" not in text, name
             assert "stderr." not in text and "print_exc" not in text
         elif name.endswith(".js"):
             assert not re.search(r"\b(fetch\(|XMLHttpRequest|WebSocket|sendBeacon)", text)
@@ -220,3 +220,19 @@ def test_a_failed_start_leaves_anki_alone():
     )
     assert done.returncode == 0 and done.stderr == ""
     assert "could not start" in done.stdout and done.stdout.endswith("None\n")
+
+
+def test_what_a_class_uses_of_its_own_is_there():
+    """The dialog needs a real Anki, so a name that was taken out is not missed anywhere else."""
+    import ast
+
+    source = Path(__file__).resolve().parents[1] / "src" / "anki_garden"
+    for path in sorted(source.glob("*.py")):
+        for cls in (n for n in ast.parse(path.read_text(encoding="utf-8")).body if isinstance(n, ast.ClassDef)):
+            own = [n for n in ast.walk(cls) if isinstance(n, ast.Attribute)
+                   and isinstance(n.value, ast.Name) and n.value.id == "self" and n.attr.startswith("_")]
+            there = {n.attr for n in own if isinstance(n.ctx, ast.Store)}
+            there |= {n.name for n in ast.walk(cls) if isinstance(n, ast.FunctionDef)}
+            there |= {t.id for n in cls.body if isinstance(n, (ast.Assign, ast.AnnAssign))
+                      for t in (n.targets if isinstance(n, ast.Assign) else [n.target]) if isinstance(t, ast.Name)}
+            assert not {n.attr for n in own} - there, f"{path.name}: {cls.name}"

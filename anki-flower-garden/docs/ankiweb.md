@@ -4,9 +4,9 @@ A pixel-art glasshouse above your decks that grows while you study, and a small 
 
 **How it works**
 
-- Open a deck and every pot has a seedling. Each card you finish makes them grow, and when the deck's cards for today are done, the garden is in full bloom.
+- Open a deck and the pots under your cards are seedlings. Each card you finish makes them grow, and when the deck's cards for today are done, they are in full bloom.
 - Finish everything for the day and the glasshouse turns gold.
-- Prefer a slow garden? Let one grow over weeks or toward an exam date, or keep it always in bloom.
+- Prefer a slow garden? Let one grow over weeks or toward an exam date.
 
 **While you review**
 

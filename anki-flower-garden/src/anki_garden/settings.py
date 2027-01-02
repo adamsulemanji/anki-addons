@@ -16,7 +16,7 @@ There are two pages: the settings, and the flower shop, which is a web page
 from __future__ import annotations
 
 from datetime import date as _date, datetime
-from typing import Any, Callable, Optional, Tuple
+from typing import Any, Callable, Tuple
 
 from aqt import gui_hooks
 from aqt.qt import (
@@ -38,10 +38,10 @@ from aqt.qt import (
     qconnect,
 )
 from aqt.theme import theme_manager
-from aqt.utils import disable_help_button, openLink
+from aqt.utils import disable_help_button
 from aqt.webview import AnkiWebView
 
-from . import display, messages, options, seasons, updates, web_pages
+from . import display, messages, options, seasons, web_pages
 from .options import Settings
 from .term import Term
 from .term_form import SPANS, TermForm
@@ -71,19 +71,24 @@ def _from_qt(day: QDate) -> _date:
     return _date(day.year(), day.month(), day.day())
 
 
+FOR = "For Zahra from Adam <3"  # in the corner of the guide
+
 # The guide behind "How it works": two cards, and the steps in each.
 GUIDE = (
     ("Study and it grows", (
-        ("1. Open a deck", "Every pot starts as a seedling. Each card you finish makes them all grow."),
-        ("2. Finish the deck", "When its cards for today are done, your garden is in full bloom. "
-                               "Finish every deck and the glasshouse turns gold."),
-        ("3. Take a break", "After ten minutes without a card, the next session starts again, with your garden or a random one."),
+        ("1. Open a deck", "The pots under your cards start as seedlings. Every card you finish helps them grow."),
+        ("2. Follow the snail", "It walks along the shelf as you go, and is at the watering can when the deck is done. "
+                                "You can click it, and the pots too."),
+        ("3. Finish the deck", "The pots are in full bloom. Finish every deck and the glasshouse turns gold, "
+                               "but you don\u2019t have to."),
+        ("Another deck, or a break", "The pots show the deck you opened last. After ten minutes without a card "
+                                     "they start again."),
     )),
     ("Make it yours", (
-        ("Arrange flowers", "Click the glasshouse. Choose a flower, pot, tree or decoration, then click where "
-                            "it goes. \u201cSaved gardens\u201d is a book to keep it in, so that you can come back to it."),
-        ("One garden for weeks", "Under \u201cHow it grows\u201d, choose \u201cOver the weeks\u201d. Plants wilt when you miss "
-                                 "days. Studying helps them, and so does \u201cRevive all plants\u201d."),
+        ("Arrange flowers", "Click the glasshouse. Choose a flower, pot, tree or decoration, then click where it goes. "
+                            "\u201cSaved gardens\u201d keeps the ones you like."),
+        ("Choose how it grows", "With each deck you study, or as one garden over the weeks, where plants wilt when you miss "
+                                "days."),
         ("Less on the screen", "The switches in the settings hide the glasshouse, the row of pots or all movement."),
     )),
 )
@@ -97,9 +102,7 @@ class SettingsDialog(QDialog):
     there only while ``can_bring_back`` says that there is one.
     ``log``: is told what went wrong with the picture. ``grown``: asks for the step
     that study has earned. ``revive``: called by "Revive all plants".
-    ``playing``: the random garden of this study session, if there is one.
-    ``ask_version``: looks for a newer version and calls back with it, "" or None when
-    nobody answered. Without it there is no switch for that."""
+    """
 
     def __init__(
         self,
@@ -114,8 +117,7 @@ class SettingsDialog(QDialog):
         log: Callable[[str, BaseException], None],
         grown: Callable[[], float],
         revive: Callable[["SettingsDialog"], None],
-        playing: Optional[dict] = None,
-        ask_version: Optional[Callable[[Callable[[Optional[str]], None]], None]] = None,
+        zone: str = "",
     ) -> None:
         super().__init__(parent)
         self._before = settings
@@ -125,8 +127,6 @@ class SettingsDialog(QDialog):
         self._showing = False  # the fields are being set, not edited
         self._package = package
         self._flowers = {key: getattr(settings, key) for key in (*options.PLACED, "paint", "garland", "saved")}
-        self._playing, self._ask_version, self._closed = playing, ask_version, False
-        self._newest = ""
         self.web: Any = None
         self.shop: Any = None  # the flower shop's page
         disable_help_button(self)
@@ -157,7 +157,7 @@ class SettingsDialog(QDialog):
         self._own_date = False  # "Pick a date" was clicked
         self._style = "weeks"  # until the settings are read
         self.styles = {name: self._span(label) for name, label in (
-            ("session", "Each session"), ("weeks", "Over the weeks"), ("bloom", "Always in bloom"))}
+            ("session", "Each session"), ("weeks", "Over the weeks"))}
         self.animate = Switch(
             "Animate the garden", "", look
         )
@@ -167,9 +167,11 @@ class SettingsDialog(QDialog):
         self.show_sill = Switch(
             "Row of pots while you review", "", look
         )
-        self._random, self._more = settings.surprise, False
-        self.plans = {random: self._span(label) for random, label in (
-            (False, "My garden"), (True, "A random one"))}
+        self.in_bloom = Switch(
+            "Glasshouse always in bloom", "Off: it grows with the pots", look
+        )
+        self.in_bloom.setChecked(settings.house_in_bloom)
+        self._more, self._zone, self._place = False, zone, seasons.place_of(zone)
         self.wilt = Switch(
             "Plants wilt when you miss days", "",
             look,
@@ -178,17 +180,14 @@ class SettingsDialog(QDialog):
         self.outside.setAccessibleName("Season outside")
         for name, label in seasons.SEASON_CHOICES:
             self.outside.addItem(label, name)
-        self.hold = Switch(
-            "Hold the light at one hour", "", look
-        )
+        self._held = False  # the light of one time, and not of the time it is
+        self.times = {held: self._span(label) for held, label in (
+            (False, "Current time"), (True, "Choose"))}
         self.hour, self.light = HourSlider(look), QLabel()
-        self.updates, self.version = Switch("Tell me about new versions", "", look), QLabel()
-        self.newer = self._link("", "Opens the download page on GitHub")
-        self.newer.hide()
         self._drawn = (self.end, self.outside, self.season, self.animate, self.show_strip,
-                       self.show_sill, self.wilt, self.hold, self.hour, self.updates)
+                       self.show_sill, self.in_bloom, self.wilt, self.hour)
         self.help = self._link("How it works", "A short guide")
-        self.more = self._link("More options", "The light, new versions, and starting again")
+        self.more = self._link("More options", "The light, and starting again")
         self.revive = self._link(
             "Revive all plants", "Wilted plants are well again, and those that were lost come back"
         )
@@ -213,12 +212,10 @@ class SettingsDialog(QDialog):
         self.show_strip.setChecked(settings.show_strip)
         self.show_sill.setChecked(settings.show_sill)
         self.wilt.setChecked(settings.wilt)
-        self._plan_picked(settings.surprise)
         self.outside.setCurrentIndex(self.outside.findData(settings.season))
-        self.hold.setChecked(settings.hour is not None)
+        self._held = settings.hour is not None
         self.hour.setValue(round((_now() if settings.hour is None else settings.hour) * 2))
         self._hour_shown = self.hour.value()
-        self.updates.setChecked(settings.updates)
 
         self._lay_out(reset)
         ok.setFocus()  # not a date, which a stray key would change
@@ -234,22 +231,18 @@ class SettingsDialog(QDialog):
         qconnect(self.other.clicked, lambda *_: self._other_picked())
         for number, tab in enumerate(self.tabs):
             qconnect(tab.clicked, lambda *_, number=number: self.turn_to(number))
-        for random, button in self.plans.items():
-            qconnect(button.clicked, lambda *_, random=random: self._plan_picked(random))
         for name, button in self.styles.items():
             qconnect(button.clicked, lambda *_, name=name: self._style_picked(name))
-        self._style_picked("bloom" if settings.bloom else settings.grow)
+        self._style_picked(settings.grow)
         qconnect(self.outside.currentIndexChanged, lambda *_: self._season_picked())
-        qconnect(self.hold.toggled, lambda *_: self._hold_changed())
+        for held, button in self.times.items():
+            qconnect(button.clicked, lambda *_, held=held: self._time_picked(held))
         qconnect(self.hour.valueChanged, lambda *_: self._hour_picked())
         qconnect(self.hour.sliderMoved, lambda *_: self._hour_picked())
         qconnect(self.help.clicked, lambda *_: self.turn_to(2))
         qconnect(self.more.clicked, lambda *_: self._more_options(not self._more))
         # What somebody has chosen there is not hidden.
         self._more_options(settings.hour is not None)
-        qconnect(self.updates.toggled, lambda *_: self._look_for_version())
-        qconnect(self.newer.clicked, lambda *_: openLink(updates.RELEASE.format(self._newest)))
-        self._look_for_version()
         qconnect(reset.clicked, lambda *_: new_garden(self))
         qconnect(self.revive.clicked, lambda *_: revive(self))
         qconnect(self.back.clicked, lambda *_: bring_back(self))
@@ -327,10 +320,10 @@ class SettingsDialog(QDialog):
         self.first.addLayout(cards)
         season = self._card(cards, "Your garden")
         season.addLayout(styles)
-        # One of three, in the same room, so that the window stays as it is.
+        # One of them, in the same room, so that the window stays as it is.
         self.ways = QStackedWidget()
         season.addWidget(self.ways)
-        session, weeks, bloom = self._way(), self._way(), self._way()
+        session, weeks = self._way(), self._way()
         weeks.addWidget(self._about("One garden that fills up over"))
         weeks.addLayout(lengths)
         self.end.setAccessibleName("In full bloom on")
@@ -342,22 +335,10 @@ class SettingsDialog(QDialog):
         weeks.addStretch()
         weeks.addWidget(self.wilt)
         session.addWidget(self._about(
-            "Seedlings grow with every card and bloom when the deck is done."
+            "The pots under your cards grow with every card and bloom when the deck is done."
         ))
-        session.addSpacing(8)
-        session.addWidget(QLabel("Start each session with"))
-        plans = QHBoxLayout()
-        plans.setSpacing(6)
-        for button in self.plans.values():
-            button.setFont(smaller(self.font()))
-            wide = QFontMetrics(bold).horizontalAdvance(button.text()) + 8
-            button.setStyleSheet(f"min-width: {wide}px")
-            plans.addWidget(button)
-        plans.addStretch()
-        session.addLayout(plans)
         session.addStretch()
-        bloom.addWidget(self._about("Every flower, all the time. Nothing to grow and nothing to lose."))
-        bloom.addStretch()
+        session.addWidget(self.in_bloom)
 
         view = self._card(cards, "The view")
         for switch in (self.show_strip, self.show_sill, self.animate):
@@ -371,7 +352,6 @@ class SettingsDialog(QDialog):
         more = QHBoxLayout()
         more.addWidget(self.more)
         more.addStretch()
-        more.addWidget(self.newer)
         view.addLayout(more)
         self.extras = QWidget()
         view.addWidget(self.extras)
@@ -379,13 +359,18 @@ class SettingsDialog(QDialog):
         view = QVBoxLayout(self.extras)
         view.setContentsMargins(0, 0, 0, 0)
         view.setSpacing(8)
-        view.addWidget(self.hold)
+        light = QHBoxLayout()
+        light.setSpacing(6)
+        light.addWidget(QLabel("Time of day"))
+        light.addStretch()
+        for button in self.times.values():
+            button.setFont(smaller(self.font()))
+            wide = QFontMetrics(bold).horizontalAdvance(button.text()) + 8
+            button.setStyleSheet(f"min-width: {wide}px")
+            light.addWidget(button)
+        view.addLayout(light)
         view.addWidget(self.hour)
         view.addWidget(self._muted(self.light))
-        if self._ask_version is not None:
-            view.addSpacing(6)
-            view.addWidget(self.updates)
-            view.addWidget(self._muted(self.version))
 
         foot = QHBoxLayout()
         foot.addWidget(self.revive)
@@ -416,6 +401,10 @@ class SettingsDialog(QDialog):
         around.setContentsMargins(0, 0, 0, 0)
         around.addLayout(cards)
         around.addStretch()
+        love = self._muted(QLabel(FOR))
+        love.setTextFormat(Qt.TextFormat.PlainText)
+        love.setAlignment(Qt.AlignmentFlag.AlignRight)
+        around.addWidget(love)
         return page
 
     def _about(self, text: str) -> QLabel:
@@ -499,7 +488,7 @@ class SettingsDialog(QDialog):
             web.page().setBackgroundColor(QColor(self._look().back))
             web.stdHtml(
                 web_pages.shop_html(self._package), js=[],
-                head=web_pages.shop_head(self.settings(), self._season(), self._playing), context=self,
+                head=web_pages.shop_head(self.settings(), self._season(), self._sun()), context=self,
             )
             self.second.addWidget(web)
             self.shop = web
@@ -520,7 +509,6 @@ class SettingsDialog(QDialog):
         flowers = messages.parse_flowers(message)
         if flowers is not None:
             self._flowers.update(flowers)
-            self._plan_picked(False)  # whoever arranges them wants to see them
 
     # -- the picture --------------------------------------------------------
 
@@ -551,7 +539,7 @@ class SettingsDialog(QDialog):
 
     def _picture(self) -> dict:
         hour = self.hour.value() / 2 if self._try_hour else None
-        state = display.preview_state(self.animate.isChecked(), hour, self._season())
+        state = display.preview_state(self.animate.isChecked(), hour, self._season(), self._sun())
         return {**state, **options.flowers(self._before._replace(**self._flowers))}
 
     def _draw(self) -> None:
@@ -617,11 +605,6 @@ class SettingsDialog(QDialog):
         self.ways.setCurrentIndex(list(self.styles).index(name))
         self._show_links()
 
-    def _plan_picked(self, random: bool) -> None:
-        self._random = random
-        for other, button in self.plans.items():
-            button.setChecked(other == random)
-
     def _show_links(self) -> None:
         """Only a garden that grows over the weeks has progress to put away."""
         weeks = self._style == "weeks" and self.pages.currentIndex() == 0
@@ -637,7 +620,10 @@ class SettingsDialog(QDialog):
 
     def _season(self) -> str:
         """The season that the choice comes to today."""
-        return seasons.season_on(self._dates()[1], self.outside.currentData())
+        return seasons.season_on(self._dates()[1], self.outside.currentData(), self._place)
+
+    def _sun(self) -> seasons.Sun:
+        return seasons.sun_on(self._dates()[1], self.outside.currentData(), self._place)
 
     def _season_picked(self) -> None:
         self._show_light()
@@ -648,13 +634,13 @@ class SettingsDialog(QDialog):
         if self._showing:
             return
         self._try_hour = True
-        if not self.hold.isChecked():
-            self.hold.setChecked(True)  # which comes to _hold_changed
-        else:
-            self._hold_changed()
+        self._time_picked(True)
 
-    def _hold_changed(self) -> None:
-        if not self.hold.isChecked():  # the knob goes back to the time it is
+    def _time_picked(self, held: bool) -> None:
+        self._held = held
+        if held:
+            self._try_hour = True
+        else:  # the knob goes back to the time it is
             self._try_hour = False
             self._showing = True
             self.hour.setValue(round(_now() * 2))
@@ -662,43 +648,29 @@ class SettingsDialog(QDialog):
         self._show_light()
         self._draw()
 
+    def _sunset(self) -> str:
+        """Where the light goes by, for it is only the best known city of the time zone."""
+        if self._place is None or self.outside.currentData() != "auto":
+            return ""
+        down = round(self.hour.sun[3] * 60) % 1440
+        clock = QLocale().toString(QTime(down // 60, down % 60), QLocale.FormatType.ShortFormat)
+        city = self._zone.split("/")[-1].replace("_", " ")
+        return f". Sunset in {city}: {clock}"
+
     def _show_light(self) -> None:
-        held, half = self.hold.isChecked(), self.hour.value()
+        held, half = self._held, self.hour.value()
+        for other, button in self.times.items():
+            button.setChecked(other == held)
+        self.hour.setVisible(held)
         time = QTime(half // 2 % 24, half % 2 * 30)
         clock = QLocale().toString(time, QLocale.FormatType.ShortFormat)
-        self.hour.season = self._season()
-        light = seasons.light_name(half / 2, self.hour.season)
+        self.hour.sun = self._sun()
+        light = seasons.light_name(half / 2, self.hour.sun)
         self.light.setText(
-            f"Held at {clock}, {light}" if held else f"Following your clock, now {light}"
+            f"Always {clock}, {light}" if held else f"Now {light}{self._sunset()}"
         )
         self.hour.steady = held
         self.hour.update()
-
-    # -- a newer version ----------------------------------------------------
-
-    def _look_for_version(self) -> None:
-        """Goes online only here, and only with the switch on."""
-        self.newer.hide()
-        if self._ask_version is None:
-            return
-        if not self.updates.isChecked():
-            self.version.setText("Off: the garden never goes online.")
-            return
-        self.version.setText("Asking GitHub\u2026")
-        self._ask_version(self._version_found)
-
-    def _version_found(self, version: Optional[str]) -> None:
-        if self._closed or not self.updates.isChecked():  # meanwhile
-            return
-        if version:
-            self._newest = version
-            self.newer.setText(f"Get version {version}")
-            self.newer.show()
-            self.version.setText(f"Version {version} is out.")
-        elif version is None:
-            self.version.setText("GitHub did not answer. Next time, perhaps.")
-        else:
-            self.version.setText("You have the newest version.")
 
     # -- the end ------------------------------------------------------------
 
@@ -711,7 +683,6 @@ class SettingsDialog(QDialog):
 
     def done(self, result: int) -> None:
         """Every way of closing ends here."""
-        self._closed = True
         gui_hooks.theme_did_change.remove(self._theme_changed)
         webs, self.web, self.shop = (self.web, self.shop), None, None
         for web in webs:
@@ -726,7 +697,7 @@ class SettingsDialog(QDialog):
     def settings(self) -> Settings:
         """What the fields say."""
         hour = None
-        if self.hold.isChecked():
+        if self._held:
             hour = self.hour.value() / 2
             if self.hour.value() == self._hour_shown and self._before.hour is not None:
                 hour = self._before.hour  # it may lie between two half hours
@@ -734,14 +705,11 @@ class SettingsDialog(QDialog):
             animate=self.animate.isChecked(),
             show_strip=self.show_strip.isChecked(),
             show_sill=self.show_sill.isChecked(),
-            bloom=self._style == "bloom",
             earn=self._before.earn,  # in the config only
-            # What it goes back to when it is no longer always in bloom.
-            grow=self._before.grow if self._style == "bloom" else self._style,
+            grow=self._style,
             **self._flowers,
             wilt=self.wilt.isChecked(),
-            surprise=self._random,
-            updates=self.updates.isChecked(),
+            house_in_bloom=self.in_bloom.isChecked(),
             season=self.outside.currentData(),
             hour=hour,
             start=self.form.chosen_start,

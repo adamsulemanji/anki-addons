@@ -801,7 +801,7 @@ def session():
     yield from refreshed(seen)
     yield 800
     grown = yield shown()
-    check("it is the same garden as its seedlings", grown[3] == start[3] and "{}" not in start[3], [start[3], grown[3]])
+    check("it is the same garden as its seedlings", grown[3] == start[3], [start[3], grown[3]])
     check("studying made them grow", grown[0] > 0.8 and max(grown[1]) >= 2, grown)
     part = grown[0]
     mw.col.decks.select(mw.col.decks.id("Languages::German"))
@@ -817,22 +817,33 @@ def session():
     full = yield shown()
     check("a deck that is done is in full bloom", full[0] == 16 and min(full[1]) >= 3, full)
     shot(mw, "grown")
-    mine = {**mw.addonManager.getConfig(ADDON), "surprise": False}
-    mw.addonManager.writeConfig(ADDON, mine)
+    usual = mw.addonManager.getConfig(ADDON)
+    mw.col.decks.select(mw.col.decks.id("Languages"))
+    mw.addonManager.writeConfig(ADDON, {**usual, "house_in_bloom": True})
     addon().read_settings()
     mw.deckBrowser.refresh()
-    yield 800
-    own = yield shown()
-    check("without the random ones it is your own", "[{}" in own[3].replace(" ", ""), own[3])
-    mw.addonManager.writeConfig(ADDON, {**mine, "surprise": True})
+    yield 1500
+    house = yield shown()
+    check("the glasshouse can stay in bloom while only the pots grow", house[0] == 16 and min(house[1]) >= 2
+          and addon().known_state()["week"] < 16 and not house[2], [house, addon().known_state()["week"]])
+    shot(mw, "house-in-bloom")
+    mw.moveToState("overview")
+    mw.moveToState("review")
+    yield 2500
+    pots = yield (addon().sill.web, "Garden.items[0].state.week")
+    check("and the pots show the deck", 0 < pots < 16, pots)
+    shot(mw, "pots-grow")
+    mw.addonManager.writeConfig(ADDON, usual)
     addon().read_settings()
+    mw.moveToState("deckBrowser")
+    yield 1500
     check("the garden over the weeks is kept", journal()[-1]["week"] >= before, [before, journal()[-1]["week"]])
     import_module(f"{ADDON}.service").SESSION_BREAK_SECS = 1  # the break is over sooner
     addon()._rested()
     yield 800
     again = yield shown()
     check("after a break it starts again", again[0] == 0 and again[1] == [1] * 15, again)
-    check("with another garden", again[3] != start[3], again[3])
+    check("with the same garden", again[3] == start[3], again[3])
     shot(mw, "next-seedlings")
     yield from page_checks()
     quiet()
@@ -1051,8 +1062,6 @@ def term_end():
 
 def settings():
     """The dialog, from the Tools menu and from Anki's list of add-ons."""
-    from importlib import import_module
-
     from aqt import dialogs
 
     yield from settled()
@@ -1099,32 +1108,6 @@ def settings():
     check("a full house in the early morning, whatever the dates and the hour",
           picture["week"] == 16 and picture["hour"] == 6, picture)
     shot(dialog, "dialog")
-    updates, asked = import_module(f"{ADDON}.updates"), []
-
-    def answer(version):
-        def download():
-            asked.append(version)
-            if version is None:
-                raise OSError("offline")
-            return json.dumps({updates.ADDON: version, "another-add-on": "999.0.0"}).encode()
-        return download
-
-    updates.download = answer("99.0.0")
-    check("the update check is off to begin with", not dialog.updates.isChecked() and not dialog.newer.isVisible())
-    for version, words in (("99.0.0", "Version 99.0.0 is out."), (updates.mine(), "You have the newest version."),
-                           (None, "GitHub did not answer. Next time, perhaps.")):
-        updates.download = answer(version)
-        dialog.updates.setChecked(True)
-        yield 500
-        check(f"it says: {words}", dialog.version.text() == words and dialog.newer.isVisible() == (version == "99.0.0"),
-              [dialog.version.text(), dialog.newer.isVisible()])
-        if version == "99.0.0":
-            dialog._more_options(True)
-            yield 200
-            shot(dialog, "dialog-update")
-        dialog.updates.setChecked(False)
-    yield 300
-    check("switched off it asks nobody", len(asked) == 3, asked)
     from aqt.theme import Theme
 
     mw.set_theme(Theme.LIGHT)
@@ -1134,12 +1117,25 @@ def settings():
     yield 500
     dialog.form.pick_start(day(-3))
     dialog._show()
-    dialog.hold.setChecked(False)
+    check("an hour that was chosen is seen", dialog.times[True].isChecked() and dialog.hour.isVisible())
+    dialog.times[False].click()
+    yield 200
+    shot(dialog, "dialog-more")
+    chosen = dialog.outside.currentIndex()
+    dialog.outside.setCurrentIndex(dialog.outside.findData("auto"))
+    yield 200
+    check("it says which city the light goes by", dialog._place is None or "Sunset in " in dialog.light.text(), dialog.light.text())
+    shot(dialog, "dialog-sunset")
+    dialog.outside.setCurrentIndex(chosen)
+    dialog.times[True].click()
     dialog.hour.setValue(46)
     yield 300
     picture = yield (dialog.web, "JSON.stringify(GARDEN_STATE)")
     check("the slider holds the hour and shows its light, and the dates leave the picture",
-          picture["hour"] == 23 and picture["week"] == 16 and dialog.hold.isChecked(), picture)
+          picture["hour"] == 23 and picture["week"] == 16 and dialog.times[True].isChecked(), picture)
+    shot(dialog, "dialog-time")
+    dialog.times[False].click()
+    check("and one click goes back to the current time", dialog.settings().hour is None and not dialog.hour.isVisible())
     dialog.reject()
     yield 300
     check("Cancel changes nothing", manager.getConfig(ADDON)["start"] is None
