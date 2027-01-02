@@ -38,8 +38,8 @@ Would you rather grow one garden over a whole semester, or toward an exam? It ca
     </td>
     <td width="33%" valign="top">
       <img src="docs/media/light.gif" alt="The glasshouse from early morning to night, with a marker moving along a coloured bar of the day">
-      <br><strong>The light follows your clock</strong><br>
-      It's morning in the garden when it's morning for you. At night the lantern is on.
+      <br><strong>The light follows the sun where you are</strong><br>
+      It's morning in the garden when it's morning for you, and dusk when your sun goes down.
     </td>
     <td width="33%" valign="top">
       <img src="docs/media/weather.gif" alt="Rain falls on the glasshouse under a grey sky">
