@@ -74,16 +74,19 @@ def _from_qt(day: QDate) -> _date:
 # The guide behind "How it works": two cards, and the steps in each.
 GUIDE = (
     ("Study and it grows", (
-        ("1. Open a deck", "Every pot starts as a seedling. Each card you finish makes them all grow."),
-        ("2. Finish the deck", "When its cards for today are done, your garden is in full bloom. "
-                               "Finish every deck and the glasshouse turns gold."),
-        ("3. Take a break", "After ten minutes without a card, the next session starts again, with your garden or a random one."),
+        ("1. Open a deck", "The pots under your cards start as seedlings. Every card you finish helps them grow."),
+        ("2. Follow the snail", "It walks along the shelf as you go, and is at the watering can when the deck is done. "
+                                "You can click it, and the pots too."),
+        ("3. Finish the deck", "The pots are in full bloom. Finish every deck and the glasshouse turns gold, "
+                               "but you don\u2019t have to."),
+        ("Another deck, or a break", "The pots show the deck you opened last. After ten minutes without a card "
+                                     "they start again."),
     )),
     ("Make it yours", (
-        ("Arrange flowers", "Click the glasshouse. Choose a flower, pot, tree or decoration, then click where "
-                            "it goes. \u201cSaved gardens\u201d is a book to keep it in, so that you can come back to it."),
-        ("One garden for weeks", "Under \u201cHow it grows\u201d, choose \u201cOver the weeks\u201d. Plants wilt when you miss "
-                                 "days. Studying helps them, and so does \u201cRevive all plants\u201d."),
+        ("Arrange flowers", "Click the glasshouse. Choose a flower, pot, tree or decoration, then click where it goes. "
+                            "\u201cSaved gardens\u201d keeps the ones you like."),
+        ("Choose how it grows", "With each session, or as one garden over the weeks, where plants wilt when you miss "
+                                "days. Or always in bloom."),
         ("Less on the screen", "The switches in the settings hide the glasshouse, the row of pots or all movement."),
     )),
 )
@@ -167,6 +170,10 @@ class SettingsDialog(QDialog):
         self.show_sill = Switch(
             "Row of pots while you review", "", look
         )
+        self.in_bloom = Switch(
+            "Glasshouse always in bloom", "Off: it grows with the pots", look
+        )
+        self.in_bloom.setChecked(settings.house_in_bloom)
         self._random, self._more = settings.surprise, False
         self.plans = {random: self._span(label) for random, label in (
             (False, "My garden"), (True, "A random one"))}
@@ -186,7 +193,7 @@ class SettingsDialog(QDialog):
         self.newer = self._link("", "Opens the download page on GitHub")
         self.newer.hide()
         self._drawn = (self.end, self.outside, self.season, self.animate, self.show_strip,
-                       self.show_sill, self.wilt, self.hold, self.hour, self.updates)
+                       self.show_sill, self.in_bloom, self.wilt, self.hold, self.hour, self.updates)
         self.help = self._link("How it works", "A short guide")
         self.more = self._link("More options", "The light, new versions, and starting again")
         self.revive = self._link(
@@ -342,7 +349,7 @@ class SettingsDialog(QDialog):
         weeks.addStretch()
         weeks.addWidget(self.wilt)
         session.addWidget(self._about(
-            "Seedlings grow with every card and bloom when the deck is done."
+            "The pots under your cards grow with every card and bloom when the deck is done."
         ))
         session.addSpacing(8)
         session.addWidget(QLabel("Start each session with"))
@@ -356,6 +363,7 @@ class SettingsDialog(QDialog):
         plans.addStretch()
         session.addLayout(plans)
         session.addStretch()
+        session.addWidget(self.in_bloom)
         bloom.addWidget(self._about("Every flower, all the time. Nothing to grow and nothing to lose."))
         bloom.addStretch()
 
@@ -741,6 +749,7 @@ class SettingsDialog(QDialog):
             **self._flowers,
             wilt=self.wilt.isChecked(),
             surprise=self._random,
+            house_in_bloom=self.in_bloom.isChecked(),
             updates=self.updates.isChecked(),
             season=self.outside.currentData(),
             hour=hour,

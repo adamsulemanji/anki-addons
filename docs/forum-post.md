@@ -4,7 +4,7 @@ Hi everyone! I've been working on a modified version of [Anki Flower Garden](htt
 
 ![The glasshouse above the deck list](https://raw.githubusercontent.com/adamsulemanji/anki-addons/main/anki-flower-garden/docs/media/dawn.gif)
 
-A little glasshouse sits above your decks. Open a deck and every pot has a seedling. Each card you finish makes them grow, and when the deck is done for today, the garden is in full bloom.
+A little glasshouse sits above your decks. Open a deck and the pots under your cards are seedlings. Each card you finish makes them grow, and when the deck is done for today, they are in full bloom.
 
 **What's different from the original**
 

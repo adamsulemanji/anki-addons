@@ -7,6 +7,9 @@ What a user would notice, newest first. Versions match `human_version` in the ad
 - The pots under your cards notice you: plants lean towards the mouse, and a click makes one sway and drop a few petals. It never takes the keyboard
   from your card.
 - A snail walks along the shelf as you get through the deck, and is at the other end when you are done. Over the weeks it goes by the day's work.
+- Each session: the glasshouse above your decks now stays in full bloom, and only the pots under your cards grow, so it no longer
+  starts again with every deck you open. Turn "Glasshouse always in bloom" off in the settings to have it grow as before.
+- "How it works" is rewritten: the snail, several decks in a day, breaks, and what you can click.
 - At a quarter, half and three quarters of the way something small happens: a bee, a robin on the watering can, a breeze. At night
   there are fireflies and a moth, and in winter no bee.
 

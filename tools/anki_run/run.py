@@ -88,7 +88,7 @@ SCENARIOS = {
     "wilt": {"seed": {"full_days": 60, "left": 30, "idle_days": 9}, "config": {"season": "winter", "hour": 12}},
     "bare": {"seed": {**DAY_ONE, "before": 0}, "term": TODAY, "config": {"earn": True}},
     "shop": {"seed": GROWN},
-    "session": {"seed": GROWN, "config": {"grow": "session", "surprise": True}},
+    "session": {"seed": GROWN, "config": {"grow": "session", "surprise": True, "house_in_bloom": False}},
     "bloom": {"seed": {"full_days": 60, "left": 30, "idle_days": 18}, "config": {"earn": True, "bloom": True, "season": "autumn"}},
     "lost": {"seed": {"full_days": 60, "left": 30, "idle_days": 18}, "config": {"earn": True}},
     "new-garden": {"seed": GROWN},
@@ -113,7 +113,7 @@ SCENARIOS = {
     "doze": {"seed": GROWN},
     "read-only": {"seed": GROWN},
     "scale-ui": {"seed": GROWN, "config": {"animate": False}, "ui_scale": 1.4},
-    "medical": {"seed": medical_seed(9), "config": {"grow": "session"}},
+    "medical": {"seed": medical_seed(9), "config": {"grow": "session", "house_in_bloom": False}},
     "profile-switch": {"seed": GROWN, "second": {"full_days": 60, "left": 20}},
 }
 

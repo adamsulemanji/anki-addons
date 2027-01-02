@@ -99,7 +99,7 @@ def test_anything_else_is_ignored(text):
     ],
 )
 def test_settings_survive_whatever_was_typed(config, expected):
-    assert tuple(options.read_settings(config)[0]) == (*expected, None, None, True, True, "auto", True, False, (), (), "session", False, (), "green", False, (), False)
+    assert tuple(options.read_settings(config)[0]) == (*expected, None, None, True, True, "auto", True, False, (), (), "session", False, (), "green", False, (), False, True)
 
 
 JUNK = [
@@ -115,7 +115,7 @@ def test_a_bad_setting_spoils_only_itself_and_is_named(key, junk):
     settings, bad = options.read_settings({**typed, key: junk})
     fine = {
         "animate": isinstance(junk, bool), "show_strip": isinstance(junk, bool),
-        "show_sill": isinstance(junk, bool), "surprise": isinstance(junk, bool), "wilt": isinstance(junk, bool), "earn": isinstance(junk, bool),
+        "show_sill": isinstance(junk, bool), "surprise": isinstance(junk, bool), "house_in_bloom": isinstance(junk, bool), "wilt": isinstance(junk, bool), "earn": isinstance(junk, bool),
         "bloom": isinstance(junk, bool), "updates": isinstance(junk, bool), "garland": isinstance(junk, bool),
         "spots": junk == {}, "pots": junk == {}, "decor": junk == {},
         "paint": False, "saved": junk == [], "season": False, "hour": junk is None or junk is JUNK[3], "grow": False,
@@ -142,7 +142,7 @@ def test_a_config_is_written_as_it_is_read():
     config = options.new_config({"hour": 3, "other": 1}, settings)
     assert config == {"animate": False, "show_strip": True, "hour": 6.5,
                       "start": "2026-08-17", "end": None, "show_sill": True, "wilt": True,
-                      "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {}, "decor": {}, "surprise": False, "paint": "green", "garland": False, "saved": [], "updates": False,
+                      "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {}, "decor": {}, "surprise": False, "house_in_bloom": True, "paint": "green", "garland": False, "saved": [], "updates": False,
                       "grow": "session", "other": 1}
     assert options.read_settings(json.loads(json.dumps(config))) == (settings, [])
     assert options.new_config(None, options.Settings())["start"] is None
@@ -520,6 +520,19 @@ def test_a_garden_of_one_study_session():
     assert early["watered"] == 0.99 and early["event"] is None
     assert "session" not in display.dressed(state, settings._replace(bloom=True))
     assert "session" not in display.dressed(state, options.Settings(grow="weeks"))
+
+
+def test_the_house_is_in_bloom_while_the_pots_grow():
+    state = {"week": 3.0, "watered": 0.2, "day": "2026-07-01", "event": None, "thirst": 5.0,
+             "session": {"done": 9, "cards": 20, "progress": 0.5, "seed": 7}}
+    mine = options.Settings()
+    pots = display.dressed(state, mine)
+    house = display.house_in_bloom(pots, mine)
+    assert pots["week"] == 8 and house["week"] == 16 and "session" not in house and house["thirst"] == 0
+    assert web_pages.room_for_next(house) == 0  # no line about seedlings under it
+    assert display.house_in_bloom(pots, mine._replace(house_in_bloom=False)) is pots
+    weeks = mine._replace(grow="weeks")
+    assert display.house_in_bloom(display.dressed(state, weeks), weeks)["week"] == 3.0
 
 
 def test_each_session_has_a_garden_of_its_own():

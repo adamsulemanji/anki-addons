@@ -12,6 +12,7 @@
     "earn": true,
     "grow": "session",
     "surprise": false,
+    "house_in_bloom": true,
     "wilt": true,
     "season": "auto",
     "updates": false,

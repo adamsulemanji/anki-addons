@@ -68,6 +68,14 @@ def in_session(state: dict) -> dict:
     }
 
 
+def house_in_bloom(state: dict, settings: Settings) -> dict:
+    """What the glasshouse shows of a dressed state. Which deck was opened last is seen in
+    the pots under the cards; the house need not start again with each of them."""
+    if not settings.house_in_bloom or not state.get("session"):
+        return state
+    return {**{k: v for k, v in state.items() if k != "session"}, "week": float(GARDEN_WEEKS)}
+
+
 PETALS_AFTER = 12  # ticks; first the flowers open
 
 

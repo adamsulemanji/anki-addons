@@ -8,11 +8,13 @@ Anki and the window is back. Changes take effect as soon as you press OK.
   computer is set to reduce motion, the garden is still either way.
 - **show_strip**: `true` shows the glasshouse above your deck list. `false` hides it, and
   Tools > Garden still opens the garden.
-- **grow**: `"session"` starts every study session with seedlings that grow with every card and are in
-  full bloom when the deck's cards for today are done, and starts again after a break of ten minutes.
+- **grow**: `"session"` starts every study session with seedlings in the pots under your cards. They grow with
+  every card and are in full bloom when the deck's cards for today are done, and starts again after a break of ten minutes.
   `"weeks"` lets one garden grow over weeks of study. It goes on meanwhile either way.
 - **surprise**: `false` starts every study session with your own garden, the one in **spots**, **pots**,
   **decor**, **paint** and **garland**. `true` gives each session a random one. Only for `"grow": "session"`.
+- **house_in_bloom**: `true` keeps the glasshouse above the decks in full bloom, and only the pots under the cards
+  grow. `false` lets the glasshouse grow along with them. Only for `"grow": "session"`.
 - **show_sill**: `true` shows a windowsill with some of your plants below the cards while you
   review. The can waters it as you answer, a snail shows how far you are,
   and the plants answer to the mouse. `false` hides it.

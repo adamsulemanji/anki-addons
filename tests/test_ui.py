@@ -679,6 +679,13 @@ def test_the_strip_waits_until_every_answer_is_counted(desk):
     assert desk.ui.strip_state(state) is state and session.counted == 2
 
 
+def test_the_strip_blooms_and_the_sill_grows(desk):
+    state = {"event": None, "week": 4.0, "session": {"done": 1, "cards": 4, "progress": 0.25, "seed": 7, "left": 3, "deck": 1}}
+    assert desk.ui.strip_state(state)["week"] == 16 and state["week"] == 4.0
+    desk.ui.settings = desk.ui.settings._replace(house_in_bloom=False)
+    assert desk.ui.strip_state(state) is state
+
+
 # -- the windowsill ---------------------------------------------------------
 
 
@@ -896,7 +903,7 @@ class TestSettingsDialog:
         dialog.ok()
         assert dialog.accepted == 1 and not desk.asked
         assert desk.config == {
-            "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {}, "decor": {}, "surprise": False, "paint": "green", "garland": False, "saved": [],
+            "animate": False, "show_strip": True, "show_sill": True, "wilt": True, "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {}, "decor": {}, "surprise": False, "house_in_bloom": True, "paint": "green", "garland": False, "saved": [],
             "grow": "session", "hour": None, "updates": False,
             "start": None, "end": None, "other": 1,
         }

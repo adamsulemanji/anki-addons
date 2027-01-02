@@ -817,6 +817,26 @@ def session():
     full = yield shown()
     check("a deck that is done is in full bloom", full[0] == 16 and min(full[1]) >= 3, full)
     shot(mw, "grown")
+    usual = mw.addonManager.getConfig(ADDON)
+    mw.col.decks.select(mw.col.decks.id("Languages"))
+    mw.addonManager.writeConfig(ADDON, {**usual, "house_in_bloom": True})
+    addon().read_settings()
+    mw.deckBrowser.refresh()
+    yield 1500
+    house = yield shown()
+    check("the glasshouse can stay in bloom while only the pots grow", house[0] == 16 and min(house[1]) >= 2
+          and addon().known_state()["week"] < 16 and not house[2], [house, addon().known_state()["week"]])
+    shot(mw, "house-in-bloom")
+    mw.moveToState("overview")
+    mw.moveToState("review")
+    yield 2500
+    pots = yield (addon().sill.web, "Garden.items[0].state.week")
+    check("and the pots show the deck", 0 < pots < 16, pots)
+    shot(mw, "pots-grow")
+    mw.addonManager.writeConfig(ADDON, usual)
+    addon().read_settings()
+    mw.moveToState("deckBrowser")
+    yield 1500
     mine = {**mw.addonManager.getConfig(ADDON), "surprise": False}
     mw.addonManager.writeConfig(ADDON, mine)
     addon().read_settings()

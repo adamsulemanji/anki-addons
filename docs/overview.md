@@ -220,7 +220,7 @@ One garden: the **strip** on the deck screen, and some of its pots on the **wind
   learning and review, within the daily limits). A card that comes back today counts half. A session is the last run of
   answers without a ten-minute break, read from the review log (`collect.study_session`); nothing is stored. The art
   plants a seedling in every place (`GH.youngAt`). `GardenUI._rested` draws the seedlings again once the break is over. Thirst and rain are off; gold still means a
-  finished day, and here the deck's new cards belong to it. A finished deck gets the petals (`display.deck_done`, `finish` in the state) but not the gold. The journal goes on, so the garden over the weeks is there when somebody switches back.
+  finished day, and here the deck's new cards belong to it. A finished deck gets the petals (`display.deck_done`, `finish` in the state) but not the gold. With `house_in_bloom` (on by default) all this is for the windowsill alone: the strip gets week 16 and no session (`display.house_in_bloom`), and still the petals. The journal goes on, so the garden over the weeks is there when somebody switches back.
 - **Day one.** Week 0: the empty glasshouse, stacked pots, seed packets, and the first two
   pots filled with soil and a marker. No script.
 - **Resting in the background.** The garden moves only while Anki is the application in
@@ -322,6 +322,7 @@ way cannot bring back the start date from before a new garden.
 | `show_sill` | `true` | the windowsill under the cards |
 | `spots`, `pots` | `{}` | from the flower shop: place to plant or `"none"`, place to glaze; what is not named is as usual |
 | `surprise` | `true` | each study session has other flowers, pots, trees and decorations (`catalog.surprise`, by the last answer before it) |
+| `house_in_bloom` | `true` | with `grow: "session"` only the pots under the cards grow, and the glasshouse is in full bloom |
 | `garland` | `false` | a garland under the glass, by the season (`GH.moments.swag`); sent to the pages only when it is `true` |
 | `decor` | `{}` | from the same page: place in the yard (0 to 2) or behind the house (3, 4) to decoration or tree |
 | `bloom` | `false` | every page is given week 16 and no thirst; the garden file goes on as it is |

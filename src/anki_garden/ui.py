@@ -175,6 +175,7 @@ class GardenUI:
             if key != self._deck_done[0]:
                 self._deck_done = (key, display.tick_now() + display.PETALS_AFTER)
             state = {**state, "finish": {"since": self._deck_done[1]}}
+        state = display.house_in_bloom(state, self.settings)
         if session is None or session.counted == session.answers:
             return state
         if not owed or owed["since"] is not None:
@@ -188,7 +189,8 @@ class GardenUI:
         state = self.known_state()
         if state is not None:
             awake = self.link.awake("strip")
-            head = web_pages.strip_head(self.package, self.strip_state(state), awake)
+            state = self.strip_state(state)
+            head = web_pages.strip_head(self.package, state, awake)
             body = web_pages.with_strip(content.body, web_pages.room_for_next(state))
             content.head, content.body = content.head + head, body
 

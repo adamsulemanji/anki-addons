@@ -22,8 +22,9 @@
 
 ## How it works
 
-Open a deck and every pot in the glasshouse has a seedling. Each card you finish makes them grow, and when the deck is done for
-today, the garden is in full bloom. Finish everything for the day and the whole glasshouse turns gold.
+Open a deck and the pots under your cards are seedlings. Each card you finish makes them grow, a snail walks along to show how far
+you are, and when the deck is done for today, they are in full bloom. The glasshouse above your decks is always in bloom. Finish
+everything for the day and it turns gold.
 
 Would you rather grow one garden over a whole semester, or toward an exam? It can do that too: see
 [Three ways to grow](#three-ways-to-grow).
@@ -67,7 +68,7 @@ Windows.
 2. In Anki, choose Tools → Add-ons → Install from file… and pick the file.
 3. Restart Anki. The glasshouse is now above your decks.
 
-Every pot starts with a seedling. Study a deck and they grow.
+Open a deck: the pots under your cards are seedlings, and they grow as you study.
 
 Only keep one garden add-on: this one and Anki Flower Garden cannot run together. To switch, delete the other in
 Tools → Add-ons first. You'll keep your garden.
@@ -101,9 +102,10 @@ like one: a book keeps up to eight, and a click on its picture brings a garden b
 
 In Tools → Garden settings…, "How it grows" has three choices:
 
-- **Each session.** Every session starts with seedlings. Each card you finish makes them grow, and they are in full bloom
+- **Each session.** The pots under your cards start as seedlings. Each card you finish makes them grow, and they are in full bloom
   when the deck's cards for today are done: a small deck blooms fast, a big one slowly. After a break of ten minutes it starts
-  again. Choose in the settings what each session grows: your own garden, or a random one. This is how a new garden begins.
+  again. The glasshouse stays in bloom meanwhile, unless you turn off "Glasshouse always in bloom": then it grows along. Choose in
+  the settings what each session grows: your own garden, or a random one. This is how a new garden begins.
 - **Over the weeks.** One garden that fills up over about sixteen weeks of study, six months, a year, or by a date you pick,
   such as an exam. Plants wilt when you miss days, which you can switch off. "Revive all plants" in
   the settings brings them all back at one click.

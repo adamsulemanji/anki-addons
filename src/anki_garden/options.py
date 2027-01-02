@@ -36,6 +36,7 @@ class Settings(NamedTuple):
     garland: bool = False  # under the glass; what it is made of goes by the season
     saved: Tuple[dict, ...] = ()  # gardens to come back to, each as ``flowers`` has it
     updates: bool = False  # ask GitHub for a newer version while the settings are open
+    house_in_bloom: bool = True  # only the pots under the cards grow with the session
 
 
 # What can be put where: the names, and how many places there are.
