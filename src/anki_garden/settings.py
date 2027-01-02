@@ -481,7 +481,7 @@ class SettingsDialog(QDialog):
             web.page().setBackgroundColor(QColor(self._look().back))
             web.stdHtml(
                 web_pages.shop_html(self._package), js=[],
-                head=web_pages.shop_head(self.settings(), self._season(), self._playing), context=self,
+                head=web_pages.shop_head(self.settings(), self._season()), context=self,
             )
             self.second.addWidget(web)
             self.shop = web
@@ -502,7 +502,6 @@ class SettingsDialog(QDialog):
         flowers = messages.parse_flowers(message)
         if flowers is not None:
             self._flowers.update(flowers)
-            self._plan_picked(False)  # whoever arranges them wants to see them
 
     # -- the picture --------------------------------------------------------
 

@@ -219,3 +219,19 @@ def test_a_failed_start_leaves_anki_alone():
     )
     assert done.returncode == 0 and done.stderr == ""
     assert "could not start" in done.stdout and done.stdout.endswith("None\n")
+
+
+def test_what_a_class_uses_of_its_own_is_there():
+    """The dialog needs a real Anki, so a name that was taken out is not missed anywhere else."""
+    import ast
+
+    source = Path(__file__).resolve().parents[1] / "src" / "anki_garden"
+    for path in sorted(source.glob("*.py")):
+        for cls in (n for n in ast.parse(path.read_text(encoding="utf-8")).body if isinstance(n, ast.ClassDef)):
+            own = [n for n in ast.walk(cls) if isinstance(n, ast.Attribute)
+                   and isinstance(n.value, ast.Name) and n.value.id == "self" and n.attr.startswith("_")]
+            there = {n.attr for n in own if isinstance(n.ctx, ast.Store)}
+            there |= {n.name for n in ast.walk(cls) if isinstance(n, ast.FunctionDef)}
+            there |= {t.id for n in cls.body if isinstance(n, (ast.Assign, ast.AnnAssign))
+                      for t in (n.targets if isinstance(n, ast.Assign) else [n.target]) if isinstance(t, ast.Name)}
+            assert not {n.attr for n in own} - there, f"{path.name}: {cls.name}"
