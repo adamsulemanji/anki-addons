@@ -1117,10 +1117,10 @@ def settings():
     yield 500
     dialog.form.pick_start(day(-3))
     dialog._show()
-    dialog.more.click()
+    check("an hour that was chosen is seen", dialog.times[True].isChecked() and dialog.hour.isVisible())
+    dialog.times[False].click()
     yield 200
     shot(dialog, "dialog-more")
-    check("the light is the current time to begin with", dialog.times[False].isChecked() and not dialog.hour.isVisible())
     dialog.times[True].click()
     dialog.hour.setValue(46)
     yield 300

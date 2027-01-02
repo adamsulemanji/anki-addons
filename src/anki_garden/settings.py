@@ -649,7 +649,7 @@ class SettingsDialog(QDialog):
         self.hour.season = self._season()
         light = seasons.light_name(half / 2, self.hour.season)
         self.light.setText(
-            f"Always {clock}, {light}" if held else f"Like the time where you are, now {light}"
+            f"Always {clock}, {light}" if held else f"Now {light}"
         )
         self.hour.steady = held
         self.hour.update()
