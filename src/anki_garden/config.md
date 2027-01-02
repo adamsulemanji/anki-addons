@@ -14,7 +14,8 @@ Anki and the window is back. Changes take effect as soon as you press OK.
 - **surprise**: `false` starts every study session with your own garden, the one in **spots**, **pots**,
   **decor**, **paint** and **garland**. `true` gives each session a random one. Only for `"grow": "session"`.
 - **show_sill**: `true` shows a windowsill with some of your plants below the cards while you
-  review. The can waters it as you answer, and nothing else on it moves. `false` hides it.
+  review. The can waters it as you answer, a snail shows how far you are,
+  and the plants answer to the mouse. `false` hides it.
 - **spots** and **pots**: what grows where, and in which pot. Tools > Garden settings > Arrange flowers
   fills them in, by the number of the place: `{"0": "white-peony", "4": "none"}` and
   `{"0": "lilac"}`. `{}` means the usual garden.
