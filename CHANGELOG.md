@@ -2,7 +2,7 @@
 
 What a user would notice, newest first. Versions match `human_version` in the add-on's manifest.
 
-## Unreleased
+## 1.4.0 (2027-01-01)
 
 - The pots under your cards notice you: plants lean towards the mouse, and a click makes one sway and drop a few petals. It never takes the keyboard
   from your card.
@@ -15,7 +15,7 @@ What a user would notice, newest first. Versions match `human_version` in the ad
 - The light follows the sun where you are: the five times of day begin by the real sunrise and sunset, so winter afternoons get
   dark early. It knows about where that is from your computer's time zone. Nothing is asked and nothing goes online.
 - The season "Follow the calendar (southern half)" is gone: the calendar now knows by itself when you are south of the equator.
-- The garden no longer looks for new versions, and never goes online.
+- The garden no longer looks for new versions, and never goes online. New versions are on the GitHub page, under Releases.
 - "How it works" is rewritten: the snail, several decks in a day, breaks, and what you can click.
 - At a quarter, half and three quarters of the way something small happens: a bee, a robin on the watering can, a breeze. At night
   there are fireflies and a moth, and in winter no bee.
