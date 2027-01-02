@@ -12,7 +12,9 @@ What a user would notice, newest first. Versions match `human_version` in the ad
 - Fewer settings. "Always in bloom" is no longer a way to grow of its own: if you had it, you now have "Each session" with the glasshouse
   in bloom. A random garden for each session is gone; "Surprise me" makes you a new one whenever you like.
 - "Hold the light at one hour" is now "Time of day": the current time, or one you choose with the slider.
-- The season "Follow the calendar (southern half)" is gone. You can still pick any season yourself.
+- The light follows the sun where you are: the five times of day begin by the real sunrise and sunset, so winter afternoons get
+  dark early. It knows about where that is from your computer's time zone. Nothing is asked and nothing goes online.
+- The season "Follow the calendar (southern half)" is gone: the calendar now knows by itself when you are south of the equator.
 - The garden no longer looks for new versions, and never goes online.
 - "How it works" is rewritten: the snail, several decks in a day, breaks, and what you can click.
 - At a quarter, half and three quarters of the way something small happens: a bee, a robin on the watering can, a breeze. At night

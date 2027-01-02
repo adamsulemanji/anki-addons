@@ -28,6 +28,7 @@ anki-flower-garden/
 │   ├── service.py                # GardenService: cached state, refresh, memory
 │   │                             # -- what is shown of it; no Anki needed --
 │   ├── catalog.py                # what there is to choose (reads web/catalog.js), random gardens
+│   ├── places.py                 # where each time zone is, for the sun
 │   ├── options.py                # the settings: defaults, and which values are of use
 │   ├── seasons.py                # the season of a day, the light of an hour
 │   ├── display.py                # from the garden's state to what the pages are given

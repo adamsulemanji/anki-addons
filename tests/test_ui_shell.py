@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 from random import Random
 import signal
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 
@@ -471,6 +471,57 @@ def test_the_calendar_has_a_season(month, north):
     assert seasons.season_on(day, "summer") == "summer"
 
 
+@pytest.fixture
+def clock_of(monkeypatch):
+    """The computer's clock is set to this time zone."""
+    import time
+
+    if not hasattr(time, "tzset"):
+        pytest.skip("Windows cannot change it for one program")
+
+    def to(zone):
+        monkeypatch.setenv("TZ", zone)
+        time.tzset()
+        return seasons.place_of(zone)
+
+    yield to
+    monkeypatch.undo()
+    time.tzset()
+
+
+@pytest.mark.parametrize("zone, day, rise, down", [  # sunrise and sunset from almanacs
+    ("America/Chicago", date(2026, 1, 1), 7.30, 16.52), ("America/Chicago", date(2026, 6, 21), 5.27, 20.48),
+    ("Europe/London", date(2026, 3, 20), 6.07, 18.23), ("Europe/London", date(2026, 12, 21), 8.07, 15.88),
+    ("Australia/Sydney", date(2026, 1, 1), 5.80, 20.15), ("Asia/Calcutta", date(2026, 6, 21), 4.87, 18.38),
+])
+def test_the_light_follows_the_sun_outside(clock_of, zone, day, rise, down):
+    sun = seasons.sun_on(day, "auto", clock_of(zone))
+    assert sun[3] == pytest.approx(down, abs=0.15)  # evening begins when the sun is down
+    assert sun[0] < rise < sun[1] and sun[0] == pytest.approx(rise - 0.75, abs=0.15)
+
+
+def test_the_lights_keep_their_order_everywhere_and_all_year():
+    for name, place in seasons.PLACES.items():
+        zone = datetime.now().astimezone().utcoffset().total_seconds() / 3600
+        near = (place[0], round(zone * 15))  # where this computer's clock is about right
+        for month in range(1, 13):
+            sun = seasons.sun_on(date(2026, month, 21), "auto", near)
+            assert 0 <= sun[0] and all(a < b for a, b in zip(sun, sun[1:])) and sun[4] < sun[0] + 24, (name, month, sun)
+            for half in range(49):
+                seasons.light_name(half / 2, sun)
+
+
+def test_a_season_that_is_chosen_has_its_own_sun_and_the_south_has_the_other(clock_of):
+    here = clock_of("America/Chicago")
+    summer, winter = (seasons.sun_on(date(2026, 1, 1), name, here) for name in ("summer", "winter"))
+    assert summer[3] > 20 and winter[3] < 17
+    south = seasons.place_of("Australia/Sydney")
+    assert seasons.season_on(date(2026, 1, 1), "auto", south) == "summer"
+    assert seasons.season_on(date(2026, 7, 1), "auto", south) == "winter"
+    assert seasons.place_of("Etc/UTC") is None
+    assert seasons.sun_on(date(2026, 1, 1), "auto", None) == catalog.SUN["winter"]
+
+
 def test_a_state_is_dressed_as_the_settings_say():
     state = {"day": "2026-12-31", "thirst": 4.0}
     assert display.dressed(state, options.Settings()) == {**state, "season": "winter"}
@@ -489,8 +540,8 @@ def test_python_and_the_art_agree_on_thirst():
 @pytest.mark.parametrize("season", seasons.SEASONS)
 def test_every_hour_has_one_light_and_the_picture_is_early(season):
     for half in range(49):
-        seasons.light_name(half / 2, season)
-    assert seasons.light_name(display.preview_state(True, None, season)["hour"], season) == "early morning"
+        seasons.light_name(half / 2, catalog.SUN[season])
+    assert seasons.light_name(display.preview_state(True, None, season)["hour"], catalog.SUN[season]) == "early morning"
 
 
 def test_settings_that_are_no_more():

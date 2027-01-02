@@ -113,7 +113,7 @@ class SettingsControl:
         if state is None:  # the archive has gone since the button was drawn
             tooltip(sorry, parent=self.mw)
         else:
-            self.ui.link.push(display.dressed(state, self.ui.settings))
+            self.ui.link.push(display.dressed(state, self.ui.settings, self.ui.place()))
             self.ui.request()
         if dialog is not None and dialog is self.dialog:
             dialog.load_dates(self._garden_settings(session))
@@ -145,6 +145,7 @@ class SettingsControl:
                 self.log,
                 session.service.grown,
                 self._revive,
+                self.ui.place(),
             )
             self.mw.garbage_collect_on_dialog_finish(dialog)
             qconnect(dialog.finished, self._settings_closed)

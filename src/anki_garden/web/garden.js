@@ -104,7 +104,17 @@
         s.session && num(s.session.cards) ? { done: num(s.session.done) ? s.session.done : 0, cards: s.session.cards } : null, // grows with each study session
       animate: s.animate !== false,
       hour: num(s.hour) ? s.hour : null,
+      sun: _.sunOf(s.sun), // when each light begins where somebody is; null: as the season has it
     };
+  };
+  _.sunOf = function (sun) {
+    const ok =
+      Array.isArray(sun) &&
+      sun.length === 5 &&
+      sun.every(function (h, k) {
+        return num(h) && h >= 0 && (k === 0 || h > sun[k - 1]);
+      });
+    return ok && sun[4] < sun[0] + 24 ? sun : null;
   };
 
   /** How much is done, 0 to 1: of the deck in a garden that grows with each study session, else of the day. */
@@ -269,7 +279,7 @@
     return it.state.animate && !(reduce && reduce.matches);
   };
   const hourFor = function (s) {
-    return s.hour === null ? _.hourOf(new Date()) : s.hour;
+    return window.GH.bySun(s.hour === null ? _.hourOf(new Date()) : s.hour, s.sun, s.season);
   };
   const ART = {
     // what differs between the two pictures

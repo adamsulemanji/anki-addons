@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import Optional, Sequence, Tuple
 
 from .options import Settings, flowers
 from .state import THIRST_QUENCH
@@ -150,8 +150,8 @@ def shop_html(package: str) -> str:
     return '<div id="shop"></div>' + _scripts(package, SHOP_SCRIPTS)
 
 
-def shop_head(settings: Settings, season: str) -> str:
-    what = {**flowers(settings), "hour": settings.hour, "season": season,
+def shop_head(settings: Settings, season: str, sun: Sequence[float] = ()) -> str:
+    what = {**flowers(settings), "hour": settings.hour, "season": season, "sun": list(sun),
             "saved": settings.saved}
     return f"<style>\n{SHOP_CSS}</style><script>window.SHOP={to_js(what)};</script>"
 

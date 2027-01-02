@@ -62,6 +62,7 @@ def test_holds_exactly_what_ships(addon):
         "messages.py",
         "options.py",
         "page_link.py",
+        "places.py",
         "seasons.py",
         "service.py",
         "settings.py",

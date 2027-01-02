@@ -145,16 +145,21 @@ watered = c_today, never decreasing within a day
 
 Light answers two questions only: what time is it, and is the day's work done.
 
-| Local hour | Light |
+| When | Light |
 |---|---|
-| 05:00–08:00 | early morning |
-| 08:00–17:00 | day |
-| 17:00–19:00 | late afternoon |
-| 19:00–21:00 | evening |
-| 21:00–05:00 | night |
+| from 45 minutes before sunrise | early morning |
+| from 1½ hours after sunrise | day |
+| from 2 hours before sunset | late afternoon |
+| from sunset | evening |
+| from 1¼ hours after sunset | night |
 
-- The hour comes from the computer's local clock, read in the page. No location, no
-  network, no seasons (fixed bands all year).
+- The hour comes from the computer's local clock, read in the page. Sunrise and sunset are worked out
+  (`seasons.sun_on`) for the best known city of the computer's time zone (`places.py`, made by
+  `tools/places.py`), so nobody is asked for a location and nothing goes online. The state has the five
+  hours as `sun`, and `GH.bySun` turns an hour into that of the season's table, which is all the art knows.
+  Near the poles there are always two hours of day and of night. A time zone without a place has the table.
+- In a season that somebody chose, the sun is that of the middle of it. South of the equator the calendar's
+  seasons are the other way round.
 - **Caught up means gold at any hour.** Gold holds for the rest of the day.
 - **The sky has three steps: clear, overcast, rain.** All of them end at half watered, and
   none comes on the first day of a garden.

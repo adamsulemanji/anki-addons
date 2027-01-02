@@ -71,6 +71,8 @@ def _from_qt(day: QDate) -> _date:
     return _date(day.year(), day.month(), day.day())
 
 
+FOR = "For Zahra from Adam <3"  # in the corner of the guide
+
 # The guide behind "How it works": two cards, and the steps in each.
 GUIDE = (
     ("Study and it grows", (
@@ -115,6 +117,7 @@ class SettingsDialog(QDialog):
         log: Callable[[str, BaseException], None],
         grown: Callable[[], float],
         revive: Callable[["SettingsDialog"], None],
+        place: seasons.Place = None,
     ) -> None:
         super().__init__(parent)
         self._before = settings
@@ -168,7 +171,7 @@ class SettingsDialog(QDialog):
             "Glasshouse always in bloom", "Off: it grows with the pots", look
         )
         self.in_bloom.setChecked(settings.house_in_bloom)
-        self._more = False
+        self._more, self._place = False, place
         self.wilt = Switch(
             "Plants wilt when you miss days", "",
             look,
@@ -398,6 +401,10 @@ class SettingsDialog(QDialog):
         around.setContentsMargins(0, 0, 0, 0)
         around.addLayout(cards)
         around.addStretch()
+        love = self._muted(QLabel(FOR))
+        love.setTextFormat(Qt.TextFormat.PlainText)
+        love.setAlignment(Qt.AlignmentFlag.AlignRight)
+        around.addWidget(love)
         return page
 
     def _about(self, text: str) -> QLabel:
@@ -481,7 +488,7 @@ class SettingsDialog(QDialog):
             web.page().setBackgroundColor(QColor(self._look().back))
             web.stdHtml(
                 web_pages.shop_html(self._package), js=[],
-                head=web_pages.shop_head(self.settings(), self._season()), context=self,
+                head=web_pages.shop_head(self.settings(), self._season(), self._sun()), context=self,
             )
             self.second.addWidget(web)
             self.shop = web
@@ -532,7 +539,7 @@ class SettingsDialog(QDialog):
 
     def _picture(self) -> dict:
         hour = self.hour.value() / 2 if self._try_hour else None
-        state = display.preview_state(self.animate.isChecked(), hour, self._season())
+        state = display.preview_state(self.animate.isChecked(), hour, self._season(), self._sun())
         return {**state, **options.flowers(self._before._replace(**self._flowers))}
 
     def _draw(self) -> None:
@@ -613,7 +620,10 @@ class SettingsDialog(QDialog):
 
     def _season(self) -> str:
         """The season that the choice comes to today."""
-        return seasons.season_on(self._dates()[1], self.outside.currentData())
+        return seasons.season_on(self._dates()[1], self.outside.currentData(), self._place)
+
+    def _sun(self) -> seasons.Sun:
+        return seasons.sun_on(self._dates()[1], self.outside.currentData(), self._place)
 
     def _season_picked(self) -> None:
         self._show_light()
@@ -645,8 +655,8 @@ class SettingsDialog(QDialog):
         self.hour.setVisible(held)
         time = QTime(half // 2 % 24, half % 2 * 30)
         clock = QLocale().toString(time, QLocale.FormatType.ShortFormat)
-        self.hour.season = self._season()
-        light = seasons.light_name(half / 2, self.hour.season)
+        self.hour.sun = self._sun()
+        light = seasons.light_name(half / 2, self.hour.sun)
         self.light.setText(
             f"Always {clock}, {light}" if held else f"Now {light}"
         )

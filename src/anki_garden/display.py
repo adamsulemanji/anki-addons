@@ -11,15 +11,15 @@ from datetime import date as _date
 from typing import Optional
 
 from .options import Settings, flowers
-from .seasons import season_on
+from .seasons import Place, Sun, season_on, sun_on
 from .store import iso_date
 from .term import GARDEN_WEEKS
 
 PERKY = 0.99  # every pot but the last is watered
 
 
-def dressed(state: dict, settings: Settings) -> dict:
-    """A state as the settings want it shown."""
+def dressed(state: dict, settings: Settings, place: Place = None) -> dict:
+    """A state as the settings want it shown, where somebody is."""
     day = iso_date(state.get("day")) or _date.today()
     if settings.grow == "session" and state.get("session"):  # the garden's own progress goes on
         state = in_session(state)
@@ -27,7 +27,8 @@ def dressed(state: dict, settings: Settings) -> dict:
         state = {k: v for k, v in state.items() if k != "session"}
     state = {**state, **{k: v for k, v in flowers(settings).items() if v}}
     return {
-        **state, "season": season_on(day, settings.season),
+        **state, "season": season_on(day, settings.season, place),
+        **({"sun": list(sun_on(day, settings.season, place))} if place else {}),
         "thirst": state.get("thirst", 0.0) if settings.wilt else 0.0,
     }
 
@@ -78,11 +79,12 @@ PREVIEW_HOURS = {"spring": 6, "summer": 5, "autumn": 6, "winter": 8}
 
 
 def preview_state(
-    animate: bool, hour: Optional[float] = None, season: str = "spring"
+    animate: bool, hour: Optional[float] = None, season: str = "spring", sun: Optional[Sun] = None
 ) -> dict:
     """The full glasshouse in the early morning, or at an hour somebody tries.
     Just short of all watered: that would turn it gold at any hour."""
     return {
         "week": GARDEN_WEEKS, "watered": 0.99, "animate": animate,
         "hour": PREVIEW_HOURS[season] if hour is None else hour, "season": season,
+        **({"sun": list(sun)} if sun and hour is not None else {}),
     }

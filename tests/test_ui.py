@@ -117,7 +117,7 @@ class SettingsDialog(QDialog):
     """In place of settings.py, which is only widgets: what ui.py uses of it."""
 
     def __init__(self, parent, settings, dates, saved, new_garden, bring_back,
-                 can_bring_back, package, log, grown=None, revive=None):
+                 can_bring_back, package, log, grown=None, revive=None, place=None):
         super().__init__()
         self.revive, self.show_garden = lambda: revive(self), lambda: setattr(self, "drawn", True)
         self.dates, self.ok = dates, lambda: saved(self)
@@ -216,6 +216,8 @@ class Desk:
             Type=types.SimpleNamespace(WindowStateChange=105, Resize=14)
         )
         qt.QColor = lambda *_: None
+        self.zone = b"Etc/UTC"
+        qt.QTimeZone = types.SimpleNamespace(systemTimeZoneId=lambda: self.zone)
         qt.QWidget = type("QWidget", (QDialog,), {})
         qt.Qt = types.SimpleNamespace(
             WindowType=types.SimpleNamespace(Window=1),
@@ -677,6 +679,15 @@ def test_the_strip_waits_until_every_answer_is_counted(desk):
     desk.ui.refresh()
     desk.run_op()
     assert desk.ui.strip_state(state) is state and session.counted == 2
+
+
+def test_the_light_goes_by_the_time_zone(desk):
+    desk.draw()
+    assert "sun" not in desk.ui.known_state()  # a zone without a place: by the season alone
+    desk.zone = b"America/Chicago"
+    assert desk.ui.place() == (42, -88) and len(desk.ui.known_state()["sun"]) == 5
+    desk.zone = None
+    assert desk.ui.place() is None and "time zone" in desk.log
 
 
 def test_the_strip_blooms_and_the_sill_grows(desk):

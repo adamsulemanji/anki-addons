@@ -27,10 +27,10 @@ import aqt
 from aqt import gui_hooks
 from aqt.deckbrowser import DeckBrowser
 from aqt.operations import QueryOp
-from aqt.qt import QAction, qconnect
+from aqt.qt import QAction, QTimeZone, qconnect
 from aqt.utils import show_info, tooltip
 
-from . import display, messages, options, upkeep, web_pages
+from . import display, messages, options, seasons, upkeep, web_pages
 from .page_link import PageLink, WindowWatch
 from .service import GardenService
 from .settings_control import SettingsControl
@@ -163,7 +163,15 @@ class GardenUI:
         if session is None:
             return None
         state = session.service.cached_state(self.settings.animate, self.settings.hour)
-        return display.dressed(state, self.settings)
+        return display.dressed(state, self.settings, self.place())
+
+    def place(self) -> seasons.Place:
+        """About where this computer is. Asked each time, for a laptop travels."""
+        try:
+            return seasons.place_of(bytes(QTimeZone.systemTimeZoneId()).decode("ascii", "ignore"))
+        except Exception as exc:
+            self.log("asking for the time zone", exc)
+            return None
 
     def strip_state(self, state: dict) -> dict:
         """What the strip may show. Answers that no refresh has counted yet would
