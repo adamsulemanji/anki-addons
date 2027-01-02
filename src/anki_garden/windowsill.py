@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from aqt.qt import Qt
+from aqt.qt import QEvent, Qt, QWidget
 from aqt.webview import AnkiWebView
 
 from . import web_pages
@@ -14,10 +14,64 @@ from .upkeep import guarded
 FIT_MS = 300  # after the window has another size, until the windowsill follows
 
 
+class Glass(QWidget):
+    """Lies over the windowsill and tells its page where the pointer is. The page cannot
+    be given the pointer itself: a click on a web view takes the keyboard from the card."""
+
+    STEP = 6  # pixels to go before the page hears of it again
+
+    def __init__(self, web: Any, log: Any) -> None:
+        super().__init__(web.parentWidget())
+        self.web, self.log, self._at = web, log, None
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground)
+        self.setMouseTracking(True)
+        web.installEventFilter(self)
+        self._cover()
+
+    def _cover(self) -> None:
+        self.setGeometry(self.web.geometry())
+        self.raise_()
+        self.show()
+
+    def eventFilter(self, _web: Any, event: Any) -> bool:
+        if event.type() in (QEvent.Type.Resize, QEvent.Type.Move, QEvent.Type.Show):
+            self._cover()
+        return False
+
+    @guarded
+    def _tell(self, event: Any, down: bool) -> None:
+        x, y = event.pos().x(), event.pos().y()
+        if not down and self._at and abs(x - self._at[0]) < self.STEP and abs(y - self._at[1]) < self.STEP:
+            return
+        self._at = (x, y)
+        self.web.eval(web_pages.point_js(x, y, down))
+
+    def mouseMoveEvent(self, event: Any) -> None:
+        self._tell(event, False)
+
+    def mousePressEvent(self, event: Any) -> None:
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._tell(event, True)
+
+    mouseDoubleClickEvent = mousePressEvent
+
+    @guarded
+    def leaveEvent(self, _event: Any) -> None:
+        self._at = None
+        self.web.eval(web_pages.point_js())
+
+    def remove(self) -> None:
+        self.web.removeEventFilter(self)
+        self.hide()
+        self.deleteLater()
+
+
 class Windowsill:
     def __init__(self, ui: Any) -> None:
         self.ui, self.mw, self.log = ui, ui.mw, ui.log
         self.web: Any = None  # its web view, while there is one
+        self.glass: Any = None  # what lies over it
         self._fit_due = False
 
     def add(self) -> None:
@@ -31,7 +85,7 @@ class Windowsill:
         web = AnkiWebView(self.mw)
         try:
             web.setFixedHeight(self._height())
-            # It is only looked at. Keys and clicks belong to the reviewer.
+            # Keys and clicks belong to the reviewer. What may be touched, ``Glass`` says.
             web.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             web.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
             web.disable_zoom()
@@ -46,8 +100,17 @@ class Windowsill:
             self._discard(web)
             raise
         self.web = web
+        self._lay_glass()
+
+    @guarded
+    def _lay_glass(self) -> None:
+        """Without it the windowsill is only looked at."""
+        self.glass = Glass(self.web, self.log)
 
     def remove(self) -> None:
+        glass, self.glass = self.glass, None
+        if glass is not None:
+            glass.remove()
         web, self.web = self.web, None
         if web is not None:
             self.mw.mainLayout.removeWidget(web)

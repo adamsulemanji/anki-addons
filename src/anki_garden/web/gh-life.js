@@ -992,5 +992,5 @@
     });
     return q;
   }
-  GH.life = { ambient, bird, paint, applyNudges, plantAnchors, MIN, SPR: { BF, BFSIT, SNAIL } };
+  GH.life = { ambient, bird, paint, applyNudges, plantAnchors, MIN, SPR: { BF, BFSIT, SNAIL, BEE } };
 })();

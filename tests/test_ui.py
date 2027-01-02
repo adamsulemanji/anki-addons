@@ -216,10 +216,12 @@ class Desk:
             Type=types.SimpleNamespace(WindowStateChange=105, Resize=14)
         )
         qt.QColor = lambda *_: None
+        qt.QWidget = type("QWidget", (QDialog,), {})
         qt.Qt = types.SimpleNamespace(
             WindowType=types.SimpleNamespace(Window=1),
             FocusPolicy=types.SimpleNamespace(NoFocus=0),
-            WidgetAttribute=types.SimpleNamespace(WA_TransparentForMouseEvents=51),
+            WidgetAttribute=types.SimpleNamespace(WA_TransparentForMouseEvents=51, WA_NoSystemBackground=9),
+            MouseButton=types.SimpleNamespace(LeftButton=1, RightButton=2),
             ApplicationState=types.SimpleNamespace(ApplicationActive=4),
         )
         qt.QVBoxLayout = lambda *_: Web()
@@ -743,6 +745,27 @@ def test_the_sill_follows_the_size_of_the_window(desk):
     desk.go("deckBrowser")
     desk.ui._watch.eventFilter(None, sizes)
     assert desk.ui.sill.web is None and not desk.ui.sill._fit_due and desk.log == ""
+
+
+def test_the_sill_hears_of_the_pointer_and_never_gets_it(desk):
+    desk.hooks.state_did_change("review", "overview")
+    sill, glass, told = desk.ui.sill.web, desk.ui.sill.glass, []
+    sill.eval = told.append
+
+    def at(x, y, button=0):
+        return types.SimpleNamespace(pos=lambda: types.SimpleNamespace(x=lambda: x, y=lambda: y), button=lambda: button)
+
+    glass.mouseMoveEvent(at(100, 20))
+    glass.mouseMoveEvent(at(102, 21))  # hardly moved
+    glass.mousePressEvent(at(102, 21, 1))
+    glass.mousePressEvent(at(102, 21, 2))  # the other button is not for us
+    glass.leaveEvent(None)
+    assert [js.partition("Garden.point")[2] for js in told] == ["(100,20,false)", "(102,21,true)", "(null,0,false)"]
+    sill.eval = lambda _js: 1 / 0
+    glass.mousePressEvent(at(5, 5, 1))
+    assert "ZeroDivisionError" in desk.log  # and not in Anki
+    desk.hooks.state_did_change("deckBrowser", "review")
+    assert desk.ui.sill.glass is None and glass.rejected == 0
 
 
 def test_the_sill_goes_with_the_profile_and_sleeps_with_anki(desk):

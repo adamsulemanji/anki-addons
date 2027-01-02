@@ -2,6 +2,14 @@
 
 What a user would notice, newest first. Versions match `human_version` in the add-on's manifest.
 
+## Unreleased
+
+- The pots under your cards notice you: plants lean towards the mouse, and a click makes one sway and drop a few petals. It never takes the keyboard
+  from your card.
+- A snail walks along the shelf as you get through the deck, and is at the other end when you are done. Over the weeks it goes by the day's work.
+- At a quarter, half and three quarters of the way something small happens: a bee, a robin on the watering can, a breeze. At night
+  there are fireflies and a moth, and in winter no bee.
+
 ## 1.3.1 (2027-01-01)
 
 - The garland is yours to choose, and no longer there by itself: under "Decorations" on the page "Arrange flowers" one click hangs it up

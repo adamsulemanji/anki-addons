@@ -1,9 +1,10 @@
 /* Anki Flower Garden — the windowsill: a low shelf of pots under the cards, while somebody studies.
  *
- * Load after gh-strip.js, whose can and water it borrows. The pots, plants and colours are the garden's own.
+ * Load after gh-strip.js, whose can and water it borrows, and gh-company.js. The pots, plants and colours are the garden's own.
  *
  * GH.sill = { w, h, draw(g, f, state), busy(f, state), wet(week, watered), plan(week), EVENT, HOVER }, used like GH.strip.
- *   state: week, watered, hour, event, still, season (for the hours of its light), thirst. There is no weather, no creature and no pointer here.
+ *   state: week, watered, hour, event, still, season (for the hours of its light), thirst. There is no weather. far, walk, treat,
+ *   near and pokes are for the company it has: gh-company.js.
  *
  * The iron is in the colour of the house, the pots stand together in the middle when some places are empty, and one decoration of the
  * garden keeps the can company. Behind them is a little of the light outside. When all is done (state.finish: { since }) every plant
@@ -17,7 +18,8 @@
   'use strict';
   const GH = window.GH,
     C = GH.C,
-    S = GH.S;
+    S = GH.S,
+    COMPANY = GH.company;
   const W = 336,
     H = 50,
     M = 168,
@@ -357,10 +359,13 @@
         now2 = u >= 0 && u < PLEN ? PX.seq(u, PERK) : st.still || u >= 0 ? 'rest' : GH.idleFrame(set, q.i, f, SWAY);
       const fr = bad ? GH.ail(set.slack, bad, true) : set[t < 0 ? 'slack' : t < PLEN ? PX.seq(t, PERK) : now2] || set.rest;
       g.spr(pot, q.x, BASE, { anchor: 'bc' });
-      g.spr(fr, q.x, BASE - pot.h + 3, { anchor: 'bc' });
+      g.spr(COMPANY.lean(fr, COMPANY.leans(q, f, st)), q.x, BASE - pot.h + 3, { anchor: 'bc' });
       if (u >= 0) GH.sparks(g, q.x, BASE - pot.h + 3, set.rest, u);
+      COMPANY.touched(g, q, set, BASE - pot.h + 3, f, st, light > 4);
     });
+    COMPANY.snail(g, f, st);
     GH.strip.drawCan(g, now.can || REST);
+    COMPANY.treat(g, f, st, now.L, now.can || REST, false);
     if (now.can) GH.strip.drawWater(g, now.can, now.t);
     visitor(g, now.L, done);
     if (done >= 0 && GH.moments)
@@ -380,6 +385,9 @@
         const c = map.get(g.d[i]);
         if (c !== undefined) g.d[i] = c;
       }
+    g.push(g.w >> 1, 0);
+    COMPANY.treat(g, f, st, now.L, now.can || REST, true);
+    g.pop();
     glow(g, light, st.theme);
   }
 
@@ -398,6 +406,7 @@
       const now = resolve(f, st);
       if (now.on || resolve(f + 1, st).on) return true;
       if (st.still) return false;
+      if (COMPANY.busy(f, st)) return true;
       if (doneAt(f, st) >= 0 || doneAt(f + 1, st) >= 0) return true;
       return now.L.some(function (q) {
         if (now.since(q) < 0) return false;

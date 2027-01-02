@@ -107,6 +107,16 @@
     };
   };
 
+  /** How much is done, 0 to 1: of the deck in a garden that grows with each study session, else of the day. */
+  _.far = function (s) {
+    return s.session ? clamp(s.week / 16, 0, 1) : s.watered;
+  };
+  /** The quarter of the way that was reached between two of those: 1, 2 or 3, or 0. The end has its own moment. */
+  _.quarter = function (from, to) {
+    const n = Math.floor(to * 4 + 1e-9);
+    return n > Math.floor(from * 4 + 1e-9) && n < 4 ? n : 0;
+  };
+
   /** Does going from one level to another water at least one more pot on the strip, or finish the day? wet: GH.strip.wet */
   _.earns = function (week, from, to, wet) {
     return to > from && (to >= 1 || wet(week, to) > wet(week, from));
@@ -310,6 +320,10 @@
     o.event = still ? null : it.event || it.after;
     o.grew = still ? null : it.grew;
     o.finish = still ? null : it.finish;
+    if (it.kind === 'sill') {
+      o.far = _.far(s);
+      if (!still) Object.assign(o, { walk: it.walk, treat: it.treat, near: it.near, pokes: it.pokes });
+    }
     // with motion off the pointer's answer is its last frame, held
     o.hover = still ? (it.over ? -1000 : null) : it.hover;
     o.left = still ? null : it.left;
@@ -367,9 +381,16 @@
       it.after = back(it.after);
       it.grew = back(it.grew);
       it.finish = back(it.finish);
+      it.walk = back(it.walk);
+      it.treat = back(it.treat);
+      it.near = back(it.near);
+      it.pokes = it.pokes.map(back);
       if (it.hover !== null) it.hover -= TICKS;
       if (it.left !== null) it.left -= TICKS;
-    } else it.grew = it.finish = it.after = it.hover = it.left = null; // the clock was set back, or this is the morning after: all of it is over
+    } else {
+      it.grew = it.finish = it.after = it.hover = it.left = it.walk = it.treat = it.near = null;
+      it.pokes = [];
+    } // the clock was set back, or this is the morning after: all of it is over
     it.checked = f;
     it.dirty = true;
   }
@@ -505,6 +526,19 @@
         return old === null || old < q.st;
       });
   }
+  /** The snail goes on, and a quarter of the way has its moment, after the can's. */
+  function accompany(it, was, s, f, goesOn) {
+    const from = _.far(was),
+      to = _.far(s);
+    if (!goesOn || !moving(it) || to < from) {
+      it.walk = null;
+      return;
+    }
+    if (to === from) return;
+    it.walk = { from: window.GH.company.farAt(f, { far: from, walk: it.walk }), to: to, since: f };
+    const n = _.quarter(from, to);
+    if (n) it.treat = { n: n, since: f + (it.event ? artOf(it).EVENT : 0) };
+  }
   const finished = function (s) {
     return s.session ? s.session.cards > 0 && s.week >= 16 : s.watered >= 1;
   };
@@ -540,6 +574,7 @@
       if (known && !newDay && !finished(was) && finished(s) && moving(it))
         it.finish = { since: f + (it.event ? artOf(it).EVENT : 0) };
       else if (!finished(s)) it.finish = null;
+      accompany(it, was, s, f, known && !newDay);
     }
     if (it.kind === 'strip') it.finish = s.finish;
     const tip = _.tooltip(s);
@@ -614,6 +649,39 @@
   function touch() {
     touched = performance.now();
     if (dozing && awake && !document.hidden) attend();
+  }
+  /** The pointer is over the windowsill, at x, y of the page, or it has gone: null. Python says so, for the page itself never
+   *  gets a click: it must not take the keyboard from the card. down: it was pressed. */
+  function point(x, y, down) {
+    touch();
+    if (asleep()) return;
+    const f = tick();
+    items.forEach(function (it) {
+      if (it.kind !== 'sill' || !moving(it)) return;
+      const r = it.canvas.getBoundingClientRect(),
+        X = Math.round((x - r.left) / it.scale - it.surface.w / 2),
+        Y = (y - r.top) / it.scale;
+      if (x === null || Math.abs(X) > it.surface.w / 2 || Y < 0 || Y > it.surface.h) {
+        if (it.near) it.dirty = true;
+        it.near = null;
+        return;
+      }
+      if (!it.near || it.near.x !== X) it.near = { x: X, since: f };
+      if (down) poke(it, f, X, Y);
+      it.dirty = true;
+    });
+  }
+  function poke(it, f, x, y) {
+    const art = window.GH.company,
+      o = optsFor(it, false),
+      i = art.hit(artOf(it).plan(it.state.week), f, o, x, y);
+    if (i === -1) return;
+    it.pokes = it.pokes
+      .filter(function (p) {
+        return f - p.since < art.POKE && p.i !== i;
+      })
+      .concat({ i: i, n: ++it.poked, since: f });
+    if (i === art.SNAIL && it.walk) it.walk = { from: art.farAt(f, o), to: it.walk.to, since: f + art.TUCKED }; // it waits in its house
   }
   /** Time to doze: untouched for long enough, nothing playing or waiting its turn, and no visitor on stage. */
   function weary(f) {
@@ -728,6 +796,11 @@
       after: null, // the beat that has just played: the art counts its visitors from there, so none pops up half-way
       finish: null, // the day, or the deck of this session, was done while somebody watched: { since }. The strip is told by Python
       grew: null, // the garden has got further while somebody watched: { from: the week before, since }
+      walk: null, // what gh-company.js draws on the windowsill
+      treat: null,
+      near: null,
+      pokes: [],
+      poked: 0, // clicks so far
       played: null,
       over: false,
       hover: null,
@@ -877,6 +950,11 @@
           shown: it.shown,
           event: it.event,
           finish: it.finish,
+          far: _.far(it.state),
+          walk: it.walk,
+          treat: it.treat,
+          near: it.near,
+          pokes: it.pokes,
           hover: it.hover,
           left: it.left,
         };
@@ -884,7 +962,7 @@
     });
   }
 
-  window.Garden = { setState: setState, setAwake: setAwake, touch: touch, items: items, stopAll: stopAll, debug: debug, _: _ };
+  window.Garden = { setState: setState, setAwake: setAwake, touch: touch, point: point, items: items, stopAll: stopAll, debug: debug, _: _ };
   if (document.readyState === 'loading') on(document, 'DOMContentLoaded', boot);
   boot();
 })();

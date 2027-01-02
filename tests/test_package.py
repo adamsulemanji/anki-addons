@@ -93,6 +93,7 @@ def test_holds_exactly_what_ships(addon):
         "web/gh-can.js",
         "web/gh-strip.js",
         "web/gh-plants.js",
+        "web/gh-company.js",
         "web/gh-sill.js",
         "web/px.js",
         "web/next.js",

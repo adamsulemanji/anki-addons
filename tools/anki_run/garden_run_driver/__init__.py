@@ -355,7 +355,7 @@ def rebuild():
 
 def click(web, x: float, y: float):
     """A real mouse click, through Qt."""
-    target, at = web.focusProxy(), QPointF(x, y)
+    target, at = web.focusProxy() or web, QPointF(x, y)
     for kind, buttons in (
         (QEvent.Type.MouseButtonPress, Qt.MouseButton.LeftButton),
         (QEvent.Type.MouseButtonRelease, Qt.MouseButton.NoButton),
@@ -1305,10 +1305,20 @@ def sill():
     check("it shows today", first["kind"] == "sill" and first["shown"] > 0, first)
     shot(mw, "before")
     focus = QApplication.focusWidget()
-    yield from click(mw.web, 20, 20)
+    glass = addon().sill.glass
     at = web.mapTo(mw, web.rect().center())
-    check("a click goes through it", mw.childAt(at) is not web
-          and not web.isAncestorOf(mw.childAt(at) or mw), str(mw.childAt(at)))
+    check("a click never reaches the page itself", mw.childAt(at) is glass and glass.geometry() == web.geometry(),
+          [str(mw.childAt(at)), str(glass.geometry()), str(web.geometry())])
+    x = yield (web, "(r=>Math.round(r.left+r.width/2+GH.sill.plan(Garden.items[0].state.week)[0].x))"
+                    "(document.querySelector('canvas').getBoundingClientRect())")
+    card = mw.reviewer.card.id
+    yield from click(glass, x, 20)
+    yield 200
+    d = (yield (web, "JSON.stringify(Garden.debug())"))["items"][0]
+    check("a pot that is clicked answers", len(d["pokes"]) == 1 and d["near"], [d["pokes"], d["near"]])
+    check("and the keyboard and the card stay as they were", QApplication.focusWidget() is focus
+          and mw.reviewer.card.id == card and mw.reviewer.state == "question", str(QApplication.focusWidget()))
+    shot(mw, "touched")
     # A card with a picture far higher than the window, as Sketchy cards have.
     yield (mw.web, """(() => { const d = document.createElement('div'); d.id = 'tall';
         d.style.cssText = 'width:420px;height:2400px;margin:auto;background:linear-gradient(#9cc,#c9c)';

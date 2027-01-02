@@ -22,7 +22,7 @@ SCRIPTS = (
     "gh-house.js", "gh-planted.js", "gh-can.js", "gh-strip.js", "gh-moments.js", "gh-plants.js",
     "garden.js",
 )
-SILL_SCRIPTS = SCRIPTS[:-2] + ("gh-sill.js",) + SCRIPTS[-2:]
+SILL_SCRIPTS = SCRIPTS[:-2] + ("gh-company.js", "gh-sill.js") + SCRIPTS[-2:]
 STRIP_SCRIPTS = SCRIPTS + ("next.js",)
 SHOP_SCRIPTS = SCRIPTS[:-1] + ("shop.js",)
 WEB_EXPORTS = r"web/[a-z-]+\.js"  # what Anki's web server may hand out
@@ -135,6 +135,11 @@ def sill_html(package: str) -> str:
         f'<canvas data-garden="sill" width="{SILL_W}" height="{SILL_H}"></canvas></div>'
         + _scripts(package, SILL_SCRIPTS)
     )
+
+
+def point_js(x: Optional[int] = None, y: int = 0, down: bool = False) -> str:
+    """The pointer is there on the windowsill, or gone."""
+    return f"window.Garden&&Garden.point({to_js(x)},{y},{to_js(down)})"
 
 
 def sill_head(state: dict, awake: bool = True) -> str:

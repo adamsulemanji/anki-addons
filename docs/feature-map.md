@@ -61,6 +61,7 @@ anki-flower-garden/
 │       ├── gh-can.js             # the watering can's visit
 │       ├── gh-strip.js           # all of it together: the picture on the deck screen
 │       ├── gh-moments.js         # night life, rare moments, garlands, the finish
+│       ├── gh-company.js         # its snail, the small moments, and plants that answer to the mouse
 │       ├── gh-sill.js            # the windowsill
 │       ├── gh-plants.js          # puts what somebody chose into the places
 │       ├── garden.js             # the page runtime: mount, loop, state, clock
@@ -149,3 +150,4 @@ fauna · calendar seasons · sound · day-one script · congratulations screen �
 | 2027-01-01 | **Decorations, trees and special pots**, all there from the start: nothing has to be unlocked. Trees stand behind the house, so that they hide no flower. Decorations gain company in stages, since a gnome cannot grow |
 | 2027-01-01 | **One catalogue.** Plants, items, places, themes and hours were written down in Python and in JavaScript, with tests that compared them. Both read `web/catalog.js` now |
 | 2027-01-01 | **Files by subject.** `shell.py`, `ui.py`, `gh-art.js` and `gh-strip.js` had become everything files. The walk-in garden's code is gone. `tests/web/pictures.json` showed at every step that no picture changed |
+| 2027-01-01 | **The windowsill answers to the mouse**, which replaces "it is not a button" of 2026-12-31. It still opens nothing and never takes the keyboard. The snail has no number and never goes faster for quick answers |
