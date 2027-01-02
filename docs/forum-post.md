@@ -9,7 +9,7 @@ A little glasshouse sits above your decks. Open a deck and the pots under your c
 **What's different from the original**
 
 - **A shelf of your pots under the cards** while you review. No pop-ups, no sounds, no streaks, and you can switch it off.
-- **Three ways to grow:** fresh seedlings every session, one garden over weeks or until an exam, or always in bloom.
+- **Two ways to grow:** with each deck you study, or one garden over weeks or until an exam.
 - **Arrange it yourself:** 50 plants (cacti and succulents too), trees, decorations, special pots and six house colors. Everything is free from the start.
 - **Themes, "Surprise me" and saved gardens** for when you want something new.
 - **Seasons and time of day** that follow your calendar and clock, or stay where you set them.
@@ -31,7 +31,7 @@ You need Anki 23.10 or later on a computer. It can't run together with the origi
 **Good to know**
 
 - It only reads your reviews. It never changes your cards or your schedule.
-- No account and no tracking. It goes online only if you switch on "Tell me about new versions" in the settings, which asks GitHub for the newest version number when you open them.
+- No account and no tracking. It never goes online.
 - I built this with a lot of help from an AI coding assistant. It has automated tests on Windows, macOS and Linux, and the source is open if you'd like to look.
 
 **Credit**

@@ -150,10 +150,9 @@ def shop_html(package: str) -> str:
     return '<div id="shop"></div>' + _scripts(package, SHOP_SCRIPTS)
 
 
-def shop_head(settings: Settings, season: str, playing: Optional[dict] = None) -> str:
-    """``playing``: the random garden of this study session, which can be kept."""
+def shop_head(settings: Settings, season: str) -> str:
     what = {**flowers(settings), "hour": settings.hour, "season": season,
-            "saved": settings.saved, "playing": playing}
+            "saved": settings.saved}
     return f"<style>\n{SHOP_CSS}</style><script>window.SHOP={to_js(what)};</script>"
 
 

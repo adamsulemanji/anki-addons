@@ -42,7 +42,6 @@ anki-flower-garden/
 │   ├── windowsill.py             # the web view under the cards
 │   ├── settings_control.py       # opens and saves the settings; reset, bring back, revive
 │   ├── settings.py / widgets.py  # the dialog, and its hand-drawn parts
-│   ├── updates.py                # the only code that goes online, if asked to
 │   ├── config.json / config.md / manifest.json
 │   └── web/                      # in the order they load
 │       ├── catalog.js            # every plant, item, pot, paint, place, theme and hour of light
@@ -151,3 +150,4 @@ fauna · calendar seasons · sound · day-one script · congratulations screen �
 | 2027-01-01 | **One catalogue.** Plants, items, places, themes and hours were written down in Python and in JavaScript, with tests that compared them. Both read `web/catalog.js` now |
 | 2027-01-01 | **Files by subject.** `shell.py`, `ui.py`, `gh-art.js` and `gh-strip.js` had become everything files. The walk-in garden's code is gone. `tests/web/pictures.json` showed at every step that no picture changed |
 | 2027-01-01 | **The windowsill answers to the mouse**, which replaces "it is not a button" of 2026-12-31. It still opens nothing and never takes the keyboard. The snail has no number and never goes faster for quick answers |
+| 2027-01-01 | **Fewer settings again.** "Always in bloom" is now a switch for the glasshouse in "Each session", where the pots go on growing. Gone: the random garden each session, for there is "Surprise me", and the version check, so nothing goes online. Old settings are read and dropped (`options.RETIRED`) |

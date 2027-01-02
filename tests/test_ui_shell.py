@@ -99,7 +99,7 @@ def test_anything_else_is_ignored(text):
     ],
 )
 def test_settings_survive_whatever_was_typed(config, expected):
-    assert tuple(options.read_settings(config)[0]) == (*expected, None, None, True, True, "auto", True, False, (), (), "session", False, (), "green", False, (), False, True)
+    assert tuple(options.read_settings(config)[0]) == (*expected, None, None, True, True, "auto", True, (), (), "session", (), "green", False, (), True)
 
 
 JUNK = [
@@ -115,8 +115,8 @@ def test_a_bad_setting_spoils_only_itself_and_is_named(key, junk):
     settings, bad = options.read_settings({**typed, key: junk})
     fine = {
         "animate": isinstance(junk, bool), "show_strip": isinstance(junk, bool),
-        "show_sill": isinstance(junk, bool), "surprise": isinstance(junk, bool), "house_in_bloom": isinstance(junk, bool), "wilt": isinstance(junk, bool), "earn": isinstance(junk, bool),
-        "bloom": isinstance(junk, bool), "updates": isinstance(junk, bool), "garland": isinstance(junk, bool),
+        "show_sill": isinstance(junk, bool), "house_in_bloom": isinstance(junk, bool), "wilt": isinstance(junk, bool), "earn": isinstance(junk, bool),
+        "garland": isinstance(junk, bool),
         "spots": junk == {}, "pots": junk == {}, "decor": junk == {},
         "paint": False, "saved": junk == [], "season": False, "hour": junk is None or junk is JUNK[3], "grow": False,
     }.get(key, junk is None)
@@ -142,7 +142,7 @@ def test_a_config_is_written_as_it_is_read():
     config = options.new_config({"hour": 3, "other": 1}, settings)
     assert config == {"animate": False, "show_strip": True, "hour": 6.5,
                       "start": "2026-08-17", "end": None, "show_sill": True, "wilt": True,
-                      "season": "auto", "earn": True, "bloom": False, "spots": {}, "pots": {}, "decor": {}, "surprise": False, "house_in_bloom": True, "paint": "green", "garland": False, "saved": [], "updates": False,
+                      "season": "auto", "earn": True, "spots": {}, "pots": {}, "decor": {}, "house_in_bloom": True, "paint": "green", "garland": False, "saved": [], 
                       "grow": "session", "other": 1}
     assert options.read_settings(json.loads(json.dumps(config))) == (settings, [])
     assert options.new_config(None, options.Settings())["start"] is None
@@ -465,10 +465,9 @@ def test_the_picture_in_the_settings_is_a_full_house_in_the_early_morning():
     (1, "winter"), (2, "winter"), (3, "spring"), (5, "spring"), (6, "summer"),
     (8, "summer"), (9, "autumn"), (11, "autumn"), (12, "winter"),
 ])
-def test_the_calendar_has_a_season_and_the_south_the_other(month, north):
-    day, names = date(2026, month, 15), seasons.SEASONS
+def test_the_calendar_has_a_season(month, north):
+    day = date(2026, month, 15)
     assert seasons.season_on(day) == north
-    assert seasons.season_on(day, "auto-south") == names[(names.index(north) + 2) % 4]
     assert seasons.season_on(day, "summer") == "summer"
 
 
@@ -494,12 +493,13 @@ def test_every_hour_has_one_light_and_the_picture_is_early(season):
     assert seasons.light_name(display.preview_state(True, None, season)["hour"], season) == "early morning"
 
 
-def test_always_in_full_bloom_changes_only_what_is_shown():
-    state = {"day": "2026-12-31", "week": -1.0, "watered": 0.4, "thirst": 9.0}
-    before = json.dumps(state)
-    shown = display.dressed(state, options.Settings(bloom=True))
-    assert (shown["week"], shown["thirst"], shown["watered"]) == (16.0, 0.0, 0.4)
-    assert json.dumps(state) == before
+def test_settings_that_are_no_more():
+    old = {"bloom": True, "surprise": True, "updates": True, "grow": "weeks", "house_in_bloom": False, "season": "auto-south", "other": 1}
+    settings, bad = options.read_settings(old)
+    assert settings == options.Settings() and not bad  # who had "Always in bloom" keeps a glasshouse in bloom
+    assert options.read_settings({**old, "bloom": False})[0].grow == "weeks"
+    config = options.new_config(old, settings)
+    assert config["other"] == 1 and not set(options.RETIRED) & set(config)
 
 
 def test_a_garden_of_one_study_session():
@@ -518,7 +518,6 @@ def test_a_garden_of_one_study_session():
     early = {"done": 1, "cards": 10, "progress": 0.1, "left": 9}  # reviews done, new cards left
     early = display.dressed({**state, "session": early, "watered": 1.0, "event": event}, settings)
     assert early["watered"] == 0.99 and early["event"] is None
-    assert "session" not in display.dressed(state, settings._replace(bloom=True))
     assert "session" not in display.dressed(state, options.Settings(grow="weeks"))
 
 
@@ -535,24 +534,6 @@ def test_the_house_is_in_bloom_while_the_pots_grow():
     assert display.house_in_bloom(display.dressed(state, weeks), weeks)["week"] == 3.0
 
 
-def test_each_session_has_a_garden_of_its_own():
-    gardens = [catalog.surprise(1_800_000_000_000 + n * 977) for n in range(60)]
-    assert len({json.dumps(g) for g in gardens}) == 60 and gardens[3] == catalog.surprise(1_800_000_000_000 + 3 * 977)
-    for g in gardens:
-        read, bad = options.read_settings(g)
-        assert not bad and options.flowers(read) == g and len(g["spots"]) == catalog.PLACES
-        assert {"0", "1", "2", "3", "4"} <= set(g["decor"]) and "empty" not in json.dumps(g)  # the later places now and then
-        assert len(set(g["decor"].values())) == len(g["decor"]) and len(set(g["pots"].values())) <= 3
-    state = {"week": 3.0, "watered": 0.2, "session": {"done": 0, "cards": 0, "progress": 0.0, "seed": 7}}
-    mine = options.Settings(spots=((3, "none"),))
-    assert display.dressed(state, mine)["spots"] == {"3": "none"} and display.playing(state, mine) is None
-    mine = mine._replace(surprise=True)
-    assert display.dressed(state, mine)["spots"] == catalog.surprise(7)["spots"]
-    assert display.playing(state, mine) == catalog.surprise(7) and display.playing(None, mine) is None
-    for other in (mine._replace(grow="weeks"), mine._replace(bloom=True)):
-        assert display.dressed(state, other)["spots"] == {"3": "none"}
-
-
 def test_pots_can_be_empty_and_plants_can_stand_on_the_grass():
     garden = {"spots": {"1": "empty-pot", "4": "empty-basket", "5": "empty-box"},
               "pots": {"1": "teal", "21": "starry"}, "decor": {"5": "tulip", "9": "cherry"}}
@@ -567,7 +548,7 @@ def test_the_catalogue_makes_sense():
     assert catalog.PLACES == 16 and len(catalog.YARD) == 11  # saved gardens have them by number
     assert seasons.SEASONS == ("spring", "summer", "autumn", "winter")
     assert catalog.PAINTS[0] == "green" and options.Settings().paint == "green"
-    for theme in catalog.THEMES:  # a pick from each list always fits, and is enough for the places that are always filled
+    for theme in catalog._ALL["themes"]:  # a pick from each list always fits, and is enough for the places that are always filled
         assert all(set(theme[kind]) <= set(catalog.OF_KIND[kind]) for kind in catalog.OF_KIND), theme["name"]
         assert set(theme["yard"]) | set(theme["tree"]) <= set(catalog.DECOR) and set(theme["glazes"]) <= set(catalog.GLAZES)
         assert set(theme["paints"]) <= set(catalog.PAINTS) and len(theme["glazes"]) >= 3
@@ -585,7 +566,7 @@ def test_what_the_shop_says_with_every_place_filled():
 
 
 def test_gardens_are_saved_and_come_back():
-    gardens = [catalog.surprise(n) for n in range(options.MAX_SAVED)]
+    gardens = [{"spots": {str(n): "poppy"}, "pots": {"3": "teal"}, "decor": {"0": "gnome"}, "paint": "rose"} for n in range(options.MAX_SAVED)]
     got = messages.parse_saved("garden:saved:" + json.dumps({"gardens": gardens}))
     assert list(got) == gardens
     config = json.loads(json.dumps(options.new_config({}, options.Settings(saved=got, paint="rose"))))
@@ -593,13 +574,10 @@ def test_gardens_are_saved_and_come_back():
     assert not bad and read.saved == got and read.paint == "rose"
     assert display.dressed({"week": 3.0}, read)["paint"] == "rose"
     assert "paint" not in display.dressed({"week": 3.0}, options.Settings())
-    # the garland: only if it was hung, also in a random garden and in a saved one
-    hung = options.Settings(garland=True, surprise=True)
+    # the garland: only if it was hung, also in a saved garden
+    hung = options.Settings(garland=True)
     assert "garland" not in display.dressed({"week": 3.0}, options.Settings())
     assert display.dressed({"week": 3.0}, hung)["garland"] is True
-    session = {"week": 3.0, "watered": 0.5, "session": {"progress": 0.5, "seed": 3}}
-    assert display.dressed(session, hung)["garland"] is True and display.playing(session, hung)["garland"] is True
-    assert "garland" not in display.playing(session, hung._replace(garland=False))
     one = {**gardens[0], "garland": True}
     assert options.usable_gardens([one]) == (one,) and options.usable_gardens([{**one, "garland": "yes"}]) is None
     assert options.read_settings({"garland": True})[0].garland is True and options.read_settings({"garland": 3})[1] == ["garland"]

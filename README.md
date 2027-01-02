@@ -27,7 +27,7 @@ you are, and when the deck is done for today, they are in full bloom. The glassh
 everything for the day and it turns gold.
 
 Would you rather grow one garden over a whole semester, or toward an exam? It can do that too: see
-[Three ways to grow](#three-ways-to-grow).
+[Two ways to grow](#two-ways-to-grow).
 
 <table>
   <tr>
@@ -98,18 +98,17 @@ like one: a book keeps up to eight, and a click on its picture brings a garden b
   <img src="docs/media/shop.png" width="640" alt="Arranging the flowers: the garden in full bloom, and beside it shelves of plants to choose from">
 </p>
 
-## Three ways to grow
+## Two ways to grow
 
-In Tools → Garden settings…, "How it grows" has three choices:
+In Tools → Garden settings…, there are two choices:
 
 - **Each session.** The pots under your cards start as seedlings. Each card you finish makes them grow, and they are in full bloom
   when the deck's cards for today are done: a small deck blooms fast, a big one slowly. After a break of ten minutes it starts
-  again. The glasshouse stays in bloom meanwhile, unless you turn off "Glasshouse always in bloom": then it grows along. Choose in
-  the settings what each session grows: your own garden, or a random one. This is how a new garden begins.
+  again. The glasshouse stays in bloom meanwhile, unless you turn off "Glasshouse always in bloom": then it grows along.
+  This is how a new garden begins.
 - **Over the weeks.** One garden that fills up over about sixteen weeks of study, six months, a year, or by a date you pick,
   such as an exam. Plants wilt when you miss days, which you can switch off. "Revive all plants" in
   the settings brings them all back at one click.
-- **Always in bloom.** Every flower, all the time.
 
 Your garden over the weeks is kept and goes on growing whichever you choose, so you can switch at any time.
 
@@ -125,11 +124,11 @@ own dates.
 
 **Does it change my cards?**
 No. It only reads your review history and how many cards are due. There's no account and
-no tracking, and it does not go online unless you ask it to, see below.
+no tracking, and it never goes online.
 
 **How do I get new versions?**
-In Garden settings → More options, switch on "Tell me about new versions". Each time you open the settings it then asks
-GitHub for the newest version and shows a link if there is one. It sends nothing about you. It is off to begin with.
+Download the newest file from the [releases](https://github.com/adamsulemanji/anki-addons/releases?q=anki-flower-garden&expanded=true)
+and install it over the old one. Your garden and your settings stay.
 
 **Does it work on my phone?**
 Anki's phone apps can't run add-ons. Reviews you do there still water the garden once they sync.

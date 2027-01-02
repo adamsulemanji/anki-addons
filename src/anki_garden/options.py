@@ -12,6 +12,7 @@ from .seasons import SEASON_CHOICES
 from .store import iso_date
 
 GROW_STYLES = ("weeks", "session")
+RETIRED = ("bloom", "surprise", "updates")  # settings there once were
 MAX_SAVED = 8  # gardens to come back to
 
 
@@ -25,17 +26,14 @@ class Settings(NamedTuple):
     wilt: bool = True
     season: str = "auto"
     earn: bool = True
-    bloom: bool = False
     # From the flower shop: (place, plant) and (place, pot). What is not named is as usual.
     spots: Tuple[Tuple[int, str], ...] = ()
     pots: Tuple[Tuple[int, str], ...] = ()
     grow: str = "session"  # seedlings that grow while you study, then start again; or "weeks"
-    surprise: bool = False  # a random garden for each study session, and not your own
     decor: Tuple[Tuple[int, str], ...] = ()  # (place in the yard, decoration or tree)
     paint: str = PAINTS[0]  # of the glasshouse
     garland: bool = False  # under the glass; what it is made of goes by the season
     saved: Tuple[dict, ...] = ()  # gardens to come back to, each as ``flowers`` has it
-    updates: bool = False  # ask GitHub for a newer version while the settings are open
     house_in_bloom: bool = True  # only the pots under the cards grow with the session
 
 
@@ -52,6 +50,10 @@ def read_settings(config: Any) -> Tuple[Settings, List[str]]:
     value was of no use. Those get their default. Never raises."""
     if not isinstance(config, dict):
         return Settings(), ["everything"]
+    if config.get("bloom") is True:  # until 1.3.1 "Always in bloom" was a way to grow of its own
+        config = {**config, "grow": "session", "house_in_bloom": True}
+    if config.get("season") == "auto-south":  # the same
+        config = {**config, "season": "auto"}
     good, bad = {}, []
     for key, default in Settings()._asdict().items():
         value = config.get(key, default)
@@ -140,9 +142,10 @@ def usable_gardens(value: Any) -> Optional[Tuple[dict, ...]]:
 
 def new_config(old: Any, settings: Settings) -> dict:
     """The add-on's config with these settings in it. Anything else that is in
-    there stays."""
+    there stays, but for settings that are no more."""
+    old = {k: v for k, v in old.items() if k not in RETIRED} if isinstance(old, dict) else {}
     dates = {k: v and v.isoformat() for k, v in (("start", settings.start), ("end", settings.end))}
-    return {**(old if isinstance(old, dict) else {}), **settings._asdict(), **dates,
+    return {**old, **settings._asdict(), **dates,
             **flowers(settings), "saved": list(settings.saved)}
 
 

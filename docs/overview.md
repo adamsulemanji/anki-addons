@@ -321,14 +321,12 @@ way cannot bring back the start date from before a new garden.
 | `show_strip` | `true` | the glasshouse above the deck list |
 | `show_sill` | `true` | the windowsill under the cards |
 | `spots`, `pots` | `{}` | from the flower shop: place to plant or `"none"`, place to glaze; what is not named is as usual |
-| `surprise` | `true` | each study session has other flowers, pots, trees and decorations (`catalog.surprise`, by the last answer before it) |
 | `house_in_bloom` | `true` | with `grow: "session"` only the pots under the cards grow, and the glasshouse is in full bloom |
 | `garland` | `false` | a garland under the glass, by the season (`GH.moments.swag`); sent to the pages only when it is `true` |
 | `decor` | `{}` | from the same page: place in the yard (0 to 2) or behind the house (3, 4) to decoration or tree |
-| `bloom` | `false` | every page is given week 16 and no thirst; the garden file goes on as it is |
 | `earn` | `true` | study earns the garden week (`state.so_far`); off: the calendar sets it. A garden that has earned nothing has week -1, and no plants |
 | `wilt` | `true` | plants wilt after missed days; off sends the page a thirst of 0 |
-| `season` | `"auto"` | the calendar's, `"auto-south"`, or one of the four |
+| `season` | `"auto"` | the calendar's or one of the four |
 | `hour` | `null` | 0–24 holds the light at that hour (screenshots) |
 | `start`, `end` | `null` | `"YYYY-MM-DD"`, or `null` for "choose for me" (§2) |
 

@@ -12,7 +12,7 @@ RULES
   nothing.
 - Pages are drawn from the last known state. The collection is read only on
   Anki's background thread, by ``refresh``.
-- The collection is never written to. Only updates.py goes online, and only if asked to.
+- The collection is never written to. Nothing goes online.
 
 Anki hooks and calls were checked against aqt 23.10 and 26.08.1.
 """

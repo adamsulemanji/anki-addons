@@ -8,9 +8,9 @@ from typing import Tuple
 from .catalog import SUN
 
 SEASONS = tuple(SUN)
-# The setting, and what the dialog calls it. South of the equator it is the other half.
+# The setting, and what the dialog calls it.
 SEASON_CHOICES = (
-    ("auto", "Follow the calendar"), ("auto-south", "Follow the calendar (southern half)"),
+    ("auto", "Follow the calendar"),
     ("spring", "Spring"), ("summer", "Summer"), ("autumn", "Autumn"), ("winter", "Winter"),
 )
 LIGHT_NAMES = ("early morning", "day", "late afternoon", "evening", "night")
@@ -21,7 +21,7 @@ def season_on(day: _date, choice: str = "auto") -> str:
     months, as the weather has it: winter is December to February."""
     if choice in SEASONS:
         return choice
-    return SEASONS[(day.month // 3 + (1 if choice == "auto-south" else 3)) % 4]
+    return SEASONS[(day.month // 3 + 3) % 4]
 
 
 def lights(season: str) -> Tuple[Tuple[float, float, str], ...]:
